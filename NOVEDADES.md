@@ -6,6 +6,13 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.12.1 — diciembre de 2026
+
+- **Windows: Coralis ya lee la letra por su cuenta**, como en Mac desde la 0.11.0. Usa el lector de texto de
+  Windows y lo compara con lo que leyó Audiveris: recupera sílabas y palabras perdidas y los guiones entre
+  sílabas. En la prueba con un himno de 3 estrofas, la letra correcta pasó del 85 % al 98 %.
+- En Mac no cambia nada: esta versión es igual a la 0.12.0.
+
 ## 0.12.0 — noviembre de 2026
 
 Mejoras tras revisar más partituras contra la imagen:

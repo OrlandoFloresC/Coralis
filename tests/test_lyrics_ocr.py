@@ -119,3 +119,36 @@ def test_words_the_reader_skipped_versus_a_refrain_audiveris_repeated():
     theirs = [_aud("Su-bli-me gra-cia del Se-ñor de muer-te me li-bró per-di-do fui gran-des fie-les su a-mor"),
               _aud("Mi co-ra-zón en-ter-ne-ció gran-des fie-les su a-mor")]   # the refrain, read under stanza 2
     assert skipped_words(own, theirs) == {1}
+
+
+# --- Windows (ocr/system_ocr): words put back into lines, hyphens found in the image ---
+
+def _w(text, x0, y0, x1, y1):
+    return {"text": text, "x0": x0, "y0": y0, "x1": x1, "y1": y1}
+
+
+def test_windows_words_back_into_lines():
+    from omr_coral.ocr.system_ocr import _word_rows
+
+    # «gra» hangs lower (the g), «me» starts lower (no tall letters): still line 1
+    words = [_w("1. Su", 164, 44, 222, 66), _w("2. Mi", 162, 80, 225, 101), _w("bli", 292, 43, 324, 66),
+             _w("co", 295, 86, 322, 102), _w("me", 411, 50, 449, 65), _w("gra", 542, 51, 582, 73),
+             _w("zón", 540, 80, 585, 102)]
+    rows = _word_rows(words)
+    assert [[w["text"] for w in r] for r in rows] == [["1. Su", "bli", "me", "gra"], ["2. Mi", "co", "zón"]]
+
+
+def test_windows_hyphen_seen_in_the_gap():
+    import numpy as np
+
+    from omr_coral.ocr.system_ocr import _hyphen_between
+
+    img = np.full((60, 300), 255, dtype=np.uint8)
+    a, b = _w("gra", 10, 20, 60, 42), _w("cia", 150, 20, 190, 42)
+    row = [a, b]
+    assert not _hyphen_between(img, a, b, row)          # empty gap
+    img[30:33, 95:108] = 0                              # a short stroke at the middle of the letters
+    assert _hyphen_between(img, a, b, row)
+    img[30:33, 95:108] = 255
+    img[40:42, 65:145] = 0                              # an extender line at the foot: not a hyphen
+    assert not _hyphen_between(img, a, b, row)

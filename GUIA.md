@@ -57,7 +57,8 @@ En la pantalla de inicio, en **«La partitura»**:
 
    Coralis separa las sílabas solo, las coloca en las notas guiándose por lo que leyó y une las sinalefas.
 
-   Sin `.txt`, en Mac Coralis **vuelve a leer la letra en la imagen** con el lector de texto del sistema y la
+   Sin `.txt`, Coralis **vuelve a leer la letra en la imagen** con el lector de texto del sistema (en Mac y, desde
+   la 0.12.1, también en Windows) y la
    compara con la de Audiveris: corrige las sílabas mal leídas y recupera las sinalefas perdidas («que‿en»).
    Si Audiveris perdió mucha letra, pone la que leyó Coralis. Aun así puede equivocarse: revísala.
 4. Pulsa **Convertir**. Tarda unos 2-3 minutos por página. Al terminar dice «¡Listo!».

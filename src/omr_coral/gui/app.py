@@ -1010,6 +1010,11 @@ def _selftest(score: str) -> int:
     out = Path(tempfile.mkdtemp(prefix="coralis-selftest-"))
     run_dir = recognize(Path(score), cfg, out, None, progress=lambda m, f: print(" ", m, flush=True))
     validate_run(run_dir, cfg)
+    from ..ocr import lyrics_ocr, system_ocr
+
+    rows = lyrics_ocr.rows_for(run_dir) if system_ocr.available() else None
+    print(f"Lector de letra propio: {'sí' if system_ocr.available() else 'NO'}, "
+          f"{sum(len(r) for r in rows or [])} renglones leídos", flush=True)
     final = (run_dir / "final.txt").read_text(encoding="utf-8").strip()
     print(f"OK: {run_dir / final}")
     return 0
