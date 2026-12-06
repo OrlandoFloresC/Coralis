@@ -1015,3 +1015,215 @@ def test_long_amen_far_away_ending_and_the_motive_passed_around():
     assert any(n.get("mel") and n["start"] < z for n in piano["notes"])
     off = accompany(_hymn(), intro_kind="propia", extras=["flute", "oboe"])
     assert not any(n["start"] < z for v in off["voices"] if v["id"] == "oboe" for n in v["notes"])
+
+
+def test_the_pianists_figure_changes_from_stanza_to_stanza():
+    out = accompany(_hymn(), figures=True, fills=False)
+    assert out["accomp"]["figures"]
+    piano = next(v for v in out["voices"] if v["id"] == "piano")["notes"]
+    first = [m for m in out["measures"] if m.get("number") == 1][0]["start"]
+    last = [m for m in out["measures"] if m.get("number") == 6][0]["start"]
+    one = [n for n in piano if first - 1e-6 <= n["start"] < first + 4 - 1e-6]
+    # stanza 1: light — the left hand bass, fifth on the off-beat, then the tenth held; the right hand only the chord
+    assert sorted({n["start"] - first for n in one if n["hand"] == "lh"}) == [0, 0.5, 1, 2, 2.5, 3]
+    assert {n["start"] - first for n in one if n["hand"] == "rh"} == {0}
+    two = [n for n in piano if last - 1e-6 <= n["start"] < last + 4 - 1e-6]
+    # the last stanza: full — a chord on every beat, the bass in octaves with a dotted rhythm
+    assert {n["start"] - last for n in two if n["hand"] == "rh"} == {0, 1, 2, 3}
+    lows = [n for n in two if n["hand"] == "lh" and abs(n["start"] - last) < 1e-6]
+    assert len(lows) == 2 and abs(lows[0]["dur"] - 1.5) < 1e-6
+    # off: as before
+    assert not accompany(_hymn())["accomp"]["figures"]
+
+
+def test_orchestral_parts_as_in_the_arrangements():
+    ex = ["flute", "oboe", "bassoon", "trumpet", "tuba", "strings"]
+    out = accompany(_hymn(), extras=ex, parts=True)
+    v = {x["id"]: x["notes"] for x in out["voices"]}
+    # the low instruments share the rhythm ♩. ♪ 𝅗𝅥 on a bass held the whole measure
+    m = [n for n in v["tuba"] if n["start"] >= out["measures"][-1]["start"] - 20]
+    durs = [n["dur"] for n in sorted(v["tuba"], key=lambda n: n["start"])][:3]
+    assert durs == [1.5, 0.5, 2.0] and m
+    # the brass come in at the middle of the last stanza
+    last = out["stanzas"][-1]
+    a = out["measures"][last]["start"]
+    assert not [n for n in v["trumpet"] if a - 1e-6 <= n["start"] < a + 4]
+    assert [n for n in v["trumpet"] if n["start"] >= a + 8 - 1e-6]
+    off = accompany(_hymn(), extras=ex)
+    assert not off["accomp"]["parts"] and len(off["voices"][-1]["notes"]) >= 0
+
+
+def test_alternating_figure_bass_alone_then_low_note_and_pair_by_turns():
+    out = accompany(_hymn(), style="alternando", fills=False, grow=False)
+    assert out["accomp"]["style"] == "alternando"
+    piano = next(v for v in out["voices"] if v["id"] == "piano")["notes"]
+    a = [m for m in out["measures"] if m.get("number") == 1][0]["start"]
+    bar = [n for n in piano if a - 1e-6 <= n["start"] < a + 4 - 1e-6]
+    lh = [n for n in bar if n["hand"] == "lh"]
+    assert len(lh) == 1 and abs(lh[0]["start"] - a) < 1e-6 and abs(lh[0]["dur"] - 4) < 1e-6   # the bass alone, held
+    rh = sorted({round(n["start"] - a, 3) for n in bar if n["hand"] == "rh"})
+    assert rh == [0.5, 1, 1.5, 2, 2.5, 3, 3.5]   # the right hand comes in an eighth later
+    sizes = [len([n for n in bar if n["hand"] == "rh" and abs(n["start"] - a - t) < 1e-6]) for t in rh]
+    assert sizes == [1, 2, 1, 2, 1, 2, 1]   # a low note, a pair, by turns
+    walk = accompany(_hymn(), style="alternando", variant=2, fills=False, grow=False)
+    p = next(v for v in walk["voices"] if v["id"] == "piano")["notes"]
+    assert len([n for n in p if n["hand"] == "lh" and a - 1e-6 <= n["start"] < a + 4 - 1e-6]) == 2   # the bass walks
+
+
+def test_cadential_six_four_only_where_the_choir_allows_it():
+    from omr_coral.accompaniment import _cadential64
+    d = _hymn()
+    assert _cadential64(harmony(d), d)[1] == 0   # the choir sings the leading tone over V: it would rub
+    for v in d["voices"]:   # the dominant measures without the leading tone: D, G, G, G
+        for n in v["notes"]:
+            if n["start"] in (8.0, 28.0):
+                n["midi"] = {"soprano": 74, "alto": 67, "tenor": 55, "bass": 43}[v["id"]]
+    segs, added = _cadential64(harmony(d), d)
+    assert added == 2
+    six4 = [s for s in segs if s["start"] == 8.0][0]
+    assert (six4["root"], six4["quality"], six4["bass"] % 12) == (0, "M", 7)   # C over G
+    assert [s for s in segs if s["start"] == 10.0][0]["quality"] == "7"
+    out = accompany(d, cad64=True)
+    assert out["accomp"]["cad64"] and out["accomp"]["cadences"] == 2
+    assert not accompany(d)["accomp"]["cad64"]
+    # where the piano plays alone: the way into the next stanza is II7 → I6/4 → V7 (instead of V7sus4)
+    d = _hymn()
+    o = accompany(d, cad64=True)
+    st = o["measures"][o["stanzas"][-1]]["start"]
+    p = next(v for v in o["voices"] if v["id"] == "piano")["notes"]
+    six4 = sorted(n["midi"] for n in p if abs(n["start"] - (st - 2)) < 1e-6)
+    assert six4[0] % 12 == 7 and {x % 12 for x in six4[1:]} == {0, 4, 7}   # C over G
+
+
+def test_marked_bass_low_held_and_eighths_climbing():
+    out = accompany(_hymn(), style="marcado", fills=False, grow=False)
+    p = next(v for v in out["voices"] if v["id"] == "piano")["notes"]
+    a = [m for m in out["measures"] if m.get("number") == 1][0]["start"]
+    lh = sorted((round(n["start"] - a, 3), n["midi"]) for n in p if n["hand"] == "lh" and a - 1e-6 <= n["start"] < a + 2 - 1e-6)
+    assert [t for t, _ in lh] == [0, 0.5, 1.0, 1.5]   # the bass, then 𝄾 ♪ ♪ ♩ climbing
+    assert lh[0][1] < 48 and lh[1][1] < lh[2][1] < lh[3][1]
+    rh = {round(n["start"] - a, 3) for n in p if n["hand"] == "rh" and a - 1e-6 <= n["start"] < a + 4 - 1e-6}
+    assert rh == {0, 1, 2, 3}   # the chord on every beat
+
+
+def test_opening_that_grows_and_ending_that_climbs():
+    out = accompany(_hymn(), opening="crece", intro=False)
+    p = next(v for v in out["voices"] if v["id"] == "piano")["notes"]
+    intro = [m for m in out["measures"] if m.get("intro")]
+    assert len(intro) == 6
+    first = [n for n in p if n["start"] < 4 and n["hand"] == "rh"]
+    last = [n for n in p if intro[-1]["start"] <= n["start"] < intro[-1]["start"] + 4 and n["hand"] == "rh"]
+    assert max(n["vel"] for n in first) < max(n["vel"] for n in last)   # from pp, growing
+    out = accompany(_hymn(), ending="subida")
+    p = next(v for v in out["voices"] if v["id"] == "piano")["notes"]
+    coda = [m for m in out["measures"] if m.get("coda")]
+    assert len(coda) == 2
+    up = sorted((n["start"], n["midi"]) for n in p if coda[0]["start"] + 2 - 1e-6 <= n["start"] < coda[1]["start"] and n["hand"] == "rh")
+    assert len(up) == 4 and all(a[1] < b[1] for a, b in zip(up, up[1:]))   # eighths climbing the V7
+    assert any(n.get("roll") is not None for n in p if n["start"] >= coda[1]["start"] - 1e-6)
+
+
+def test_direct_modulation_through_the_new_dominant():
+    from omr_coral.accompaniment import _modulation
+    ms = [{"start": 0.0, "length": 4.0, "time": [4, 4], "key": 0}]
+    segs = _modulation(0.0, 4.0, ms, 0, -5, True, True, direct=True)   # C → D♭
+    assert [(s["root"], s["quality"]) for s in segs] == [(0, "M"), (8, "7")]   # C, then A♭7
+    out = accompany(_hymn(), modulate=1, mod_way="directo")
+    assert out["accomp"]["modulate"] == 1 and out["accomp"]["mod_way"] == "directo"
+
+
+def test_recommended_settings_by_rules_same_answer_every_time():
+    from omr_coral.accompaniment import recommend
+    d = _hymn()
+    a, b = recommend(d), recommend(d)
+    assert a == b and a["why"]   # never at random, always with its reasons
+    assert a["opts"]["style"] in ("arpegio", "alternando", "marcado")
+    praise = _hymn()
+    words = "alabad al rey de gloria aleluya cantad con gozo victoria".split()
+    praise["voices"][0]["words"] = [{"start": float(i), "text": w, "syl": "single"} for i, w in enumerate(words) if w != "-"]
+    assert recommend(praise)["character"] == "alabanza"
+    prayer = _hymn()
+    words = "a tus pies me postro en oracion por tu sangre y tu cruz perdon".split()
+    prayer["voices"][0]["words"] = [{"start": float(i), "text": w, "syl": "single"} for i, w in enumerate(words) if w != "-"]
+    assert recommend(prayer)["character"] == "oracion"
+    out = accompany(d, **{k: v for k, v in a["opts"].items()})
+    assert out["voices"][-1]["notes"]
+
+
+def _minor_hymn(final=(69, 64, 57, 45)):
+    """The tiny hymn in A minor (no key signature): i iv V i, a silent measure, i iv V and `final`."""
+    chords = [(72, 64, 57, 45), (74, 65, 57, 50), (71, 64, 56, 40)]
+    measures, voices = [], {v: [] for v in ("soprano", "alto", "tenor", "bass")}
+    t = 0.0
+    for stanza in range(2):
+        for ch in chords + [final]:
+            measures.append({"start": t, "length": 4.0, "time": [4, 4], "number": len(measures) + 1,
+                             "silent": False, "key": 0})
+            for v, m in zip(voices, ch):
+                voices[v].append({"start": t, "dur": 4.0, "midi": m})
+            t += 4
+        if stanza == 0:
+            measures.append({"start": t, "length": 4.0, "time": [4, 4], "number": len(measures) + 1,
+                             "silent": True, "key": 0})
+            t += 4
+    return {"ok": True, "title": "Menor", "tempo": None, "measures": measures, "key": 0, "stanzas": [0, 5],
+            "voices": [{"id": v, "name": v, "notes": ns, "words": []} for v, ns in voices.items()]}
+
+
+def test_a_minor_hymn_is_played_in_minor():
+    from omr_coral.accompaniment import minor_key
+    assert minor_key(_minor_hymn()) == (True, False)
+    assert minor_key(_hymn()) == (False, False)
+    assert minor_key(_minor_hymn(final=(73, 64, 57, 45))) == (True, True)   # its own «tercera de picardía»
+    out = accompany(_minor_hymn(), "sostenido", intro_kind="propia", ending="amen")
+    assert out["accomp"]["minor"] and not out["accomp"]["picardy"]
+    piano = out["voices"][-1]["notes"]
+    first = out["voices"][0]["notes"][0]["start"]
+    intro = {n["midi"] % 12 for n in piano if n["start"] < first}
+    assert 8 in intro and 1 not in intro        # the leading tone G♯ (V major), never C♯
+    last = max(n["start"] for n in piano)
+    final = {n["midi"] % 12 for n in piano if n["start"] == last}
+    assert {9, 0, 4} <= final and 1 not in final   # A minor at the end
+    out = accompany(_minor_hymn(), "sostenido", ending="amen", picardy=True)
+    last = max(n["start"] for n in out["voices"][-1]["notes"])
+    assert 1 in {n["midi"] % 12 for n in out["voices"][-1]["notes"] if n["start"] == last}   # A major
+    out = accompany(_minor_hymn(), "sostenido", mode="mayor")
+    assert not out["accomp"]["minor"]
+
+
+def test_dominant_of_the_dominant_over_the_tonic_bass():
+    from omr_coral.accompaniment import _passing
+    data = _hymn()
+    for v, m in zip(data["voices"], (72, 60, 48, 48)):   # (the choir in unison on C: D7 fits over it)
+        v["notes"][0] = {"start": 0.0, "dur": 4.0, "midi": m}
+    segs = [{"start": 0.0, "end": 4.0, "root": 0, "quality": "M", "shape": (0, 4, 7), "bass": 48, "written": True},
+            {"start": 4.0, "end": 8.0, "root": 7, "quality": "M", "shape": (0, 4, 7), "bass": 47, "written": True}]
+    out = _passing(segs, data)
+    two = next(s for s in out if s.get("passing"))
+    assert two["root"] == 2 and two["quality"] == "7" and two["bass"] == 48   # D7/C, then G/B
+
+
+def test_modulation_swaying_over_the_dominants():
+    from omr_coral.accompaniment import _modulation
+    ms = [{"start": 0.0, "length": 4.0, "time": [4, 4], "key": -2}, {"start": 4.0, "length": 4.0, "time": [4, 4], "key": 0}]
+    segs = _modulation(0.0, 8.0, ms, -2, 0, True, True, sway=True)
+    assert [s["pedal"] for s in segs[:-1]] == [5, 5, 5, 5, 7, 7, 7]   # over F (B♭'s V), then over G (C's V)
+    assert (segs[0]["root"], segs[1]["root"]) == (3, 0) and (segs[-1]["root"], segs[-1]["quality"]) == (7, "7")
+
+
+def test_quiet_fills_in_quarters():
+    data = _hymn()
+    quick = [n for n in accompany(data, "sostenido", fills=True)["voices"][-1]["notes"] if n.get("fill")]
+    calm = [n for n in accompany(data, "sostenido", fills="negras")["voices"][-1]["notes"] if n.get("fill")]
+    assert all(n["dur"] == 0.5 for n in quick) and all(n["dur"] == 1.0 for n in calm)
+
+
+def test_midi_with_overlapping_slowdowns_finishes():
+    # «Exaltado sea tu nombre»: an interlude rit. inside the introduction's rit. gave a negative delta and
+    # the MIDI writer looped forever
+    from omr_coral import accompaniment as M
+    data = {"measures": [{"start": 4.0 * k, "length": 4.0, "time": [4, 4]} for k in range(6)], "voices": [],
+            "rit": [[0.0, 8.0, 1.0, 0.8], [4.0, 8.0, 1.0, 0.85], [16.0, 20.0, 1.0, 0.7], [20.0, 84.0, 0.7, 0.7]]}
+    midi = M.to_midi(data, {}, 90)
+    assert midi.startswith(b"MThd")
+    assert M._vlq(-5) == b"\x00"

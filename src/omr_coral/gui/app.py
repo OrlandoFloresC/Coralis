@@ -82,7 +82,7 @@ FAVORITE = "favorito.txt"   # ★ in the list of hymns
 OWN = "propio.json"
 TRACK = "pista.json"   # the track as the user left it for this hymn
 TRACK_VERSIONS = "pista_versiones.json"   # versions of the track saved by name (settings, mix and notes)
-TRACK_KEYS = ("variant", "ending", "mute", "acapella", "opening", "sections", "between", "walk", "grow", "fills", "rit", "colors", "sus", "modulate", "starts", "lead", "extras", "passing", "descant", "stagger", "melody", "wide", "climb", "seconds", "where", "move", "mod_way", "intro_kind", "interludes", "entry", "final", "dyn", "dyn_stanzas", "relay")   # a hymn the user wrote by hand (MuseScore / MusicXML), not read by Coralis
+TRACK_KEYS = ("variant", "ending", "mute", "acapella", "opening", "sections", "between", "walk", "grow", "fills", "rit", "colors", "sus", "modulate", "starts", "lead", "extras", "passing", "descant", "stagger", "melody", "wide", "climb", "seconds", "where", "move", "mod_way", "intro_kind", "interludes", "entry", "final", "dyn", "dyn_stanzas", "relay", "figures", "parts", "cad64", "clean", "mode", "picardy")   # a hymn the user wrote by hand (MuseScore / MusicXML), not read by Coralis
 
 
 class Api:
@@ -687,8 +687,25 @@ class Api:
             saved = json.loads(saved_file.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             saved = {}
+        recommended = None
+        if opts.get("style") == "auto":   # «✨ Recomendado»: chosen by the rules for this hymn (`recommend`)
+            from ..accompaniment import recommend
+            if saved:   # a track already made: as it was left (tracks made before this kept no style: arpegio)
+                opts["style"] = saved.get("style") or "arpegio"
+            else:   # the first time: everything the rules chose, kept in its folder
+                rec = recommend(data)
+                melody = bool(opts.get("melody"))
+                opts.update({k: v for k, v in rec["opts"].items() if k not in ("lead", "extras")})
+                opts["melody"] = melody or bool(rec["opts"].get("melody"))
+                recommended = rec
+                keep = {k: opts[k] for k in TRACK_KEYS if k in opts}
+                keep["style"] = opts["style"]
+                saved_file.write_text(json.dumps(keep, ensure_ascii=False), encoding="utf-8")
+                saved = keep
         if opts.pop("save", False):
             keep = {k: opts[k] for k in TRACK_KEYS if k in opts}
+            if opts.get("style") and opts["style"] != "auto":
+                keep["style"] = opts["style"]
             if keep != saved:
                 saved_file.write_text(json.dumps(keep, ensure_ascii=False), encoding="utf-8")
         else:
@@ -707,18 +724,21 @@ class Api:
                         str(opts.get("opening", "suave")), opts.get("sections") or [],
                         opts.get("between") or {}, starts=opts.get("starts"),
                         walk=bool(opts.get("walk", True)), grow=bool(opts.get("grow", True)),
-                        fills=bool(opts.get("fills", True)), rit=bool(opts.get("rit", True)),
+                        fills=("negras" if opts.get("fills") == "negras" else bool(opts.get("fills", True))), rit=bool(opts.get("rit", True)),
                         colors=bool(opts.get("colors", True)), sus=bool(opts.get("sus", True)),
                         modulate=int(opts.get("modulate", 0) or 0),
                         lead=str(opts.get("lead") or "piano"), extras=list(opts.get("extras") or []),
                         passing=int(opts.get("passing", 0) or 0), descant=bool(opts.get("descant", False)),
                         stagger=bool(opts.get("stagger", False)), wide=bool(opts.get("wide", False)),
-                        climb=bool(opts.get("climb", False)), seconds=bool(opts.get("seconds", False)), move=opts.get("move", False), mod_way=str(opts.get("mod_way") or "baja"), intro_kind=str(opts.get("intro_kind") or "frase"),
+                        climb=bool(opts.get("climb", False)), figures=bool(opts.get("figures", False)), parts=bool(opts.get("parts", False)), cad64=bool(opts.get("cad64", False)), clean=bool(opts.get("clean", False)), mode=str(opts.get("mode") or "auto"), picardy=bool(opts.get("picardy", False)), seconds=bool(opts.get("seconds", False)), move=opts.get("move", False), mod_way=str(opts.get("mod_way") or "baja"), intro_kind=str(opts.get("intro_kind") or "frase"),
                         entry=opts.get("entry"), final=opts.get("final"),
                         dyn=str(opts.get("dyn") or ""), dyn_stanzas=opts.get("dyn_stanzas") or {}, relay=bool(opts.get("relay", False)),
                         where=opts.get("where") if isinstance(opts.get("where"), dict) else {})
         out["accomp"].update(mute=opts.get("mute") or [], acapella=opts.get("acapella") or [])
         out["accomp"]["interludes_on"] = bool(opts.get("interludes", True))   # (out «interludes» = how many)
+        if recommended:
+            out["accomp"]["recommended"] = {"why": recommended["why"], "character": recommended["character"],
+                                            "opts": recommended["opts"]}
         out["accomp"]["label"] = STYLES[out["accomp"]["style"]]
         out["accomp"]["short"] = SHORT[out["accomp"]["style"]]
         out["accomp"]["doubtful"] = len(self._summary(Path(run_dir))["doubtful"])
@@ -731,6 +751,15 @@ class Api:
         out["extras_info"] = [{"group": g, "items": [{"id": x, "name": EXTRAS[x], "hint": EXTRA_HINTS.get(x, "")} for x in xs]}
                               for g, xs in EXTRA_GROUPS]
         return out
+
+    def accomp_recommend(self, run_dir: str) -> dict:
+        """What the rules recommend for this hymn's track (`accompaniment.recommend`), and why."""
+        from ..accompaniment import recommend
+        data = self.playback_data(run_dir)
+        if not data.get("ok"):
+            return data
+        rec = recommend(data)
+        return {"ok": True, **rec}
 
     # ---------------------------------------------------------------- versions of a track, by name
     def _track_versions(self, run: Path) -> dict:

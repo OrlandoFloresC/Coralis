@@ -6,6 +6,37 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.15.0 — diciembre de 2026
+
+- **✨ Pista recomendada:** al crear una pista, Coralis elige con reglas cómo acompañar cada himno (según su compás,
+  su melodía, sus estrofas, su armonía y su letra) y te dice por qué. También en «Ajustar esta pista».
+- **El piano no estorba al coro:** sin roces a medio tono con lo que cantan y con la melodía siempre arriba
+  (en la recomendada y en los planes). Revisado en tus 207 himnos.
+- **Pistas en un clic:** «🕊 Culto tranquilo», «🎺 Alabanza o marcha», «🎓 Ensayo de voces» y «🎻 Con orquesta»; las
+  opciones sueltas quedan en «⚙ Más opciones». Cada plan cambia todo lo suyo (también los instrumentos: de «Con
+  orquesta» a «Culto tranquilo» queda el piano solo) y el aviso dice qué cambió.
+- **Deshacer y rehacer** los cambios de la pista (↶ ↷, ⌘Z / ⌘⇧Z).
+- **Escuchar solo una parte:** ▶ La introducción, ▶ Entre estrofas, ▶ El final.
+- **Teclado en el reproductor:** espacio = tocar/pausa, ← → = compás, + − = velocidad.
+- **Figuras del pianista por estrofa** (opción nueva, apagada): la primera estrofa ligera, las de en medio con
+  pulso en corcheas, la última llena; cada una según el compás (4/4, 3/4, 6/8). «🎺 Alabanza o marcha» la enciende.
+- **Partes como en los arreglos** (opción nueva en «Instrumentos», apagada): ritmo común en los bajos, respuestas de
+  las maderas por turnos y metales que entran a mitad de la última estrofa. «🎻 Con orquesta» la enciende.
+- **«Alternando», una manera nueva de acompañar** (en «Cómo suena» y para un tramo): el bajo solo al empezar el
+  compás y la mano derecha alternando en corcheas una nota grave y dos agudas, como en los arreglos de coro.
+- **Más ideas de los arreglos de coro (todas opcionales):** «Bajo marcado» en «Cómo suena» (bajo grave y corcheas
+  que suben), el comienzo «Crece desde muy suave», el final «Sube al acorde final» y la modulación «Directo».
+- **Cadencia con I6/4** (opción nueva, apagada): antes de cada estrofa, Do/Sol – Sol7 en vez de la suspensión.
+- **Himnos en tono menor:** Coralis se da cuenta (por cómo termina el himno) y el piano acompaña en menor: la
+  sensible en las cadencias, introducciones y finales en menor. Se puede elegir a mano «Mayor» o «Menor» y
+  «Terminar en mayor» (el acorde final mayor, como en muchos himnos antiguos).
+- **Rellenos tranquilos (en negras)** al final de las frases, para himnos de oración.
+- **Modulación «Vaivén»:** el piano mece los acordes sobre la segunda del tono viejo y la del nuevo antes de subir.
+- **Paso a la segunda más suave:** cuando el coro se queda en la primera, la segunda de la segunda pasa sobre el
+  mismo bajo (como en los arreglos de himnos).
+- **Se ve lo elegido:** el plan («🕊 Culto tranquilo»…), el conjunto de instrumentos o los nombres de las voces que
+  están puestos ahora quedan sombreados con una ✓.
+
 ## 0.14.0 — diciembre de 2026
 
 - **Botones «i» para saber qué hace cada cosa.** Junto a cada opción que no se explica sola (en Escuchar, Crear

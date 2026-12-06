@@ -18,12 +18,15 @@ whose notes carry a velocity (0-1).
 
 from __future__ import annotations
 
+import contextvars
 import copy
 import re
 
 VOICES = ("soprano", "alto", "tenor", "bass")
-STYLES = {"arpegio": "Arpegiado suave", "sostenido": "Acordes largos", "himno": "Las 4 voces (para ensayar)"}
-SHORT = {"himno": "4 voces", "arpegio": "arpegiada", "sostenido": "acordes largos"}   # for file names
+STYLES = {"arpegio": "Arpegiado suave", "sostenido": "Acordes largos", "alternando": "Alternando (bajo y acorde por turnos)",
+          "marcado": "Bajo marcado (bajo grave y corcheas que suben)",
+          "himno": "Las 4 voces (para ensayar)"}
+SHORT = {"himno": "4 voces", "arpegio": "arpegiada", "sostenido": "acordes largos", "alternando": "alternando", "marcado": "bajo marcado"}   # for file names
 
 # chord shapes, as intervals from the root, best first when two fit equally
 _SHAPES = [
@@ -49,7 +52,81 @@ def tonic_pc(fifths: int) -> int:
     return (7 * fifths) % 12
 
 
-# ---------------------------------------------------------------- the chords of the hymn
+# a hymn in a minor key (set by `accompany` for the track it is making): its home is the relative minor
+# of the key signature, its tonic chord minor, its dominant MAJOR (the harmonic minor's V7 → i, as the
+# arrangers and Callipari's «Modos ilustrados» write it), its fourth minor, its sixth and seventh flat.
+# The scales the runs and walking basses use stay the key signature's (= the natural minor).
+_MINOR = contextvars.ContextVar("coralis_minor", default=False)
+_NATURAL_MINOR = (0, 2, 3, 5, 7, 8, 10)
+
+
+def _home(fifths: int) -> int:
+    """The tonic of the hymn's key, as a pitch class: the major key's, or its relative minor's."""
+    return (tonic_pc(fifths) + (9 if _MINOR.get() else 0)) % 12
+
+
+def _tq() -> str:
+    """The quality of the tonic chord: "m" in a minor key."""
+    return "m" if _MINOR.get() else "M"
+
+
+def _third() -> int:
+    """The tonic chord's third, in semitones."""
+    return 3 if _MINOR.get() else 4
+
+
+_PICARDY = contextvars.ContextVar("coralis_picardy", default=False)
+
+
+def _last_third() -> int:
+    """The third of the very last chord: major in a minor hymn with the «tercera de picardía» (as
+    «Upper Room» in «Hosanna!» ends: the minor piece closes on the major chord)."""
+    return 4 if _PICARDY.get() else _third()
+
+
+def _home_scale() -> tuple[int, ...]:
+    """The scale from the tonic (`_home`): major, or the natural minor."""
+    return _NATURAL_MINOR if _MINOR.get() else _MAJOR
+
+
+def is_minor(data: dict) -> bool:
+    """Whether the hymn is in a minor key (`minor_key`)."""
+    return minor_key(data)[0]
+
+
+def minor_key(data: dict) -> tuple[bool, bool]:
+    """(minor, picardy written): whether the hymn is in a minor key, and whether it ends on the major chord
+    (a «tercera de picardía» written in the hymn: then the piano ends major too). Its ending must say so:
+    the bass's last note is the relative minor of the key signature and the last notes sung are that minor
+    chord (or a unison on it), or the major one; AND the beginning or the way there too: the hymn begins on
+    the minor chord, or the chord before the last is that key's major dominant (V → i, the leading tone
+    raised). A hymn that starts in minor and ends in the relative major is a major hymn here."""
+    ms = [m for m in data["measures"] if not m.get("silent")]
+    voices = {v["id"]: v["notes"] for v in data["voices"] if v["id"] in VOICES}
+    sung = [n for ns in voices.values() for n in ns]
+    if not ms or not sung or not voices.get("bass"):
+        return False, False
+    rel = (tonic_pc(ms[-1].get("key", data.get("key", 0))) + 9) % 12
+    last_at = max(n["start"] for n in sung)
+    pcs = {n["midi"] % 12 for n in sung if n["start"] <= last_at + _EPS < n["start"] + n["dur"] + _EPS}
+    low = max(voices["bass"], key=lambda n: n["start"])
+    if low["midi"] % 12 != rel or low["start"] + low["dur"] < last_at + _EPS:
+        return False, False
+    minor_end = pcs <= {rel, (rel + 3) % 12, (rel + 7) % 12}
+    major_end = pcs <= {rel, (rel + 4) % 12, (rel + 7) % 12} and (rel + 4) % 12 in pcs
+    if not (minor_end or major_end):
+        return False, False
+    segs = harmony(data)
+    if not segs:
+        return False, False
+    begins = segs[0]["root"] == rel and segs[0]["quality"] in ("m", "m7")
+    before = next((s for s in reversed(segs) if s["root"] != rel), None)
+    cadence = (before is not None and before["root"] == (rel + 7) % 12 and before["quality"] in ("M", "7")
+               and before.get("written", True))
+    if begins or (cadence and minor_end):
+        return True, major_end
+    return False, False
+
 def name_chord(pcs: set[int], bass_pc: int | None) -> tuple[int, str, tuple] | None:
     """(root, quality, intervals) of the chord these pitch classes make; None with fewer than 3.
     The shape that holds the most of them wins; then the fewest notes missing; then the bass as root."""
@@ -69,7 +146,13 @@ def name_chord(pcs: set[int], bass_pc: int | None) -> tuple[int, str, tuple] | N
 
 
 def _diatonic(fifths: int) -> list[tuple[int, str, tuple]]:
-    """The chords of the key, most usual first: I, V, IV, vi, ii, V7, iii."""
+    """The chords of the key, most usual first: I, V, IV, vi, ii, V7, iii (in a minor key: i, V, iv, ♭VI,
+    ♭VII, V7, ♭III, with the major dominant)."""
+    if _MINOR.get():
+        t = _home(fifths)
+        d = lambda k: (t + k) % 12
+        return [(d(0), "m", (0, 3, 7)), (d(7), "M", (0, 4, 7)), (d(5), "m", (0, 3, 7)), (d(8), "M", (0, 4, 7)),
+                (d(10), "M", (0, 4, 7)), (d(7), "7", (0, 4, 7, 10)), (d(3), "M", (0, 4, 7))]
     t = tonic_pc(fifths)
     deg = lambda k: (t + _MAJOR[k]) % 12
     return [(deg(0), "M", (0, 4, 7)), (deg(4), "M", (0, 4, 7)), (deg(3), "M", (0, 4, 7)),
@@ -326,7 +409,7 @@ def _climb(data: dict, sus: bool = False) -> int:
             continue
         m = _measure_at(ms, entry)
         beat = beat_q(m["time"])
-        tonic = tonic_pc(_key_at(ms, entry, data.get("key", 0)))
+        tonic = _home(_key_at(ms, entry, data.get("key", 0)))
         now = [n["midi"] for v in voices.values() for n in v if n["start"] <= entry + _EPS < n["start"] + n["dur"]]
         bass = [n["midi"] for n in voices.get("bass", []) if abs(n["start"] - entry) < _EPS]
         if not now:
@@ -424,7 +507,267 @@ def style_sustained(data: dict, segs: list[dict], melody: bool = True, variant: 
     return out
 
 
-_STYLE_FN = {"himno": style_hymn, "arpegio": style_arpeggio, "sostenido": style_sustained}
+def style_alternating(data: dict, segs: list[dict], melody: bool = True, variant: int = 1) -> list[dict]:
+    """«Alternando», as choral arrangers write it under a soloist, a unison or a light stanza: the left
+    hand strikes the bass alone on the downbeat and holds it; the right hand comes in an eighth later and
+    alternates in eighths a single low note of the chord and two notes of the chord above it (low – pair –
+    low – pair…). Variant 1: the bass held the whole measure; 2: the bass walks (half note, then the fifth
+    or the step into the next bass on the last beat); 3: lighter, the pair alone on every beat after the first."""
+    voices = {v["id"]: v["notes"] for v in data["voices"] if v["id"] in VOICES}
+    sop = voices.get("soprano", [])
+    out = [dict(_note(n["start"], n["dur"], n["midi"], 0.9, "rh"), mel=True) for n in sop] if melody else []
+    measures = data["measures"]
+    step = 1.0 if variant == 3 else 0.5
+    for i, s in enumerate(segs):
+        b = _bass_for(s)
+        nxt = segs[i + 1] if i + 1 < len(segs) and abs(segs[i + 1]["start"] - s["end"]) < _EPS else None
+        # the left hand: the bass alone on every measure (or chord) start, low
+        t = s["start"]
+        while t < s["end"] - _EPS:
+            m = _measure_at(measures, t)
+            bar_end = m["start"] + m["length"] if m["length"] else s["end"]
+            z = min(s["end"], bar_end)
+            if z <= t + _EPS:
+                z = s["end"]
+            low = 36 + (b - 36) % 12   # always low (C2–B2): the bass alone under the right hand
+            beat = beat_q(m["time"])
+            if variant == 2 and z - t >= 3 * beat - _EPS:
+                walk_at = z - beat
+                out.append(_note(t, walk_at - t, low, 0.62, "lh"))
+                if nxt is not None and abs(z - s["end"]) < _EPS:
+                    goal = 36 + (_bass_for(nxt) - 36) % 12
+                    while goal - low > 7:
+                        goal -= 12
+                    while low - goal > 7:
+                        goal += 12
+                    scale = {(tonic_pc(m.get("key", 0)) + i) % 12 for i in _MAJOR}
+                    side = -1 if goal > low else 1   # the scale step next to the goal, on the side we come from
+                    x = next((goal + side * j for j in (1, 2) if (goal + side * j) % 12 in scale), goal + side * 2)
+                    if goal == low or x < 31:
+                        x = low + 7
+                else:
+                    x = low + 7
+                out.append(_note(walk_at, z - walk_at, x, 0.5, "lh"))
+            else:
+                out.append(_note(t, z - t, low, 0.62, "lh"))
+            t = z
+    # the right hand, on the measure's own grid (it does not start again at every chord): silent on the
+    # downbeat (the bass alone), then the low note between beats and the pair on the beat
+    starts = sorted({round(m["start"], 6) for m in measures})
+    for s in segs:
+        pcs = chord_tones(s)
+        u = s["start"]
+        m = _measure_at(measures, u)
+        k = int(round((u - m["start"]) / step))
+        u = m["start"] + k * step
+        if u < s["start"] - _EPS:
+            u += step
+        while u < s["end"] - _EPS:
+            m = _measure_at(measures, u)
+            pos = int(round((u - m["start"]) / step))
+            d = min(step, s["end"] - u)
+            if pos == 0 or round(u, 6) in starts:
+                u += step
+                continue
+            top = min([n["midi"] for n in sop if n["start"] < u + d - _EPS and n["start"] + n["dur"] > u + _EPS],
+                      default=77)
+            ceiling = min(74, top - 3) if melody else min(74, top + 2)   # under the tune
+            single = next((x for x in range(57, 66) if x % 12 in pcs), 57)
+            pair = [x for x in range(single + 1, single + 13) if x % 12 in pcs][:2]
+            while pair and max(pair) > ceiling and single - 12 >= 50:
+                single -= 12
+                pair = [x for x in range(single + 1, single + 13) if x % 12 in pcs][:2]
+            if variant == 3 or pos % 2 == 0:
+                for x in pair:
+                    out.append(_note(u, d, x, 0.44, "rh"))
+            else:
+                out.append(_note(u, d, single, 0.4, "rh"))
+            u += step
+    return out
+
+
+def style_marked(data: dict, segs: list[dict], melody: bool = True, variant: int = 1) -> list[dict]:
+    """«Bajo marcado», the left hand of choral arrangers when the choir sings out: the bass struck low and
+    held, and over it, after an eighth's rest, eighths climbing the chord (fifth, octave, tenth) to a
+    longer note (𝄾 ♪ ♪ ♩ in each half of a 4/4 measure); the right hand the chord on every beat.
+    Variant 2: the right hand higher; 3: the right hand only where the chord changes (lighter)."""
+    voices = {v["id"]: v["notes"] for v in data["voices"] if v["id"] in VOICES}
+    lo, hi = (60, 79) if variant == 2 else (55, 74)
+    measures = data["measures"]
+    if melody:
+        out = _melody_or_chords(voices, segs, True, 0.45, lo, hi)
+    elif variant == 3:
+        out = _melody_or_chords(voices, segs, False, 0.42, lo, hi)
+    else:
+        out, prev = [], None
+        for s in segs:
+            chord = _led(chord_tones(s), prev, lo, hi)
+            beat = beat_q(_measure_at(measures, s["start"])["time"])
+            t = s["start"]
+            while t < s["end"] - _EPS:
+                d = min(beat, s["end"] - t)
+                m = _measure_at(measures, t)
+                strong = abs(t - m["start"]) < _EPS
+                for x in chord:
+                    out.append(_note(t, d, x, 0.5 if strong else 0.42, "rh"))
+                t += beat
+            prev = chord
+    for s in segs:
+        pcs = chord_tones(s)
+        b = 36 + (_bass_for(s) - 36) % 12   # low: C2–B2
+        for a, d, _first in _pieces(s, measures):
+            out.append(_note(a, d, b, 0.62, "lh"))
+            if d < 1.5 - _EPS:   # a chord on each beat: the bass walks in quarter notes, no figure
+                continue
+            ups = [x for x in range(b + 5, b + 18) if x % 12 in pcs][:3]   # fifth, octave, tenth
+            t, i = a + 0.5, 0
+            while t < a + d - _EPS and ups:
+                last = i == len(ups) - 1 or t + 0.5 >= a + d - _EPS
+                dur = (a + d - t) if last else 0.5
+                out.append(_note(t, dur, ups[min(i, len(ups) - 1)], 0.44, "lh"))
+                if last:
+                    break
+                t += 0.5
+                i += 1
+    return out
+
+
+_STYLE_FN = {"himno": style_hymn, "arpegio": style_arpeggio, "sostenido": style_sustained,
+             "alternando": style_alternating, "marcado": style_marked}
+
+
+# ---------------------------------------------------------------- a pianist's figures, stanza by stanza
+FIGURE_ROLES = {"light": "Ligera", "pulse": "Con pulso", "full": "Llena"}
+
+
+def _compound(time) -> bool:
+    return int(time[1]) == 8 and int(time[0]) % 3 == 0
+
+
+def _group_q(m: dict) -> float:
+    """The span one left-hand figure covers: a dotted beat in 6/8, 9/8, 12/8; half a measure in 4/4;
+    the whole measure in 3/4 and 2/4."""
+    time = m["time"]
+    if _compound(time):
+        return 1.5
+    beat = beat_q(time)
+    return 2 * beat if int(time[0]) == 4 else m["length"] or beat
+
+
+def _pieces(s: dict, measures: list[dict]):
+    """The chord cut where each figure starts again (start, length, first piece of the chord)."""
+    out, t = [], s["start"]
+    while t < s["end"] - _EPS:
+        m = _measure_at(measures, t)
+        g = _group_q(m)
+        nxt = m["start"] + (int((t - m["start"]) / g + _EPS) + 1) * g
+        nxt = min(nxt, m["start"] + m["length"], s["end"]) if m["length"] else min(nxt, s["end"])
+        if nxt <= t + _EPS:
+            nxt = s["end"]
+        out.append((t, nxt - t, t == s["start"]))
+        t = nxt
+    return out
+
+
+def _tone_above(b: int, pcs: set[int], lo: int, hi: int) -> int | None:
+    return next((x for x in range(b + lo, b + hi + 1) if x % 12 in pcs), None)
+
+
+def _figure_notes(s: dict, measures: list[dict], role: str, prev: list[int] | None, rh: bool) -> tuple[list[dict], list[int]]:
+    """What a pianist plays under the choir for one chord. «light» (first stanza): the left hand
+    bass – fifth in eighths and then the tenth held (1-5-10 rising in 6/8), the right hand only the
+    chord, soft, when it changes. «pulse» (the stanzas in between): the right hand in eighths, the top
+    note on the beat and the inner ones between (in 6/8 the chord broken over and over), the left
+    hand holding bass and octave. «full» (the last stanza): chords struck on every beat, the bass in
+    octaves with a dotted rhythm (♩. ♪), in 6/8 ♩ ♪."""
+    pcs = chord_tones(s)
+    b = _bass_for(s)
+    while b > 55:
+        b -= 12
+    if role == "light":   # the open figure 1-5-10 stays under the right hand
+        while b + 16 > 64 and b - 12 >= 36:
+            b -= 12
+    fifth = _tone_above(b, pcs, 5, 8) or b + 7
+    tenth = _tone_above(b, pcs, 14, 17) or b + 12
+    chord = _led(pcs, prev, 57, 76)
+    out = []
+    for t, d, first in _pieces(s, measures):
+        comp = _compound(_measure_at(measures, t)["time"])
+        if role == "light":
+            out.append(_note(t, d, b, 0.55 if first else 0.48, "lh"))
+            if d >= 1 - _EPS:
+                out.append(_note(t + 0.5, d - 0.5, fifth, 0.36, "lh"))
+                if d >= 1.5 - _EPS:
+                    out.append(_note(t + 1, d - 1, tenth, 0.36, "lh"))
+            if rh and first:
+                out += [_note(t, s["end"] - t, x, 0.32, "rh") for x in chord]
+        elif role == "pulse":
+            for k, x in enumerate(_bass_octave(b + 12 if b + 12 <= 55 else b)):
+                out.append(_note(t, d, x, 0.52 if k == 0 else 0.42, "lh"))
+            if rh:
+                top, inner = chord[-1], chord[:-1]
+                u = 0
+                while u < d - _EPS:
+                    e = min(0.5, d - u)
+                    if comp:
+                        x = (chord[0], chord[-1], chord[1 % len(chord)])[int(round(u / 0.5)) % 3]
+                        out.append(_note(t + u, e, x, 0.4 if u < _EPS else 0.32, "rh"))
+                    elif int(round(u / 0.5)) % 2 == 0:
+                        out.append(_note(t + u, e, top, 0.4, "rh"))
+                    else:
+                        out += [_note(t + u, e, x, 0.28, "rh") for x in inner]
+                    u += 0.5
+        else:   # full
+            low = _bass_octave(b + 12 if b + 12 <= 50 else b)
+            head = 1.0 if comp else min(1.5, d)
+            if d < 2 - _EPS and not comp:
+                head = d
+            for k, x in enumerate(low):
+                out.append(_note(t, head, x, 0.6 if k == 0 else 0.5, "lh"))
+            if head < d - _EPS:
+                out.append(_note(t + head, min(0.5, d - head), fifth if fifth - 12 < low[-1] else fifth - 12, 0.42, "lh"))
+                if head + 0.5 < d - _EPS:
+                    out.append(_note(t + head + 0.5, d - head - 0.5, b, 0.45, "lh"))
+            if rh:
+                beat = 1.5 if comp else beat_q(_measure_at(measures, t)["time"])
+                u = 0
+                while u < d - _EPS:
+                    e = min(beat, d - u)
+                    out += [_note(t + u, e, x, 0.44 if u < _EPS and first else 0.36, "rh") for x in chord]
+                    u += beat
+    return out, chord
+
+
+def _figure_roles(count: int) -> list[str]:
+    if count <= 1:
+        return ["light"]
+    return ["light"] + ["pulse"] * (count - 2) + ["full"]
+
+
+def _figures(piano: list[dict], data: dict, segs: list[dict], ends: list[int], melody: bool) -> list[dict]:
+    """Under the choir the piano changes its figure from stanza to stanza (`_figure_notes`), as the
+    pianists of the arrangements do: light in the first one, a pulse in the ones between, full in the
+    last one. The runs at phrase ends stay; with the melody in the piano, only the left hand changes."""
+    measures = data["measures"]
+    starts = data.get("stanzas") or [0]
+    count = min(len(starts), len(ends))
+    if not count:
+        return piano
+    roles = _figure_roles(count)
+    out = piano
+    for i in range(count):
+        a = measures[starts[i]]["start"]
+        z = measures[ends[i]]["start"] + measures[ends[i]]["length"]
+        keep = lambda n: (n.get("fill") or (melody and n.get("hand") != "lh")
+                          or not (a - _EPS <= n["start"] < z - _EPS))
+        out = [n for n in out if keep(n)]
+        made, prev = [], None
+        for s in segs:
+            if a - _EPS <= s["start"] < z - _EPS:
+                notes, prev = _figure_notes(dict(s, end=min(s["end"], z)), measures, roles[i], prev, not melody)
+                made += notes
+        out += _tagged(made, segs)
+    return out
 
 
 # ---------------------------------------------------------------- the shape of the track
@@ -493,23 +836,33 @@ def _voicing(pcs: tuple[int, ...], top: int = 72, count: int = 3) -> list[int]:
     return sorted(out)
 
 
-def _prep_notes(a: float, z: float, fifths: int, beat: float, second: bool, sus: bool = False) -> list[dict]:
+def _prep_notes(a: float, z: float, fifths: int, beat: float, second: bool, sus: bool = False,
+                cad64: bool = False) -> list[dict]:
     """[a, z) filled with the way in to the key of `fifths`: II7 → V7 (the «preparación de segunda»
     and the «segunda») when asked and there are at least two beats, else V7 alone. With `sus`, the
     segunda first suspended (V7sus4: the key's own note held over it) and then resolved, when there
-    is a beat for each."""
+    is a beat for each. With `cad64`, the segunda's first beat is the primera over its bass (I6/4 → V7).
+    """
     out = []
-    for s, e, root, suspended in _prep_chords(a, z, fifths, beat, second, sus):
-        for x in _voicing(_dominant_sus(root) if suspended else _dominant(root)):
+    for s, e, root, suspended in _prep_chords(a, z, fifths, beat, second, sus, cad64):
+        if suspended == "64":   # the primera over the segunda's bass
+            tones = (root, (root + _third()) % 12, (root + 7) % 12)
+            bass = (root + 7) % 12
+        else:
+            tones = _dominant_sus(root) if suspended else _dominant(root)
+            bass = root
+        for x in _voicing(tones):
             out.append(_note(s, e - s, x, 0.48, "rh"))
-        for k, x in enumerate(_bass_octave(43 + (root - 43) % 12)):
+        for k, x in enumerate(_bass_octave(43 + (bass - 43) % 12)):
             out.append(_note(s, e - s, x, 0.58 if k == 0 else 0.48, "lh"))
     return out
 
 
-def _prep_chords(a: float, z: float, fifths: int, beat: float, second: bool, sus: bool = False) -> list[tuple]:
-    """The chords of the way in (`_prep_notes`): [(start, end, root, suspended)]."""
-    tonic = tonic_pc(fifths)
+def _prep_chords(a: float, z: float, fifths: int, beat: float, second: bool, sus: bool = False,
+                 cad64: bool = False) -> list[tuple]:
+    """The chords of the way in (`_prep_notes`): [(start, end, root, suspended)]; `suspended` is "64"
+    for the I6/4 (root = the tonic) that takes the place of the V7sus4 with `cad64`."""
+    tonic = _home(fifths)
     five = (tonic + 7) % 12
     beats = max(1, round((z - a) / beat))
     chords = []
@@ -518,7 +871,9 @@ def _prep_chords(a: float, z: float, fifths: int, beat: float, second: bool, sus
         chords.append((a, cut, (tonic + 2) % 12, False))
         a = cut
     left = max(1, round((z - a) / beat))
-    if sus and left >= 2 and not (second and beats == 2):   # two beats only: II7 → V7 comes first
+    if cad64 and left >= 2 and not (second and beats == 2):   # I6/4 → V7, as choral arrangers write it
+        chords += [(a, z - beat, tonic, "64"), (z - beat, z, five, False)]
+    elif sus and left >= 2 and not (second and beats == 2):   # two beats only: II7 → V7 comes first
         chords += [(a, z - beat, five, True), (z - beat, z, five, False)]
     else:
         chords.append((a, z, five, False))
@@ -579,16 +934,17 @@ def _key_at(measures: list[dict], t: float, default: int) -> int:
 
 
 def _prepare_entry(piano: list[dict], measures: list[dict], sung, entry: float, earliest: float,
-                   default_key: int, second: bool, sus: bool = False) -> list[dict]:
+                   default_key: int, second: bool, sus: bool = False, cad64: bool = False) -> list[dict]:
     """The last beats before the choir comes in at `entry` (never before `earliest`): the way in."""
     k = 0
     while k + 1 < len(measures) and measures[k + 1]["start"] <= entry + _EPS:
         k += 1
     beat = beat_q(measures[k]["time"])
-    a = max(earliest, entry - (1 + second + sus) * beat)
+    a = max(earliest, entry - (1 + second + (sus or cad64)) * beat)
     if entry - a < beat / 2 - _EPS:
         return piano
-    return _clear(piano, a, entry) + _prep_notes(a, entry, _key_at(measures, entry, default_key), beat, second, sus)
+    return _clear(piano, a, entry) + _prep_notes(a, entry, _key_at(measures, entry, default_key), beat, second, sus,
+                                                 cad64)
 
 
 def _real_key_change(measures: list[dict], k: int, sung_notes) -> bool:
@@ -609,7 +965,7 @@ def _real_key_change(measures: list[dict], k: int, sung_notes) -> bool:
 
 
 def _prepare_key_changes(piano: list[dict], measures: list[dict], sung, default_key: int,
-                         second: bool, notes=(), sus: bool = False) -> tuple[list[dict], int]:
+                         second: bool, notes=(), sus: bool = False, cad64: bool = False) -> tuple[list[dict], int]:
     """Where the key signature changes and the choir rests just before singing in the new key, the
     piano leads into it (the new key's II7 → V7). Where the voices sing straight on, the composer
     already wrote the way in: nothing is added. Returns the piano and how many were prepared."""
@@ -628,7 +984,7 @@ def _prepare_key_changes(piano: list[dict], measures: list[dict], sung, default_
         beat = beat_q(m["time"])
         if g1 - g0 < beat - _EPS:
             continue
-        piano = _clear(piano, g0, g1) + _prep_notes(g0, g1, m.get("key", default_key), beat, second, sus)
+        piano = _clear(piano, g0, g1) + _prep_notes(g0, g1, m.get("key", default_key), beat, second, sus, cad64)
         m["prepared"] = True
         done += 1
     return piano, done
@@ -786,6 +1142,8 @@ def _echo(piano: list[dict], ms: list[dict], first: int, last: int, to: float) -
 
 # ---------------------------------------------------------------- the user's own touches
 TEXTURES = {"": "Como el resto", "arpegio": "Arpegiado", "sostenido": "Acordes largos",
+            "alternando": "Alternando (bajo y acorde por turnos)",
+            "marcado": "Bajo marcado (bajo grave y corcheas que suben)",
             "pulso": "Un acorde en cada tiempo", "silencio": "Sin piano",
             "nada": "Sin ningún instrumento"}
 CHARACTERS = {"": "Normal", "tension": "Más tensión", "calma": "Más tranquilo"}
@@ -854,6 +1212,8 @@ def _tense(segs: list[dict], data: dict) -> list[dict]:
     the dominant gets its seventh (V → V7); before a cadence the dominant is first suspended (sus4 → V);
     a chord that lasts goes to the next one through that one's own dominant (secondary dominant) or,
     from I up to ii, through the diminished chord in between (I → ♯I°7 → ii)."""
+    if _MINOR.get():   # (their degrees are the major key's: a minor hymn keeps its own harmony)
+        return [dict(s) for s in segs]
     voices = {v["id"]: v["notes"] for v in data["voices"] if v["id"] in VOICES}
     out = []
     for i, s in enumerate(segs):
@@ -921,7 +1281,12 @@ def _passing(segs: list[dict], data: dict, more: bool = False) -> list[dict]:
             out += [dict(s, end=cut), dict(_seg(cut, s["end"], nxt["root"] - 1, "dim7"), passing=True)]
         elif (nxt and nxt_deg in (5, 7, 9, 2) and nxt["quality"] in ("M", "m", "7", "m7", "maj7") and to_next != 5
               and _fits(voices, cut, s["end"], nxt["root"] + 7, "7")):
-            out += [dict(s, end=cut), dict(_seg(cut, s["end"], nxt["root"] + 7, "7"), passing=True)]
+            # I → V: the dominant's own dominant over the tonic still in the bass (II4/2, the seventh in the
+            # bass), which then falls a half step to the dominant's third (V6), as «Hosanna!» writes it again and
+            # again (B♭ – C/B♭ – F/A): the bass does not leap while the choir's bass holds the tonic
+            keep = deg == 0 and nxt_deg == 7 and _bass_for(s) % 12 == tonic
+            out += [dict(s, end=cut), dict(_seg(cut, s["end"], nxt["root"] + 7, "7", _bass_for(s) if keep else None),
+                                           passing=True)]
         elif (nxt and deg == 0 and nxt_deg == 5 and s["quality"] == "M"
               and _fits(voices, cut, s["end"], s["root"], "7")):
             out += [dict(s, end=cut), dict(s, start=cut, quality="7", shape=_SHAPE["7"], passing=True)]
@@ -934,6 +1299,35 @@ def _passing(segs: list[dict], data: dict, more: bool = False) -> list[dict]:
         else:
             out.append(s)
     return out
+
+
+def _cadential64(segs: list[dict], data: dict) -> tuple[list[dict], int]:
+    """The cadence of choral arrangers: before the dominant resolves home, the tonic chord over the
+    dominant's bass (I6/4 → V7 → I, «Do/Sol – Sol7 – Do»). Only at a real cadence (the I that follows lasts
+    two beats or more), on a dominant of two beats or more, and only where the choir's notes allow it
+    (`_fits`: a leading tone sung against the I6/4 would rub). Returns the chords and how many it added."""
+    if _MINOR.get():
+        return [dict(s) for s in segs], 0
+    voices = {v["id"]: v["notes"] for v in data["voices"] if v["id"] in VOICES}
+    out, added = [], 0
+    for i, s in enumerate(segs):
+        nxt = segs[i + 1] if i + 1 < len(segs) and abs(segs[i + 1]["start"] - s["end"]) < _EPS else None
+        m = _measure_at(data["measures"], s["start"])
+        beat, tonic = beat_q(m["time"]), tonic_pc(m.get("key", 0))
+        beats = int(round((s["end"] - s["start"]) / beat))
+        if (nxt and beats >= 2 and (s["root"] - tonic) % 12 == 7 and s["quality"] in ("M", "7")
+                and (nxt["root"] - tonic) % 12 == 0 and nxt["quality"] == "M"
+                and nxt["end"] - nxt["start"] >= 2 * beat - _EPS and not s.get("passing")):
+            half = s["start"] + (beats // 2) * beat
+            if (_fits(voices, s["start"], half, tonic, "M")
+                    and _fits(voices, half, s["end"], s["root"], "7")):
+                bass = _bass_for(s)
+                out += [dict(_seg(s["start"], half, tonic, "M", bass), passing=True, six4=True),
+                        dict(s, start=half, quality="7", shape=_SHAPE["7"])]
+                added += 1
+                continue
+        out.append(dict(s))
+    return out, added
 
 
 def _more_passing(s: dict, nxt: dict | None, deg: int, nxt_deg: int | None, beats: int, half: float, cut: float,
@@ -982,7 +1376,9 @@ def _walk(segs: list[dict], data: dict) -> list[dict]:
 
     def options(i):
         s = segs[i]
-        steps = [(0, 0.0)] if anchor[i] or s.get("fixed") else [(0, 0.0), (s["shape"][1], 1.0), (s["shape"][2], 2.5)]
+        steps = ([((s["pedal"] - s["root"]) % 12, 0.0)] if s.get("pedal") is not None else
+                 [(s["shape"][2], 0.0)] if s.get("six4") else [(0, 0.0)] if anchor[i] or s.get("fixed")
+                 else [(0, 0.0), (s["shape"][1], 1.0), (s["shape"][2], 2.5)])
         mel = _melody_at(sop, s["start"])
         out = []
         for off, pen in steps:
@@ -1016,11 +1412,13 @@ def _walk(segs: list[dict], data: dict) -> list[dict]:
     return [dict(s, bass=b) for s, b in zip(segs, line)]
 
 
-def _fills(piano: list[dict], data: dict, segs: list[dict], ends: list[int]) -> list[dict]:
+def _fills(piano: list[dict], data: dict, segs: list[dict], ends: list[int], calm: bool = False) -> list[dict]:
     """Where the choir holds a note or rests for two beats or more inside a stanza (the end of a
     phrase), the right hand fills the wait with a short run in eighths, by step through the key, that
     leads to the note the choir comes back on: from below when the melody goes up, from above when it
-    goes down. It starts on a note of the chord that sounds, and it is soft."""
+    goes down. It starts on a note of the chord that sounds, and it is soft. `calm`: in quarters, two or
+    three notes (as «Hosanna!» answers a slow phrase: a few quiet steps, not a run)."""
+    step = 1.0 if calm else 0.5
     measures = data["measures"]
     voices = {v["id"]: v["notes"] for v in data["voices"] if v["id"] in VOICES}
     sop = voices.get("soprano", [])
@@ -1063,9 +1461,9 @@ def _fills(piano: list[dict], data: dict, segs: list[dict], ends: list[int]) -> 
         scale = [x for x in range(target - 14, target + 15) if (x - tonic) % 12 in _MAJOR]
         ti = min(range(len(scale)), key=lambda i: abs(scale[i] - target))
         room = (2 if u - t0 >= 3 * beat - _EPS else 1) * beat
-        count = min(4, int(round(room / 0.5)))
+        count = min(3 if calm else 4, int(round(room / step)))
         for c in range(count, 1, -1):   # the first note of the run must belong to the chord
-            start = u - c * 0.5
+            start = u - c * step
             seg = next((s for s in segs if s["start"] - _EPS <= start < s["end"] - _EPS), None)
             idx = [ti - c + i for i in range(c)] if up else [ti + c - i for i in range(c)]
             if seg is None or min(idx) < 0 or max(idx) >= len(scale):
@@ -1073,7 +1471,8 @@ def _fills(piano: list[dict], data: dict, segs: list[dict], ends: list[int]) -> 
             run = [scale[i] for i in idx]
             # nothing new sung under the run (it would rub against a moving voice)
             if run[0] % 12 in chord_tones(seg) and not any(start + _EPS < a < u - _EPS for a in every):
-                out += [_note(start + i * 0.5, 0.5, x, round(0.34 + 0.03 * i, 3), "rh") for i, x in enumerate(run)]
+                out += [_note(start + i * step, step, x, round((0.3 if calm else 0.34) + 0.03 * i, 3), "rh")
+                        for i, x in enumerate(run)]
                 break
     return out
 
@@ -1138,7 +1537,17 @@ def _rit(data: dict, move=False) -> list[list[float]]:
     if z > a + _EPS:
         out.append([round(a, 6), round(z, 6), f0, slow])
         out.append([round(z, 6), round(end + 64, 6), slow, slow])
-    return out
+    final = out[-2:] if z > a + _EPS else []
+    keep = []   # stretches never overlap (an «interlude» right after the introduction, «Exaltado sea tu nombre»)
+    for s in sorted(out, key=lambda s: (s[0], s[1])):
+        if keep and s[0] < keep[-1][1] - _EPS:
+            if not any(s is f for f in final):
+                continue                          # a later stretch that overlaps: left out
+            keep[-1][1] = s[0]                    # the final rit. always stays: the one before stops there
+            if keep[-1][1] <= keep[-1][0] + _EPS:
+                keep.pop()
+        keep.append(s)
+    return keep
 
 
 def _speed(rit, q: float) -> float:
@@ -1197,6 +1606,8 @@ def _colors(segs: list[dict], data: dict) -> list[dict]:
         m = _measure_at(data["measures"], s["start"])
         degree = (s["root"] - tonic_pc(m.get("key", data.get("key", 0)))) % 12
         new = {(5, "M"): "maj7", (9, "m"): "m7", (2, "m"): "m7"}.get((degree, s["quality"]))
+        if _MINOR.get() and degree == 9:   # (in a minor hymn that is its tonic: it stays as it is)
+            new = None
         if (new and s["end"] - s["start"] >= beat_q(m["time"]) - _EPS
                 and _fits(voices, s["start"], s["end"], s["root"], new)):
             s = dict(s, quality=new, shape=_SHAPE[new])
@@ -1268,6 +1679,14 @@ _PROGRESSIONS = {
 }
 _DEGREES = {"I": (0, "M"), "I7": (0, "7"), "ii": (2, "m"), "II7": (2, "7"), "iii": (4, "m"), "IV": (5, "M"),
             "iv": (5, "m"), "V7": (7, "7"), "vi": (9, "m")}
+# the same names in a minor key: i, i7 (→ iv), iiø, V/V, ♭III, iv (the plagal goes iv → iv), V7, ♭VI
+_DEGREES_MINOR = {"I": (0, "m"), "I7": (0, "m7"), "ii": (2, "dim"), "II7": (2, "7"), "iii": (3, "M"), "IV": (5, "m"),
+                  "iv": (5, "m"), "V7": (7, "7"), "vi": (8, "M")}
+
+
+def _deg(name: str) -> tuple[int, str]:
+    """(offset from the tonic, quality) of a degree's name, in the hymn's mode."""
+    return (_DEGREES_MINOR if _MINOR.get() else _DEGREES)[name]
 
 
 def _modulate(data: dict, semitones: int) -> int | None:
@@ -1290,23 +1709,48 @@ def _modulate(data: dict, semitones: int) -> int | None:
 
 
 def _modulation(a: float, z: float, measures: list[dict], old_key: int, new_key: int, second: bool,
-                sus: bool, climb: bool = False) -> list[dict]:
+                sus: bool, climb: bool = False, direct: bool = False, sway: bool = False) -> list[dict]:
     """The way from the old key to the new one, before the last stanza: the old «primera» held, then the
     new key's way in (II7 → V7sus4 → V7, a beat each; fewer if there is no room). With the walking bass
     it goes down by step (D – C – B♭ into E♭, as in the arrangements)."""
     beat = beat_q(_measure_at(measures, z - _EPS)["time"])
     beats = max(1, int(round((z - a) / beat)))
-    t_new = tonic_pc(new_key)
+    t_new, t_old, q_old = _home(new_key), _home(old_key), _tq()
+    if sway and beats >= 4:   # «vaivén», as «The Day of Resurrection» in «Hosanna!» goes up a tone: over the old
+        # key's dominant in the bass, its fourth and its second take turns (IV/V – ii/V, a beat each), then the
+        # same over the NEW key's dominant, the last beat its V7: the bass only moves once, by the modulation
+        out, t = [], a
+        first = beats // 2
+        ii = "dim" if _MINOR.get() else "m"
+        for i in range(beats):
+            end = z if i == beats - 1 else t + beat
+            home = t_old if i < first else t_new
+            five = (home + 7) % 12
+            if i == beats - 1:
+                out.append(dict(_seg(t, end, five, "7"), fixed=True))
+            else:
+                root, q = ((home + 5) % 12, _tq()) if i % 2 == 0 else ((home + 2) % 12, ii)
+                out.append(dict(_seg(t, end, root, q, 43 + (five - 43) % 12), fixed=True, pedal=five))
+            t = end
+        return out
+    if direct:   # «directo»: the old key's chord one beat, then at once the new key's V7 (as the choral
+        # arrangements do it right after the cadence: D → B♭7 → E♭), no pivot, no suspension
+        out = []
+        t = a + beat if beats >= 2 else a
+        if t > a:
+            out.append(dict(_seg(a, t, t_old, q_old), fixed=True))
+        out.append(dict(_seg(t, z, t_new + 7, "7"), fixed=True))
+        return out
     if climb:   # «sube»: the old dominant suspended, then the bass climbs by half steps into the new one,
         # each suspended (in the songbook, a half step up: E7sus → F7sus → F7 → B♭), always on its root
-        d_old, d_new = (tonic_pc(old_key) + 7) % 12, (t_new + 7) % 12
+        d_old, d_new = (t_old + 7) % 12, (t_new + 7) % 12
         chain = [(d_old + i, "7sus4") for i in range((d_new - d_old) % 12)]
         chain += [(d_new, "7sus4"), (d_new, "7")] if sus else [(d_new, "7")]
         chain = chain[-max(1, beats):]
         out, t = [], a
         if beats > len(chain):
             t = z - len(chain) * beat
-            out.append(dict(_seg(a, t, tonic_pc(old_key), "M"), fixed=True))
+            out.append(dict(_seg(a, t, t_old, q_old), fixed=True))
         for i, (root, q) in enumerate(chain):
             end = z if i == len(chain) - 1 else t + beat
             out.append(dict(_seg(t, end, root, q), fixed=True))
@@ -1318,7 +1762,7 @@ def _modulation(a: float, z: float, measures: list[dict], old_key: int, new_key:
     out, t = [], a
     if beats > len(tail):
         t = z - len(tail) * beat
-        out.append(_seg(a, t, tonic_pc(old_key), "M"))
+        out.append(_seg(a, t, t_old, q_old))
     degrees = {"II7": (2, "7"), "V7sus4": (7, "7sus4"), "V7": (7, "7")}
     for i, name in enumerate(tail):
         off, q = degrees[name]
@@ -1329,12 +1773,12 @@ def _modulation(a: float, z: float, measures: list[dict], old_key: int, new_key:
 
 
 def _progression(count: int, a: float, z: float, measures: list[dict], default_key: int,
-                 second: bool, sus: bool = False) -> list[dict]:
+                 second: bool, sus: bool = False, cad64: bool = False) -> list[dict]:
     """`count` chords filling [a, z) in the key the choir comes in: whole beats each, the longer ones
     first (the harmony moves faster toward the entry). Without `second`, ii instead of II7."""
     m = _measure_at(measures, z - _EPS)
     beat = beat_q(m["time"])
-    tonic = tonic_pc(_key_at(measures, z - _EPS, default_key))
+    tonic = _home(_key_at(measures, z - _EPS, default_key))
     beats = max(1, int(round((z - a) / beat)))
     names = _PROGRESSIONS[max(1, min(beats, count, 8))]
     if not second:
@@ -1344,8 +1788,12 @@ def _progression(count: int, a: float, z: float, measures: list[dict], default_k
     for i, name in enumerate(names):
         d = (base + (1 if i < extra else 0)) * beat
         end = z if i == len(names) - 1 else t + d
-        off, q = _DEGREES[name]
-        if sus and name == "V7" and i == len(names) - 1 and end - t >= 2 * beat - _EPS:
+        off, q = _deg(name)
+        if cad64 and name == "V7" and i == len(names) - 1 and end - t >= 2 * beat - _EPS:
+            mid = t + int(round((end - t) / beat)) // 2 * beat
+            dom = 43 + (tonic + 7 - 43) % 12
+            out += [dict(_seg(t, mid, tonic, _tq(), dom), six4=True), _seg(mid, end, tonic + off, q)]
+        elif sus and name == "V7" and i == len(names) - 1 and end - t >= 2 * beat - _EPS:
             out += [_seg(t, end - beat, tonic + off, "7sus4"), _seg(end - beat, end, tonic + off, q)]
         else:
             out.append(_seg(t, end, tonic + off, q))
@@ -1419,13 +1867,13 @@ def _chord_intro(data: dict, choice: dict, style: str, variant: int, second: boo
 
 
 def _chord_ending(choice: dict, data: dict, measures: list[dict], last: int, default_key: int, style: str,
-                  variant: int, walk: bool, colors: bool) -> tuple[list[dict], list[dict]]:
+                  variant: int, walk: bool, colors: bool, cad64: bool = False) -> tuple[list[dict], list[dict]]:
     """A final as the user chose it: after the choir's last chord, `measures` measures (0: as many as the
     chords need) of `chords` chords (0: as many as fit) from _FINALS, the last one (the «primera») in
     the last measure, rolled and left to ring. Returns the notes and the measures, as _ending does."""
     m = measures[last]
     key = m.get("key", default_key)
-    tonic = tonic_pc(key)
+    tonic = _home(key)
     beat = beat_q(m["time"])
     L = m["length"]
     t0 = m["start"] + L
@@ -1453,18 +1901,22 @@ def _chord_ending(choice: dict, data: dict, measures: list[dict], last: int, def
         base, extra = divmod(room, len(pre))
         for i, name in enumerate(pre):   # whole beats, the longer chords first
             end = last_at if i == len(pre) - 1 else t + (base + (1 if i < extra else 0)) * beat
-            off, q = _DEGREES[name]
-            segs.append(_seg(t, end, tonic + off, q))
+            off, q = _deg(name)
+            if cad64 and name == "V7" and end - t >= 2 * beat - _EPS:   # I6/4 → V7
+                mid = t + int(round((end - t) / beat)) // 2 * beat
+                segs += [dict(_seg(t, mid, tonic, _tq(), 43 + (tonic + 7 - 43) % 12), six4=True), _seg(mid, end, tonic + off, q)]
+            else:
+                segs.append(_seg(t, end, tonic + off, q))
             t = end
     ring = 2 * L
-    segs.append(_seg(last_at, last_at + ring, tonic, "M"))
+    segs.append(_seg(last_at, last_at + ring, tonic, "M" if _last_third() == 4 else "m"))
     if walk:
         segs = _walk(segs, data)
     fn = _STYLE_FN["sostenido" if style == "himno" else style]
     notes = [n for n in _tagged(fn(_for_piano(data), segs[:-1], False, variant), segs[:-1])
              if t0 - _EPS <= n["start"] < last_at - _EPS] if pre else []
     prev = sorted(n["midi"] for n in notes if n.get("hand") == "rh" and n["start"] >= last_at - beat - _EPS) or None
-    one = {tonic, (tonic + 4) % 12, (tonic + 7) % 12}
+    one = {tonic, (tonic + _last_third()) % 12, (tonic + 7) % 12}
     rh = _led(one, prev)
     final = [_note(last_at, ring, x, 0.58 if i == 0 else 0.5, "lh")
              for i, x in enumerate(sorted(_bass_octave(43 + (tonic - 43) % 12)))]
@@ -1489,12 +1941,35 @@ ENDINGS = {"amen": "Amén (cuarto grado, cuarto menor, primera)", "largo": "Acor
            "grande": "Amén grande (el bajo baja bajo la tónica, ♭VI – iv – iiø7, lleno)",
            "apaga": "Se apaga (I – v7 cada vez más suave, quinta grave al final)",
            "vaiven": "Se ensancha (V – I – V – I, la voz de arriba sube)",
+           "subida": "Sube al acorde final (ii7 – V7 con corcheas que suben, la primera sostenida)",
            "dominante": "Sobre la dominante (el bajo en la quinta, V7sus – V – ii – IV – V7 – I)",
            "amen_largo": "Amén largo (el cuarto sostenido con una figura arriba, luego la primera)",
            "lejos": "Lejano (el bajo muy grave, los acordes muy agudos, se apaga)"}
 
 
-def accompany(data: dict, style: str = "arpegio", intro: bool = True, interludes: bool = True,
+MODES = {"auto": "Automático (lo dice el último acorde)", "mayor": "Mayor", "menor": "Menor"}
+
+
+def accompany(data: dict, *args, mode: str = "auto", picardy: bool = False, **kw) -> dict:
+    """The accompaniment (`_accompany`, where the options are told) in the hymn's mode: `mode` "auto" (a minor
+    hymn is found by its last chord, `is_minor`), "mayor" or "menor". In a minor key the piano cadences on the
+    major dominant (V7 → i), its fourth is minor, its introductions, preparations, interludes and finals are
+    minor ones; `picardy`: the very last chord major (the «tercera de picardía»)."""
+    found, written = minor_key(data)
+    minor = mode == "menor" or (mode == "auto" and found)
+    picardy = bool(minor and (picardy or written))   # (the hymn's own major ending: the piano ends with it)
+    t1, t2 = _MINOR.set(minor), _PICARDY.set(picardy)
+    try:
+        out = _accompany(data, *args, **kw)
+    finally:
+        _MINOR.reset(t1)
+        _PICARDY.reset(t2)
+    out.setdefault("accomp", {}).update(minor=minor, picardy=picardy,
+                                        mode=mode if mode in MODES else "auto")
+    return out
+
+
+def _accompany(data: dict, style: str = "arpegio", intro: bool = True, interludes: bool = True,
               gap: int = 1, prep: bool = True, key_prep: bool = True, melody: bool = False,
               variant: int = 1, ending: str = "amen", mute=(), acapella=(), opening: str = "suave",
               sections=(), between=None, starts=None, walk: bool = True, grow: bool = True, fills: bool = True,
@@ -1503,7 +1978,8 @@ def accompany(data: dict, style: str = "arpegio", intro: bool = True, interludes
               stagger: bool = False, wide: bool = False, climb: bool = False, seconds: bool = False,
               where: dict | None = None, move=False, mod_way: str = "baja",
               intro_kind: str = "frase", entry=None, final=None, dyn: str = "", dyn_stanzas=None,
-              relay: bool = False) -> dict:
+              relay: bool = False, figures: bool = False, parts: bool = False, cad64: bool = False,
+              clean: bool = False) -> dict:
     """The player's data with one more voice, «piano»: the accompaniment track, with an introduction
     (the last phrase of the first stanza) in front of everything, and `gap` measures of interlude
     between stanzas (1: the last chord held; more: the stanza's last phrase before it). Before the choir
@@ -1524,7 +2000,7 @@ def accompany(data: dict, style: str = "arpegio", intro: bool = True, interludes
     style = style if style in _STYLE_FN else "arpegio"
     gap = max(1, min(8, int(gap or 1))) if interludes else 1
     between = _between(between) if interludes else {}
-    if lead == "organ" and style == "arpegio":   # an organ holds its chords; it does not break them
+    if lead == "organ" and style in ("arpegio", "alternando", "marcado"):   # an organ holds its chords; it does not break them
         style = "sostenido"
     data = copy.deepcopy(data)
     data["wide"] = bool(wide)   # the arpeggio's left hand broken wide (1-5-8-10); read by style_arpeggio
@@ -1554,6 +2030,9 @@ def accompany(data: dict, style: str = "arpegio", intro: bool = True, interludes
     passing = max(0, min(2, int(passing or 0)))
     if passing:
         segs = _passing(segs, data, passing >= 2)
+    cadences = 0
+    if cad64:   # I6/4 → V7 → I at the choir's cadences
+        segs, cadences = _cadential64(segs, data)
     if colors:
         segs = _colors(segs, data)
     # while the choir sings, the piano accompanies (the melody only if asked); where the piano plays
@@ -1568,8 +2047,11 @@ def accompany(data: dict, style: str = "arpegio", intro: bool = True, interludes
     for notes in (full, piano):
         _sustain_endings(notes, measures, ends)
     if fills:
-        piano += [dict(n, fill=True) for n in _fills(piano, data, segs, ends)]
-    if grow:
+        piano += [dict(n, fill=True) for n in _fills(piano, data, segs, ends, calm=fills == "negras")]
+    figures = bool(figures) and lead != "organ" and style != "himno"
+    if figures:   # the pianist's figure changes from stanza to stanza (it also grows: no `_grow` on top)
+        piano = _figures(piano, data, segs, ends, melody)
+    elif grow:
         piano = _grow(piano, data, ends)
     mute = [list(x) for x in mute or ()]
     sections = _sections(sections)
@@ -1629,7 +2111,7 @@ def accompany(data: dict, style: str = "arpegio", intro: bool = True, interludes
     for earliest, run in entries:   # into the next stanza: from its first sung note back
         nxt = next((s for s, _e in sung if s >= measures[run]["start"] + measures[run]["length"] - _EPS), None)
         if nxt is not None:
-            piano = _prepare_entry(piano, measures, sung, nxt, earliest, key0, prep, sus)
+            piano = _prepare_entry(piano, measures, sung, nxt, earliest, key0, prep, sus, cad64)
     for k, run, count in chosen:
         a = measures[k]["start"]
         nxt = next((s for s, _e in sung if s >= measures[run]["start"] + measures[run]["length"] - _EPS), None)
@@ -1637,9 +2119,9 @@ def accompany(data: dict, style: str = "arpegio", intro: bool = True, interludes
             continue
         if count == "mod":
             psegs = _modulation(a, nxt, measures, measures[k - 1].get("key", key0), measures[mod_at].get("key", key0),
-                                prep, sus, mod_way == "sube")
+                                prep, sus, mod_way == "sube", mod_way == "directo", mod_way == "vaiven")
         else:
-            psegs = _progression(count, a, nxt, measures, key0, prep, sus)
+            psegs = _progression(count, a, nxt, measures, key0, prep, sus, cad64)
         if walk:
             psegs = _walk(psegs, data)
         fn = _STYLE_FN["sostenido" if style == "himno" else style]
@@ -1648,12 +2130,12 @@ def accompany(data: dict, style: str = "arpegio", intro: bool = True, interludes
     prepared = 0
     if key_prep:
         notes = [(n["start"], n["midi"] % 12) for v in data["voices"] if v["id"] in VOICES for n in v["notes"]]
-        piano, prepared = _prepare_key_changes(piano, measures, sung, key0, prep, notes, sus)
+        piano, prepared = _prepare_key_changes(piano, measures, sung, key0, prep, notes, sus, cad64)
     piano = _silence_parts(piano, data, ends, sung, mute, acapella)
     final = _choice(final)
     entry = _choice(entry)
     if ends and (final["measures"] or final["chords"]):   # the final the user chose, by measures and chords
-        coda_notes, coda = _chord_ending(final, data, measures, ends[-1], key0, style, variant, walk, colors)
+        coda_notes, coda = _chord_ending(final, data, measures, ends[-1], key0, style, variant, walk, colors, cad64)
         last = measures[ends[-1]]
         piano = _clear(piano, last["start"] + last["length"], float("inf")) + coda_notes
         measures[ends[-1] + 1:] = coda
@@ -1672,7 +2154,7 @@ def accompany(data: dict, style: str = "arpegio", intro: bool = True, interludes
                      "sections": sections, "walk": walk, "grow": grow, "fills": fills, "rit": rit, "colors": colors, "sus": sus, "modulate": modulate, "mod_way": mod_way if modulate else "baja", "passing": passing, "descant": descant, "stagger": stagger, "wide": wide, "between": {str(n): c for n, c in between.items()},
                      "starts": start_numbers if starts is not None else None, "stanza_starts": start_numbers,
                      "found_starts": found_numbers, "written_starts": [ms0[k].get("number") for k in written],
-                     "interludes": len([k for k in ends[:-1] if k + 1 < len(measures) and measures[k + 1]["silent"]])}
+                     "figures": figures, "interludes": len([k for k in ends[:-1] if k + 1 < len(measures) and measures[k + 1]["silent"]])}
     intro_kind = intro_kind if intro_kind in INTROS else "frase"
     out["accomp"]["intro_kind"] = intro_kind
     out["accomp"]["entry"], out["accomp"]["final"] = entry, final
@@ -1693,18 +2175,19 @@ def accompany(data: dict, style: str = "arpegio", intro: bool = True, interludes
                 if intro_kind == "primera":   # the way in with the track's own movement, not struck chords
                     k = _index_at(out["measures"], first)
                     beat = beat_q(out["measures"][k]["time"])
-                    a = max(earliest, first - (1 + prep + sus) * beat)
+                    a = max(earliest, first - (1 + prep + (sus or cad64)) * beat)
                     if first - a >= beat / 2 - _EPS:
-                        psegs = [_seg(s0, e0, root, "7sus4" if susp else "7")
+                        psegs = [dict(_seg(s0, e0, root, "M", 43 + (root + 7 - 43) % 12), six4=True) if susp == "64"
+                                 else _seg(s0, e0, root, "7sus4" if susp else "7")
                                  for s0, e0, root, susp in _prep_chords(a, first, _key_at(out["measures"], first, key0),
-                                                                        beat, prep, sus)]
+                                                                        beat, prep, sus, cad64)]
                         fn = _STYLE_FN["sostenido" if style == "himno" else style]
                         made = [n for n in _tagged(fn(_for_piano(out), psegs, False, variant), psegs)
                                 if a - _EPS <= n["start"] < first - _EPS]
                         out["voices"][-1]["notes"] = _clear(out["voices"][-1]["notes"], a, first) + made
                 else:
                     out["voices"][-1]["notes"] = _prepare_entry(out["voices"][-1]["notes"], out["measures"], sung,
-                                                                first, earliest, key0, prep, sus)
+                                                                first, earliest, key0, prep, sus, cad64)
     climbed = _climb(out, sus) if climb else 0
     out["accomp"].update(climb=climb, climbed=climbed)
     opening = opening if opening in OPENINGS else "suave"
@@ -1728,7 +2211,13 @@ def accompany(data: dict, style: str = "arpegio", intro: bool = True, interludes
     out["voices"][-1]["notes"].sort(key=lambda n: (n["start"], n["midi"]))
     out["accomp"]["where"] = where or {}
     out["accomp"]["relay"] = bool(relay)
-    out = _instruments(out, lead, extras, descant, stagger, where, relay)
+    out["accomp"]["parts"] = bool(parts)
+    out["accomp"].update(cad64=bool(cad64), cadences=cadences)
+    if clean:   # the piano out of the choir's way (no rubs, the tune on top)
+        c, mv = _clean_under_choir(out)
+        out["accomp"].update(cleaned=c, lowered=mv)
+    out["accomp"]["clean"] = bool(clean)
+    out = _instruments(out, lead, extras, descant, stagger, where, relay, parts)
     if hush:   # «Sin ningún instrumento»: the choir alone in those measures
         spans = [(m["start"], m["start"] + m["length"]) for m in out["measures"]
                  if isinstance(m.get("number"), int) and any(a <= m["number"] <= b for a, b in hush)]
@@ -2056,7 +2545,7 @@ def _timpani(out: dict, segs: list[dict], everywhere: bool = False) -> list[dict
     if not ms or not segs:
         return []
     tone = lambda pc: 41 + (pc - 41) % 12
-    tonic = lambda q: tonic_pc(_measure_at(ms, q).get("key", 0))
+    tonic = lambda q: _home(_measure_at(ms, q).get("key", 0))
     notes = []
     starts = [k for k in (out.get("stanzas") or [0]) if k < len(ms)]
     sung = _sung(out)
@@ -2138,8 +2627,71 @@ def _only_bars(notes: list[dict], out: dict, nums: set[int]) -> list[dict]:
     return kept
 
 
+def _clean_under_choir(out: dict) -> tuple[int, int]:
+    """While the choir sings, the piano stays out of its way, as an arranger writes it: a piano note that
+    rubs at half a step against a note the choir sings at the same time is cut where the rub begins (or
+    left out, if it rubs from its start); and the right hand's chord notes that rise above the melody (the
+    soprano, by more than a whole tone) go down an octave, so the tune stays on top. The melody the piano
+    plays on purpose (`mel`) is not touched. Returns (notes cut or left out, notes moved down)."""
+    sung = [n for v in out["voices"] if v["id"] in VOICES for n in v["notes"]]
+    sop = next((v["notes"] for v in out["voices"] if v["id"] == "soprano"), [])
+    piano = out["voices"][-1]["notes"] if out["voices"] and out["voices"][-1]["id"] == "piano" else None
+    if piano is None or not sung:
+        return 0, 0
+    sung.sort(key=lambda n: n["start"])
+    starts = [n["start"] for n in sung]
+    import bisect
+    cut = moved = 0
+    keep = []
+    lefts = [n for n in piano if n.get("hand") == "lh"]
+    rights: dict = {}
+    for n in piano:
+        if n.get("hand") == "rh" and not n.get("mel"):
+            rights.setdefault(round(n["start"], 4), []).append(n)
+    for n in piano:
+        if n.get("mel"):
+            keep.append(n)
+            continue
+        a, z = n["start"], n["start"] + n["dur"]
+        # the sung notes that sound during this note (started before it or during it)
+        hi = bisect.bisect_left(starts, z - _EPS)
+        rub = None
+        for x in sung[:hi]:
+            if x["start"] + x["dur"] <= a + _EPS:
+                continue
+            if (n["midi"] - x["midi"]) % 12 in (1, 11):
+                t = max(a, x["start"])
+                rub = t if rub is None else min(rub, t)
+        if rub is not None:
+            cut += 1
+            if rub - a < 0.25 - _EPS:
+                continue   # it rubs from the start: left out
+            n = dict(n, dur=round(rub - a, 6))
+        if n.get("hand") == "rh" and not n.get("fill"):
+            top = [x["midi"] for x in sop if x["start"] <= a + _EPS < x["start"] + x["dur"]]
+            if top and n["midi"] > max(top) + 2:
+                lh = [x["midi"] for x in lefts if x["start"] <= a + _EPS < x["start"] + x["dur"]]
+                if n["midi"] - 12 >= max(lh + [52]) + 1:
+                    n = dict(n, midi=n["midi"] - 12)
+                    moved += 1
+                elif sum(1 for x in rights.get(round(a, 4), ()) if x["midi"] <= max(top) + 2) >= 2:
+                    moved += 1
+                    continue   # no room under the tune: the chord does without it (two notes are left)
+        keep.append(n)
+    # an octave moved down can land on a note already there: once is enough
+    seen, out_notes = set(), []
+    for n in keep:
+        k = (round(n["start"], 4), n["midi"])
+        if k in seen and not n.get("mel"):
+            continue
+        seen.add(k)
+        out_notes.append(n)
+    out["voices"][-1]["notes"] = out_notes
+    return cut, moved
+
+
 def _instruments(out: dict, lead: str = "piano", extras=(), descant: bool = False, stagger: bool = False,
-                 where: dict | None = None, relay: bool = False) -> dict:
+                 where: dict | None = None, relay: bool = False, parts: bool = False) -> dict:
     """The organ instead of the piano, and the instruments that join it (strings, flute, a soft organ).
     `where` {instrument: {mode: auto|all|bars, bars: "1-10, 22-33"}}: «auto» as the program plays them
     (the flute only where the choir is silent, the descant only in the last stanza…), «all» everywhere
@@ -2186,8 +2738,8 @@ def _instruments(out: dict, lead: str = "piano", extras=(), descant: bool = Fals
         tune = [(n["start"], n["start"] + n["dur"]) for n in fl]
         # where the choir holds or breathes at a phrase's end, the flute answers it (the piano's run is hers);
         # playing everywhere it has its own line there: the piano keeps its runs
-        runs = [n for n in piano["notes"] if n.get("fill")] if fm == "auto" else []
-        runs += [n for n in every if n.get("fill") and n.get("quiet")] if fm == "auto" else []
+        runs = [n for n in piano["notes"] if n.get("fill")] if fm == "auto" and not parts else []
+        runs += [n for n in every if n.get("fill") and n.get("quiet")] if fm == "auto" and not parts else []
         if descant and runs:   # in the last stanza the flute sings the descant: the piano keeps its runs there
             starts = out.get("stanzas") or [0]
             last_a = out["measures"][starts[-1]]["start"] if starts[-1] < len(out["measures"]) else 0
@@ -2225,6 +2777,15 @@ def _instruments(out: dict, lead: str = "piano", extras=(), descant: bool = Fals
             pad = _only_bars(pad, out, onums)
         out["voices"].append({"id": "organ", "name": "Órgano suave", "inst": "organ", "notes": pad, "words": []})
     _orchestra(out, extras, every, segs, scale, mode)
+    if parts:   # the parts written as in the orchestral arrangements (`_answers`, `_cell`, `_brass_climax`)
+        out["accomp"]["answers"] = _answers(out, piano, every, extras, descant, where)
+        for v in out["voices"][n_voices:]:
+            if v["id"] in ("bassoon", "tuba"):
+                v["notes"] = _cell(v["notes"], out["measures"])
+            elif v["id"] == "strings":
+                v["notes"] = _cell(v["notes"], out["measures"], low=55)   # the cellos
+            elif v["id"] in ("trumpet", "trombone") and (where.get(v["id"]) or {}).get("mode", "auto") == "auto":
+                _brass_climax(out, v)
     if relay:   # the introduction's motive passed from one instrument to another
         out["accomp"]["relayed"] = _relay(out, list(extras))
     # they end with the piano: what reaches the last bar keeps sounding while the last chord rings
@@ -2361,10 +2922,115 @@ def _orchestra(out: dict, extras: list[str], every: list[dict], segs: list[dict]
             out["voices"].append({"id": x, "name": names[x], "inst": x, "notes": ns, "words": []})
 
 
+# ---------------------------------------------------------------- parts written as in the orchestral arrangements
+_WINDS = ("flute", "oboe", "clarinet")
+
+
+def _voice(out: dict, x: str, name: str) -> dict:
+    v = next((v for v in out["voices"] if v["id"] == x), None)
+    if v is None:
+        v = {"id": x, "name": name, "inst": x, "notes": [], "words": []}
+        out["voices"].append(v)
+    return v
+
+
+def _answers(out: dict, piano: dict, every: list[dict], extras: list[str], descant: bool, where: dict) -> int:
+    """The piano's runs where the choir holds or breathes pass from one woodwind to the next (flute, oboe,
+    clarinet in turn), as the answers in «Nuestro Dios»; with a descant, the last stanza's stay with the piano."""
+    winds = [x for x in _WINDS if x in extras and (where.get(x) or {}).get("mode", "auto") == "auto"]
+    if not winds:
+        return 0
+    runs = [n for n in piano["notes"] if n.get("fill")] + [n for n in every if n.get("fill") and n.get("quiet")]
+    if descant:
+        starts = out.get("stanzas") or [0]
+        last_a = out["measures"][starts[-1]]["start"] if starts[-1] < len(out["measures"]) else 0
+        runs = [n for n in runs if n["start"] < last_a - _EPS]
+    runs.sort(key=lambda n: n["start"])
+    groups, end = [], None
+    for n in runs:
+        if end is None or n["start"] > end + 0.01:
+            groups.append([])
+        groups[-1].append(n)
+        end = n["start"] + n["dur"]
+    names = {"flute": "Flauta", "oboe": "Oboe", "clarinet": "Clarinete"}
+    for i, g in enumerate(groups):
+        x = winds[i % len(winds)]
+        lo, hi = _RANGES[x]
+        shift = 0
+        while min(n["midi"] for n in g) + shift < lo:
+            shift += 12
+        while max(n["midi"] for n in g) + shift > hi and min(n["midi"] for n in g) + shift - 12 >= lo:
+            shift -= 12
+        _voice(out, x, names[x])["notes"] += [dict(_note(n["start"], n["dur"], n["midi"] + shift, 0.48, "rh"), inst=x)
+                                              for n in g]
+    gone = {id(n) for n in runs}
+    piano["notes"] = [n for n in piano["notes"] if id(n) not in gone]
+    return len(groups)
+
+
+def _cell(notes: list[dict], measures: list[dict], low: int | None = None) -> list[dict]:
+    """The rhythm the low instruments share in the arrangements: a long bass note becomes ♩. ♪ (and 𝅗𝅥) in
+    4/4 and 2/4, 𝅗𝅥 ♩ in 3/4, ♩ ♪ on each dotted beat in 6/8; only the notes at or under `low`."""
+    out = []
+    for n in notes:
+        m = _measure_at(measures, n["start"])
+        comp = _compound(m["time"])
+        beat = beat_q(m["time"])
+        if (low is not None and n["midi"] > low) or n["dur"] < (1.5 if comp else 2) - _EPS:
+            out.append(n)
+            continue
+        if comp:
+            cut = [(1.0, 0.5)]
+        elif int(m["time"][0]) == 3 and beat == 1:
+            cut = [(2.0, 1.0)]
+        else:
+            cut = [(1.5, 0.5)]
+        t, z = n["start"], n["start"] + n["dur"]
+        while t < z - _EPS:
+            four = not comp and int(m["time"][0]) == 4 and z - t >= 4 - _EPS   # a whole measure: ♩. ♪ 𝅗𝅥
+            for k, d in enumerate((1.5, 0.5, 2.0) if four else cut[0]):
+                if t >= z - _EPS:
+                    break
+                e = min(d, z - t)
+                out.append(dict(n, start=round(t, 6), dur=round(e, 6), vel=round(n["vel"] * (1 if k == 0 else 0.8), 3)))
+                t += e
+    return out
+
+
+def _brass_climax(out: dict, voice: dict) -> None:
+    """Trumpets and trombones in the last stanza: silent in its first half, then they join the choir's
+    rhythm (their chord struck again on each attack of the melody), as the brass enter at the climax."""
+    stz = _stanza_spans(out)
+    if not stz:
+        return
+    a, z = stz[-1]
+    ms = out["measures"]
+    inside = [k for k, m in enumerate(ms) if a - _EPS <= m["start"] < z - _EPS]
+    if not inside:
+        return
+    mid = ms[inside[len(inside) // 2]]["start"]
+    sop = next((v["notes"] for v in out["voices"] if v["id"] == "soprano"), [])
+    hits = sorted({round(n["start"], 6) for n in sop if mid - _EPS <= n["start"] < z - _EPS})
+    notes = []
+    for n in voice["notes"]:
+        if a - _EPS <= n["start"] < mid - _EPS:
+            continue
+        if not (mid - _EPS <= n["start"] < z - _EPS):
+            notes.append(n)
+            continue
+        e = n["start"] + n["dur"]
+        cuts = [n["start"]] + [h for h in hits if n["start"] + _EPS < h < e - _EPS] + [e]
+        for i in range(len(cuts) - 1):
+            notes.append(dict(n, start=round(cuts[i], 6), dur=round(cuts[i + 1] - cuts[i], 6),
+                              vel=round(n["vel"] * (1.12 if i == 0 else 0.95), 3)))
+    voice["notes"] = notes
+
+
 OPENINGS = {"suave": "Suave (crece poco a poco)", "acorde": "Con un acorde antes", "directo": "Directo",
             "bajo": "Con el bajo que baja (antes de la introducción)",
             "dominante": "Sobre la dominante (los acordes suben y crecen)",
-            "tonica": "Sobre la tónica (I – ii – ♭VII – IV – iv – I, tranquilo)"}
+            "tonica": "Sobre la tónica (I – ii – ♭VII – IV – iv – I, tranquilo)",
+            "crece": "Crece desde muy suave (acordes largos sobre la tónica, I – IV/I – I – IV/I – I – V7)"}
 
 
 def _shift_all(data: dict, length: float) -> None:
@@ -2383,6 +3049,8 @@ def _opening(data: dict, kind: str, default_key: int) -> dict:
     chord broken from the bass up and the first two measures growing from soft to the track's level;
     «acorde»: before that, one measure with the key's chord, broken and left to ring (the choir hears its
     key); «directo»: as it is."""
+    if _MINOR.get() and kind in ("bajo", "dominante", "tonica", "crece"):   # (major plans: a minor hymn
+        kind = "suave"                                                          # begins softly instead)
     data["accomp"]["opening"] = kind
     piano = data["voices"][-1]["notes"]
     if kind == "directo" or not piano or not data["measures"]:
@@ -2390,15 +3058,15 @@ def _opening(data: dict, kind: str, default_key: int) -> dict:
     ms = data["measures"]
     if kind == "bajo":
         return _falling_bass(data, default_key)
-    if kind in ("dominante", "tonica"):
+    if kind in ("dominante", "tonica", "crece"):
         return _pedal_opening(data, kind, default_key)
     if kind == "acorde":
         m0 = ms[0]
         length = m0["time"][0] * 4 / m0["time"][1]
         _shift_all(data, length)
         key = m0.get("key", default_key)
-        tonic = tonic_pc(key)
-        one = {tonic, (tonic + 4) % 12, (tonic + 7) % 12}
+        tonic = _home(key)
+        one = {tonic, (tonic + _third()) % 12, (tonic + 7) % 12}
         first = [n for n in piano if n["start"] < ms[0]["start"] + _EPS and n.get("hand") != "lh"]
         prev = sorted(n["midi"] for n in first) or None
         chord = [_note(0, length, x, 0.4 + (0.06 if i == 0 else 0), "lh")
@@ -2456,7 +3124,7 @@ def _add_seconds(out: dict, ends: list[int]) -> int:
         if not named or named[1] != "M" or set(seg["pcs"]) != {(named[0] + i) % 12 for i in (0, 4, 7)}:
             continue
         root = named[0]
-        tonic = tonic_pc(_key_at(ms, t, out.get("key", 0)))
+        tonic = _home(_key_at(ms, t, out.get("key", 0)))
         if (root - tonic) % 12 not in (0, 5, 10, 8, 3):
             continue
         two = (root + 2) % 12
@@ -2547,18 +3215,27 @@ def _ending(kind: str, full: list[dict], segs: list[dict], measures: list[dict],
     """The piano's last words after the choir's final chord, and the measures they take.
     «amen»: IV → iv → I (the plagal «Amen», warmed by the minor fourth); «largo»: the final chord again,
     broken from the bass up and left to ring; «frase»: the last phrase once more, then that chord;
-    «prestado»: ♭VII → ♭VI → ♭VII → I, chords borrowed from the minor key."""
+    «prestado»: ♭VII → ♭VI → ♭VII → I, chords borrowed from the minor key.
+    In a minor hymn the fourth is minor, the second half-diminished, the sixth flat; «prestado» (borrowed from
+    the minor: it already is) becomes the «Amen» and «grande» the strong ending; the «Amen» goes ♭VI → iv → i."""
+    minor = _MINOR.get()
+    if minor:
+        kind = {"prestado": "amen", "grande": "fuerte"}.get(kind, kind)
+    q4 = 3 if minor else 4   # the third of the fourth (iv in minor)
+    sx = 8 if minor else 9   # the sixth over the tonic (♭6 in minor)
     m = measures[last]
     key = m.get("key", default_key)
-    tonic = tonic_pc(key)
+    tonic = _home(key)
     beat = beat_q(m["time"])
     t0 = m["start"] + m["length"]
     count = {"amen": 2, "largo": 1, "frase": 3, "inicio": 4, "alto": 2, "prestado": 3, "pedal": 4, "fuerte": 2,
-             "grande": 5, "apaga": 4, "vaiven": 3, "dominante": 4, "amen_largo": 3, "lejos": 3}[kind]
+             "grande": 5, "apaga": 4, "vaiven": 3, "dominante": 4, "amen_largo": 3, "lejos": 3, "subida": 2}[kind]
     if kind == "prestado" and m["length"] <= 2 + _EPS:
         count = 4
     if kind in ("grande", "apaga", "vaiven", "dominante", "amen_largo", "lejos") and m["length"] <= 2 + _EPS:   # (one chord a measure)
         count = {"grande": 9, "apaga": 6, "vaiven": 5, "dominante": 6, "amen_largo": 5, "lejos": 5}[kind]
+    if kind == "subida" and m["length"] <= 2 + _EPS:
+        count = 3
     if kind in ("frase", "inicio") and m["length"] <= 2 + _EPS:
         count = 5 if kind == "frase" else 8
     coda = [dict(m, start=round(t0 + i * m["length"], 6), number="final", silent=True, coda=True,
@@ -2578,7 +3255,7 @@ def _ending(kind: str, full: list[dict], segs: list[dict], measures: list[dict],
                 n["roll"] = i
         return out
 
-    one = {tonic, (tonic + 4) % 12, (tonic + 7) % 12}
+    one = {tonic, (tonic + _last_third()) % 12, (tonic + 7) % 12}
     ring = 2 * m["length"]   # the last chord keeps sounding after the last bar
     notes: list[dict] = []
     if kind == "amen":
@@ -2586,7 +3263,11 @@ def _ending(kind: str, full: list[dict], segs: list[dict], measures: list[dict],
         half = max(1, round(m["length"] / beat / 2)) * beat
         if half >= m["length"] - _EPS:
             half = m["length"] / 2
-        notes += chord(t0, half, {four, (four + 4) % 12, tonic}, four, 0.5)
+        if minor:   # ♭VI → iv → i: the tonic held through all three (the sixth's third, the fourth's fifth)
+            r6 = (tonic + 8) % 12
+            notes += chord(t0, half, {r6, (r6 + 4) % 12, (r6 + 7) % 12}, r6, 0.5)
+        else:
+            notes += chord(t0, half, {four, (four + 4) % 12, tonic}, four, 0.5)
         notes += chord(t0 + half, m["length"] - half, {four, (four + 3) % 12, tonic}, four, 0.46)
         notes += chord(t0 + m["length"], ring, one, tonic, 0.5, roll=True)
     elif kind == "largo":
@@ -2712,8 +3393,8 @@ def _ending(kind: str, full: list[dict], segs: list[dict], measures: list[dict],
             spans = [(t0, half), (t0 + half, L - half), (t0 + L, half), (t0 + L + half, L - half), (t0 + 2 * L, L)]
         five = (tonic + 7) % 12
         shapes = [set(_dominant_sus(five)), {five, (five + 4) % 12, (five + 7) % 12},
-                  {(tonic + 2) % 12, (tonic + 5) % 12, (tonic + 9) % 12},
-                  {(tonic + 5) % 12, (tonic + 9) % 12, tonic}, set(_dominant(five)[:3]) | {five}]
+                  {(tonic + 2) % 12, (tonic + 5) % 12, (tonic + sx) % 12},
+                  {(tonic + 5) % 12, (tonic + sx) % 12, tonic}, set(_dominant(five)[:3]) | {five}]
         low = 31 + (five - 31) % 12   # G1–F♯2 … the pedal, with its octave
         for i, ((t, d), pcs) in enumerate(zip(spans, shapes)):
             vel = round(0.46 + 0.02 * i, 3)
@@ -2744,7 +3425,7 @@ def _ending(kind: str, full: list[dict], segs: list[dict], measures: list[dict],
             out += [_note(t, dur, b, vel + 0.05, "lh"), _note(t, dur, b + 12, vel, "lh")]
             return out
 
-        notes += full(t0, half, {four, (four + 4) % 12, tonic}, four, 0.72)
+        notes += full(t0, half, {four, (four + q4) % 12, tonic}, four, 0.72)
         notes += full(t0 + half, L - half, {five, (five + 4) % 12, (five + 7) % 12}, five, 0.76)
         t1 = coda[-1]["start"]
         span = beat if beat > 1 + _EPS or L <= 2 + _EPS else 2 * beat
@@ -2766,7 +3447,7 @@ def _ending(kind: str, full: list[dict], segs: list[dict], measures: list[dict],
         notes += [_note(t0, 2 * L, x, 0.5 if i == 0 else 0.42, "lh") for i, x in enumerate(sorted(_bass_octave(low)))]
         notes.append(_note(t0, 3 * L, top, 0.44, "rh"))
         inner = [x for x in (prev or []) if x < top]
-        four_pcs = {four, (four + 4) % 12}
+        four_pcs = {four, (four + q4) % 12}
         for i, (t, d, pcs) in enumerate([(t0, half, one), (t0 + half, L - half, four_pcs), (t0 + L, half, one),
                                          (t0 + L + half, L - half, four_pcs), (t0 + 2 * L, L, four_pcs)]):
             inner = _inner(pcs - {tonic}, inner, top)
@@ -2775,6 +3456,37 @@ def _ending(kind: str, full: list[dict], segs: list[dict], measures: list[dict],
                   for i, x in enumerate(sorted(_bass_octave(43 + (four - 43) % 12)))]
         prev = inner + [top]
         notes += chord(coda[-1]["start"], ring, one, tonic, 0.46, roll=True)
+    elif kind == "subida":   # as two of the choral arrangements end: ii7, then V7 with the right hand climbing
+        # its notes in eighths, into the «primera» held high (with a fermata and rit. in the print)
+        two, five = (tonic + 2) % 12, (tonic + 7) % 12
+        L = m["length"]
+        if len(coda) == 3:   # short measures: one chord a measure
+            a2, d2, a5, d5 = t0, L, t0 + L, L
+        else:
+            half = max(1, round(L / beat / 2)) * beat
+            if half >= L - _EPS:
+                half = L / 2
+            a2, d2, a5, d5 = t0, half, t0 + half, L - half
+        notes += chord(a2, d2, {two, (two + 3) % 12, (two + (6 if minor else 7)) % 12, tonic}, two, 0.46)
+        v7 = {five, (five + 4) % 12, (five + 7) % 12, (five + 10) % 12}
+        notes += [_note(a5, d5, x, 0.5 if i == 0 else 0.44, "lh")
+                  for i, x in enumerate(sorted(_bass_octave(43 + (five - 43) % 12)))]
+        n_up = max(2, int(round(d5 / 0.5)))
+        start = max(prev) - 5 if prev else 62
+        steps = [x for x in range(start, start + 30) if x % 12 in v7][:n_up]
+        for i, x in enumerate(steps):
+            notes.append(_note(a5 + i * 0.5, 0.5 if i < len(steps) - 1 else d5 - i * 0.5, x,
+                               round(0.4 + 0.12 * i / max(1, len(steps) - 1), 3), "rh"))
+        top = steps[-1] if steps else 76
+        rh = [x for x in range(top - 10, top + 6) if x % 12 in one]
+        rh = [x for x in rh if x > top - 9][-4:]
+        last = coda[-1]["start"]
+        final = [_note(last, ring, x, 0.5, "rh") for x in rh]
+        final += [_note(last, ring, x, 0.56 if i == 0 else 0.5, "lh")
+                  for i, x in enumerate(sorted(_bass_octave(43 + (tonic - 43) % 12)))]
+        for i, n in enumerate(sorted(final, key=lambda n: n["midi"])):
+            n["roll"] = i
+        notes += final
     elif kind == "alto":   # the chord climbs from the deep bass to the top of the keyboard, softer and softer,
         # and stays there, high and quiet, over the low tonic (rall. and «dim. al fine» in the arrangements)
         low = 36 + (tonic - 36) % 12
@@ -2793,7 +3505,7 @@ def _ending(kind: str, full: list[dict], segs: list[dict], measures: list[dict],
         # then the «primera» rolled from the bass. Soft and wide, the figure fading
         four = (tonic + 5) % 12
         held = coda[-1]["start"] - t0
-        iv = {four, (four + 4) % 12, tonic}
+        iv = {four, (four + q4) % 12, tonic}
         notes += [_note(t0, held, x, 0.4 + (0.06 if i == 0 else 0), "lh")
                   for i, x in enumerate(sorted(_bass_octave(43 + (four - 43) % 12)))]
         mid = _led(iv, prev, 55, 70)
@@ -2814,7 +3526,7 @@ def _ending(kind: str, full: list[dict], segs: list[dict], measures: list[dict],
         deep = 24 + (tonic - 24) % 12
         low = [deep, deep + 12]
         spans = [(c["start"], c["length"]) for c in coda]
-        plan = ([(one, 0.4), ({(tonic + 5) % 12, (tonic + 9) % 12, tonic}, 0.34)] * len(spans))[:len(spans) - 1]
+        plan = ([(one, 0.4), ({(tonic + 5) % 12, (tonic + sx) % 12, tonic}, 0.34)] * len(spans))[:len(spans) - 1]
         for (t, d), (pcs, vel) in zip(spans, plan):
             notes += [_note(t, d, x, vel, "rh") for x in _led(pcs, None, 79, 96)]
         notes += [_note(t0, coda[-1]["start"] + ring - t0, x, 0.36, "lh") for x in low]
@@ -3165,10 +3877,13 @@ def _pedal_opening(data: dict, kind: str, default_key: int) -> dict:
     if kind == "dominante":
         chords = [(0, "M"), (2, "m"), (4, "m"), (5, "M"), (7, "7sus4"), (7, "7")]
         pedal = (t + 7) % 12
+    elif kind == "crece":   # pp, held chords over the tonic, «cresc. gradualmente», into the dominant
+        chords = [(0, "M"), (5, "M"), (0, "M"), (5, "M"), (0, "M"), (7, "7")]
+        pedal = t
     else:
         chords = [(0, "M"), (2, "m"), (10, "M"), (5, "M"), (5, "m"), (0, "M")]
         pedal = t
-    each = full_len / 2 if full_len >= 4 - _EPS else full_len
+    each = full_len / 2 if full_len >= 4 - _EPS and kind != "crece" else full_len
     count = int(round(len(chords) * each / full_len + 0.499))
     length = count * full_len
     start = length - len(chords) * each
@@ -3192,6 +3907,9 @@ def _pedal_opening(data: dict, kind: str, default_key: int) -> dict:
             top = next(x for x in range(ref, ref + 12) if x % 12 in pcs)
             rest = [pc for pc in pcs if pc != top % 12]
             rh = sorted(_voicing(tuple(rest), top, len(rest)) + [top])
+        elif kind == "crece":
+            vel = round(0.2 + 0.32 * i / (len(chords) - 1), 3)
+            rh = _led(set(pcs), prev)
         else:
             vel = round(0.36 + (0.04 if 0 < i < len(chords) - 1 else 0), 3)
             rh = _led(set(pcs), prev)
@@ -3204,6 +3922,17 @@ def _pedal_opening(data: dict, kind: str, default_key: int) -> dict:
                 notes.append(_note(b, d, low, vel + (0.08 if b == a else 0.02), "lh"))
                 if b == a:
                     notes.append(_note(b, d, low - 12, vel, "lh"))
+                b += beat
+    if kind == "crece":   # the bass held a measure (the fifth under the last chord, the V7); on the other
+        # beats the bass's fifth softly, as a pulse that grows with the chords
+        for i in range(len(chords)):
+            a = start + i * each
+            v = round(0.22 + 0.3 * i / (len(chords) - 1), 3)
+            b0 = low if chords[i][1] != "7" else 43 + ((t + 7) % 12 - 43) % 12
+            notes += [_note(a, each, b0 - 12, v + 0.04, "lh")]
+            b = a + beat
+            while b < a + each - _EPS:
+                notes.append(_note(b, min(beat, a + each - b), b0 + 7 - (12 if b0 + 7 > 55 else 0), v, "lh"))
                 b += beat
     if kind == "tonica":   # the tonic held under everything, struck again at each measure
         b = start
@@ -3331,7 +4060,7 @@ def _own_intro(data: dict, variant: int, sus: bool, default_key: int) -> dict:
     m_full = next((m for m in ms[k0:] if m["length"] >= full_len - _EPS), ms[k0])
     beat = beat_q(m_full["time"])
     key = ms[k0].get("key", default_key)
-    t = tonic_pc(key)
+    t = _home(key)
     L = full_len
     bars = 8 if L <= 2 + _EPS else 4
     total = bars * L
@@ -3348,6 +4077,11 @@ def _own_intro(data: dict, variant: int, sus: bool, default_key: int) -> dict:
     plans = {1: [(0, "M", 0), (9, "m", 9), (5, "M", 5), (7, "V", 7)],
              2: [(0, "M", 0), (7, "M", 11), (9, "m", 9), (0, "M", 7), (5, "M", 5), (0, "M", 4), (2, "m7", 2), (7, "V", 7)],
              3: [(0, "M", 0), (5, "M", 0), (9, "m", 0), (7, "V", 7)]}
+    if _MINOR.get():   # in a minor key: i – ♭VI – iv – V; the bass falling from the tonic as «Upper Room» begins
+        # (i – i/♭7 – ♭VI – V – iv – i/3 – iiø – V); over the tonic, i – iv/i – ♭VI/i – V
+        plans = {1: [(0, "m", 0), (8, "M", 8), (5, "m", 5), (7, "V", 7)],
+                 2: [(0, "m", 0), (0, "m", 10), (8, "M", 8), (7, "M", 7), (5, "m", 5), (0, "m", 3), (2, "m7b5", 2), (7, "V", 7)],
+                 3: [(0, "m", 0), (5, "m", 0), (8, "M", 0), (7, "V", 7)]}
     plan = plans.get(variant, plans[1])
     each = total / len(plan)
     segs = []
@@ -3366,7 +4100,7 @@ def _own_intro(data: dict, variant: int, sus: bool, default_key: int) -> dict:
         for sg in segs[n_before:]:
             sg["bass_pc"] = (t + bass) % 12
     cad = min(s["start"] for s in segs if s.get("cad"))
-    scale = [x for x in range(36, 100) if (x - t) % 12 in _MAJOR]
+    scale = [x for x in range(36, 100) if (x - t) % 12 in _home_scale()]
 
     def seg_at(x):
         return next((s for s in segs if s["start"] - _EPS <= x < s["end"] - _EPS), segs[-1])
@@ -3461,6 +4195,7 @@ def _own_intro(data: dict, variant: int, sus: bool, default_key: int) -> dict:
 
 # ---------------------------------------------------------------- saving the track
 def _vlq(n: int) -> bytes:
+    n = max(0, n)
     out = [n & 0x7F]
     n >>= 7
     while n:
@@ -3479,17 +4214,20 @@ def to_midi(data: dict, voices: dict[str, float], tempo: float, semitones: int =
     num, den = m0["time"]
     head = (b"\x00\xff\x51\x03" + us.to_bytes(3, "big")
             + b"\x00\xff\x58\x04" + bytes([num, max(0, den.bit_length() - 1), 24, 8]))
-    last = 0
-    for a, z, _f0, _f1 in data.get("rit") or ():   # the rit.: a tempo change every eighth note, then «a tempo»
+    changes: dict[int, int] = {}   # the rit.: a tempo change every eighth note, then «a tempo»
+    rits = data.get("rit") or ()
+    stop = (data["measures"][-1]["start"] + data["measures"][-1]["length"]) + 8 if data["measures"] else 0
+    for a, z, _f0, _f1 in rits:
         q = a
-        while q < min(z, (data["measures"][-1]["start"] + data["measures"][-1]["length"]) + 8) - _EPS:
-            at = round(q * tpq)
-            head += _vlq(at - last) + b"\xff\x51\x03" + int(us / _speed(data["rit"], q)).to_bytes(3, "big")
-            last, q = at, q + 0.5
-        if not any(abs(b - z) < _EPS for b, *_ in data["rit"]):
-            at = round(z * tpq)
-            head += _vlq(at - last) + b"\xff\x51\x03" + us.to_bytes(3, "big")
-            last = at
+        while q < min(z, stop) - _EPS:
+            changes[round(q * tpq)] = int(us / _speed(rits, q))
+            q += 0.5
+        if not any(abs(b - z) < _EPS for b, *_ in rits):
+            changes.setdefault(round(z * tpq), int(us / _speed(rits, z)))
+    last = 0
+    for at in sorted(changes):   # in order: the stretches may overlap or come unsorted
+        head += _vlq(at - last) + b"\xff\x51\x03" + min(changes[at], 0xFFFFFF).to_bytes(3, "big")
+        last = at
     tracks = [head + b"\x00\xff\x2f\x00"]
     chosen = [v for v in data["voices"] if voices.get(v["id"], 0) > 0]
     program = {"organ": 19, "strings": 48, "flute": 73, "oboe": 68, "clarinet": 71, "bassoon": 70, "horn": 60,
@@ -3721,3 +4459,115 @@ def _write_staff(ps, lays: list[list[tuple]], data: dict, semitones: int, first_
             meas.rightBarline = "final"
         ps.append(meas)
         last_time, last_key = tuple(m["time"]), fifths
+
+
+# ---------------------------------------------------------------- the recommended way, hymn by hymn
+# words that tell what a hymn is about (stems: a word counts when it begins with one; the short ones are whole
+# words). Left out on purpose: «dolor», «noche», «muerte», «cerca» — the hymns of heaven say «no más dolor»
+_PRAISE = ("alab", "gloria", "glorios", "aleluya", "hosanna", "cantad", "cantemos", "victori", "triunf", "gozo",
+           "gozos", "alegr", "exalt", "majest", "celebr", "adelante", "firmes", "soldado", "batalla", "trompeta",
+           "coron", "honra", "magnific", "jubil", "vencer", "vencedor", "marcha", "grandioso", "engrandec", "poderos")
+_PRAISE_WORDS = ("rey", "rey,", "reyes", "fuerte", "poder")
+_PRAYER = ("oracion", "orar", "cruz", "calvario", "sangre", "perdon", "consagr", "rindo", "rendir", "humild",
+           "mansedumbre", "reposo", "quietud", "consuel", "tierno", "arrepent", "herid", "cordero", "ofrenda",
+           "guiame", "suplic", "plegaria", "lagrima", "llanto", "postr", "entrego", "entrega", "quedate", "rodilla",
+           "duerm", "nana", "arrull", "silencio", "contrit", "quebrant")
+_PRAYER_WORDS = ("ora", "oro", "paz", "calma", "cena")
+
+
+def _count_words(text: str, stems, whole) -> int:
+    import re
+    toks = re.findall(r"[a-zñ]+", text)
+    return sum(1 for t in toks if t in whole or any(t.startswith(k) for k in stems))
+
+
+def _plain(text: str) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", text.lower()) if unicodedata.category(c) != "Mn")
+
+
+def _lyric_text(data: dict) -> str:
+    """The words of the voice with the most lyrics, joined into words."""
+    best = max((v for v in data["voices"] if v["id"] in VOICES), key=lambda v: len(v.get("words") or []), default=None)
+    out = []
+    for w in (best or {}).get("words") or []:
+        out.append(w.get("text", "") + ("" if w.get("syl") in ("begin", "middle") else " "))
+    return _plain("".join(out))
+
+
+def recommend(data: dict) -> dict:
+    """The track settings that suit THIS hymn, chosen by rules (never at random: the same hymn always gets
+    the same answer). It looks at the hymn's meter, how much the melody moves, how many stanzas it has,
+    how rich its harmony is and what its words speak of (praise or prayer), and returns {"opts": the
+    settings, "why": the reasons in words, "character": alabanza | oracion | normal}."""
+    ms = [m for m in data["measures"] if not m["silent"]]
+    if not ms:
+        return {"opts": {}, "why": [], "character": "normal"}
+    time = ms[min(1, len(ms) - 1)]["time"]   # (the first measure may be a pickup)
+    compound, beats = _compound(time), int(time[0])
+    beat = beat_q(time)
+    sop = next((v["notes"] for v in data["voices"] if v["id"] == "soprano"), [])
+    sung = sum(m["length"] for m in ms)
+    per_beat = len(sop) / max(1.0, sung / beat)   # notes of the melody per beat
+    stanzas = max(1, len(stanza_starts(data)))
+    segs = harmony(data)
+    chords_per_beat = len(segs) / max(1.0, sung / beat)
+    words = _lyric_text(data) + " " + _plain(data.get("title") or "")
+    praise = _count_words(words, _PRAISE, _PRAISE_WORDS)
+    prayer = _count_words(words, _PRAYER, _PRAYER_WORDS)
+    n_words = max(30, len(words.split()))
+    keys = {m.get("key") for m in ms}
+    why = []
+    score = (praise - prayer) * 100 / n_words   # per hundred words: a long hymn is not «more» of anything
+    if per_beat >= 1.4:
+        score += 1.5
+    elif per_beat <= 0.85:
+        score -= 1.5
+    if compound:
+        score -= 1   # 6/8, 9/8, 12/8: rocking, rarely a march
+    character = ("alabanza" if score >= 3.5 and praise >= 2 else
+                 "oracion" if (score <= -3 and prayer >= 2) or (per_beat <= 0.75 and praise == 0) else "normal")
+    why.append({"alabanza": "La letra habla de alabanza o victoria y la melodía se mueve: se acompaña con fuerza.",
+                "oracion": "La letra es de oración o consagración (o la melodía va tranquila): se acompaña suave.",
+                "normal": "Ni marcha ni oración: entra suave y crece de estrofa en estrofa."}[character]
+               + f" (palabras de alabanza: {praise}, de oración: {prayer}; notas por tiempo: {per_beat:.1f})")
+    o = {"clean": True, "intro_kind": "propia", "fills": True, "rit": True, "sus": True, "walk": True, "colors": True,
+         "cad64": True, "relay": False, "descant": False, "stagger": False, "parts": False, "melody": False,
+         "move": "", "wide": False, "modulate": 0, "variant": 1}
+    # harmony: passing chords only where the hymn's own harmony is plain (one chord a beat or less)
+    o["passing"] = 1 if chords_per_beat < 0.55 else 0
+    why.append("La armonía del himno es sencilla: el piano agrega algunos acordes de paso donde no chocan."
+               if o["passing"] else "La armonía del himno ya es rica: el piano no le agrega acordes de paso.")
+    if character == "oracion":
+        o.update(style="arpegio", variant=3 if not compound else 1, dyn="suave", opening="suave",
+                 ending="amen", grow=True, figures=False, seconds=True, climb=False, fills="negras")
+        why.append("Acordes desplegados tranquilos, entrada suave, rellenos tranquilos (en negras) y el Amén al final.")
+    elif character == "alabanza":
+        o.update(style="marcado" if beats in (2, 4) and not compound else "arpegio", dyn="marcha", opening="directo",
+                 ending="fuerte" if stanzas <= 2 else "grande", grow=True, figures=True, seconds=False,
+                 climb=True, colors=False)
+        why.append(("«Bajo marcado» (bajo grave y corcheas que suben, la derecha en cada tiempo)"
+                    if o["style"] == "marcado" else "Figuras del pianista que crecen de estrofa en estrofa")
+                   + ", bajo que sube antes de cada estrofa y final fuerte.")
+    else:
+        style = "alternando" if beats == 3 and not compound else "arpegio"
+        o.update(style=style, dyn="auto", opening="suave", ending="subida" if stanzas >= 3 else "amen", grow=True,
+                 figures=True, seconds=True, climb=stanzas >= 2)
+        why.append(("En 3/4, «Alternando» (el bajo y el acorde por turnos), como en los arreglos de coro. "
+                    if style == "alternando" else "")
+                   + ("" if style == "alternando" else "Figuras del pianista que cambian por estrofa. ")
+                   + "Cadencias como en los arreglos.")
+    if o["style"] in ("alternando", "marcado"):   # those are a pianist's figure already: no other on top
+        o["figures"] = False
+    if per_beat >= 1.8:   # a busy melody: no runs over it, the piano stays out of its way
+        o["fills"] = False
+        why.append("La melodía tiene muchas notas: sin rellenos, para no estorbarla.")
+    if len(keys) > 1:
+        why.append("El himno cambia de tonalidad: el piano prepara cada cambio.")
+    minor, written = minor_key(data)
+    o["mode"] = "auto"
+    if minor:
+        why.append("El himno está en tono menor: el piano lo acompaña en menor (la segunda mayor con la sensible "
+                   "para las cadencias, el cuarto grado menor)"
+                   + (", y termina en mayor como el himno (tercera de picardía)." if written else "."))
+    return {"opts": o, "why": why, "character": character}

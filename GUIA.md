@@ -253,8 +253,17 @@ El botón **«🎹 Crear pista»** (arriba, en la pantalla de inicio) hace una *
 con ella cuando no hay pista grabada. Coralis toma la armonía de las 4 voces del himno (qué acorde suena en cada
 tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
 
-1. Elige **cómo suena**: «Arpegiado suave» (acordes arriba y el acorde desplegado abajo) o «Acordes largos»
-   (acordes que se sostienen). Mientras canta el coro, el piano **acompaña con acordes y no repite sus voces**; la
+1. Elige **cómo suena**. **«✨ Recomendado»** (la primera opción): Coralis mira cada himno (su compás, cuánto se
+   mueve la melodía, cuántas estrofas tiene, qué tan rica es su armonía y de qué habla la letra: alabanza u
+   oración) y elige con reglas cómo acompañarlo; al abrir la pista te dice por qué. Siempre sale lo mismo para el
+   mismo himno (nada al azar), y después puedes cambiar lo que quieras. Un himno que ya tenía pista se queda como lo
+   dejaste; para pedir la recomendada, «✨ Recomendado» arriba en «Ajustar esta pista». Las otras opciones:
+   «Arpegiado suave» (acordes arriba y el acorde desplegado abajo), «Acordes largos»
+   (acordes que se sostienen) o «Alternando» (el bajo solo al empezar el compás y la mano derecha, en corcheas,
+   alterna una nota grave del acorde y dos notas arriba, como en los arreglos de coro; queda bien bajo un solo o un
+   unísono, y también se puede pedir solo para unos compases en «Un tramo») o «Bajo marcado» (el bajo grave
+   sostenido y encima corcheas que suben por el acorde, con la derecha en cada tiempo: para cuando el coro canta
+   fuerte; donde el acorde cambia en cada tiempo, el bajo camina en negras). Mientras canta el coro, el piano **acompaña con acordes y no repite sus voces**; la
    melodía la toca en la introducción y los interludios. Si quieres que también toque la melodía como guía, marca
    **«El piano también toca la melodía»**. «Las 4 voces (para ensayar)» toca exactamente lo que canta el coro.
 2. **Voces de guía:** ninguna (solo el piano), la melodía suave, o las 4 voces suaves (para ensayar).
@@ -279,6 +288,14 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
 5. **Ver la partitura:** con «Ver la partitura» marcada, a la derecha aparece la partitura de la pista (las 4 voces
    con su letra y el piano, con la introducción, los interludios y el final) y se marca lo que va sonando. Un clic
    en un compás lleva ahí.
+   **Para empezar** (arriba de «Ajustar esta pista»): un clic pone una manera completa de tocar: **🕊 Culto
+   tranquilo**, **🎺 Alabanza o marcha**, **🎓 Ensayo de voces** (melodía en el piano y las 4 voces suaves de guía)
+   o **🎻 Con orquesta**. Lo demás (estrofas, tramos, compases entre estrofas) se queda como estaba. Las opciones
+   sueltas están en **«⚙ Más opciones»**. **↶ Deshacer / ↷ Rehacer** (o ⌘Z / ⌘⇧Z; Ctrl en Windows) vuelven a cómo
+   estaba la pista antes de cada cambio. **Escuchar: ▶ La introducción · ▶ Entre estrofas · ▶ El final** van directo a
+   esa parte y la tocan (cada clic en «Entre estrofas» va al siguiente interludio); si cambias el final o la entrada
+   con la pista detenida, queda lista en esa parte.
+   **Teclado del reproductor:** barra espaciadora = tocar/pausa; ← → = compás anterior/siguiente; + / − = velocidad.
    **Mientras escuchas** puedes cambiar lo que quieras (el final, un instrumento, la intensidad…): la pista se rehace
    y **sigue sonando desde el mismo compás**, sin volver al principio (si estaba en pausa, sigue en pausa ahí). Un
    **clic en un compás de la partitura** empieza a sonar desde ese compás (se apaga con «Clic = tocar desde ahí»).
@@ -324,6 +341,11 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
        para que la pista crezca.
      - **Contracanto en la última estrofa** (con flauta o cuerdas): la flauta (o, sin ella, los violines) toca una
        segunda melodía tranquila por encima del coro, una nota por acorde, moviéndose poco.
+     - **Partes como en los arreglos** (sin marcar; «🎻 Con orquesta» la marca): cada instrumento toca como en los
+       arreglos orquestales de himnos. Los bajos (fagot, tuba y chelos) comparten un ritmo (♩. ♪ y una blanca en
+       4/4; ♩ ♪ en 6/8) en vez de notas largas. Las respuestas al final de las frases pasan de la flauta al oboe y
+       al clarinete, por turnos. Las trompetas y los trombones callan en la primera mitad de la última estrofa y
+       entran en la segunda con el ritmo del coro, para el momento más fuerte.
    - **Cómo suena** (pestaña «Cómo suena»):
      - **Acordes de paso:** donde un acorde dura y el coro lo permite, el piano agrega la dominante del acorde siguiente
        antes de llegar a él (por ejemplo I7 antes de la tercera), el disminuido de paso, la suspensión antes de la
@@ -331,6 +353,19 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
        himnos con mucha armonía agrega pocos. Se elige «No», «Algunos» (lo de antes) o «Más»: además, el acorde
        aumentado antes de volver a la primera en una cadencia (en Do: sol – sol aumentado – do), la suspensión antes de
        una dominante secundaria (la7sus4 → la7 → rem) y la sus2 antes de un acorde menor.
+     - **El piano no estorba al coro** (encendido en «Recomendado» y en los planes): mientras canta el coro, una nota
+       del piano que roza a medio tono con lo que cantan se corta (o no se toca), y los acordes de la derecha que
+       suben por encima de la melodía bajan una octava, para que la melodía se oiga arriba.
+     - **Cadencia con la primera sobre el bajo de la segunda (I6/4)** (sin marcar): antes de que entre el coro, el
+       piano toca la primera con el bajo de la segunda y luego la segunda con séptima (en Do: Do/Sol – Sol7), como en
+       los arreglos de coro; también en los acordes que eliges entre estrofas y en el final por acordes. En lo que
+       canta el coro solo la pone donde no choca (casi nunca: los himnos cantan la sensible sobre la segunda).
+     - **Tono** («Automático», «Mayor» o «Menor»): Coralis mira cómo termina el himno (el bajo y el último acorde)
+       y si está en tono menor lo acompaña en menor: la segunda con la sensible para las cadencias (en La menor,
+       mi7 con sol♯), la tercera menor, las introducciones y los finales en menor (el «Amén» de un himno en menor
+       es fa – re menor – la menor). Si se equivoca, elige «Mayor» o «Menor» a mano. **Terminar en mayor**
+       (picardía): el acorde final sale mayor (la mayor en un himno en La menor), como en muchos himnos antiguos;
+       se marca solo si el himno impreso ya termina así.
      - **El piano también toca la melodía:** mientras canta el coro, el piano toca acordes; con esta casilla también
        la melodía, como guía. **Voces de guía:** «Ninguna», «La melodía, suave» o «Las 4 voces, suaves» (es lo mismo
        que subir o bajar el volumen de cada voz en la lista de voces).
@@ -348,7 +383,8 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
        tono se queda arriba: en Fa, fa – mi – mi♭ – re – re♭ – do, y la segunda lleva a la introducción),
        «Sobre la dominante» (el bajo repite la quinta del tono en cada tiempo mientras los acordes suben por
        grados y crecen hasta la segunda: el coro siente que algo viene) o «Sobre la tónica» (el bajo se queda en
-       la nota del tono bajo acordes tranquilos: en Do, do – rem – si♭ – fa – fam – do).
+       la nota del tono bajo acordes tranquilos: en Do, do – rem – si♭ – fa – fam – do) o «Crece desde muy suave»
+       (seis compases de acordes largos sobre la nota del tono, primera y cuarta, del pianísimo hasta la segunda).
      - **Cómo termina:** «Amén» (cuarto, cuarto menor y acorde principal, que se deja sonar), «Acorde largo»,
        «Repetir la última frase», «Como en el principio» (el piano vuelve a tocar la introducción y termina
        en el acorde final, más despacio) «Suave y en lo alto» (el acorde sube desde el bajo y se apaga arriba) o «Con acordes
@@ -367,7 +403,9 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
        «Un tono más alta» o «Una tercera menor más alta» (como en los himnarios grandes: en Fa sube a La♭). El interludio de antes lleva al tono nuevo (el bajo va bajando hasta la segunda del
        tono nuevo) y la partitura muestra la armadura nueva. **Cómo llega:** «El bajo baja» (así venía) o «El bajo sube por
        semitonos» (la segunda del tono viejo suspendida y el bajo sube de medio en medio tono hasta la segunda del
-       tono nuevo: de Do a Re♭, sol7sus – la♭7sus – la♭7 – re♭). Déjalo en el mismo tono si el coro va a cantar con
+       tono nuevo: de Do a Re♭, sol7sus – la♭7sus – la♭7 – re♭) o «Directo» (un tiempo de la primera y enseguida la
+       segunda del tono nuevo, sin rodeos: de Re a Mi♭, re – si♭7 – mi♭) o «Vaivén» (sobre la segunda del tono
+       viejo el piano mece la tercera y la segunda menor, luego lo mismo sobre la segunda del tono nuevo, y entra). Déjalo en el mismo tono si el coro va a cantar con
        una pista que ya existe.
      - **Mano izquierda en arpegio amplio** (solo con «Arpegiado suave» y piano; desmarcada al empezar): la mano
        izquierda despliega el acorde en más de una octava (bajo grave, quinta, octava y décima: en Fa, fa – do – fa – la)
@@ -377,9 +415,16 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
        canta el coro, el bajo del piano sigue a los bajos del coro.
      - **Crece de estrofa en estrofa** (marcada): la primera estrofa suave y sencilla, la última más llena (el
        acorde en cada tiempo, el bajo en octavas, un poco más fuerte).
+     - **Figuras del pianista por estrofa** (sin marcar): mientras canta el coro, el piano cambia de figura en
+       cada estrofa, como en los arreglos de coro y piano. La primera, ligera: la mano izquierda toca bajo y quinta
+       en corcheas y deja sonar la décima; la derecha, solo el acorde. Las de en medio, con pulso: la derecha en
+       corcheas (la nota de arriba en el tiempo, las de en medio entre tiempos; en 6/8, el acorde desplegado una y
+       otra vez) sobre el bajo sostenido. La última, llena: un acorde en cada tiempo y el bajo en octavas con
+       puntillo. Se adapta al compás (4/4, 3/4, 6/8…) y reemplaza a «Crece de estrofa en estrofa».
      - **Rellenos al final de las frases** (marcada): donde el coro sostiene una nota larga o calla al final de
        una frase, el piano toca una corrida corta y suave que lleva a la nota con la que el coro vuelve a cantar.
-       Nunca encima de una voz que se mueve.
+       Nunca encima de una voz que se mueve. «Sí, tranquilos (en negras)» hace la corrida más lenta y más suave
+       (la usa «🕊 Culto tranquilo» y la pista recomendada de los himnos de oración).
      - **Rit. (más lento al final)** (marcada): el último compás de la introducción y el de cada interludio van un
        poco más lentos y vuelven a tempo cuando entra el coro; los últimos compases antes del acorde final van frenando. Se oye igual en el
        reproductor, en el mp3 y en el MIDI, y la partitura lleva escrito «rit.» y «a tempo».
@@ -414,7 +459,8 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
      la pista baja poco a poco hasta el último acorde.
    - **Dos finales más** en «Cómo termina»: **Amén largo** (el cuarto grado sostenido varios compases con una figura
      que se repite arriba, y luego la primera arpegiada) y **Lejano** (el bajo muy grave, los acordes muy agudos,
-     cada vez más suave).
+     cada vez más suave). Y **Sube al acorde final**: ii7, luego la segunda con corcheas que suben por sus notas
+     hasta la primera, sostenida arriba.
    - **La melodía de la introducción pasa de un instrumento a otro** (pestaña «Instrumentos», cuando hay flauta,
      oboe o clarinete): cada vez que se repite el motivo lo toca otro; con uno solo, se lo responde con el piano.
      Se luce con la introducción «Propia».
