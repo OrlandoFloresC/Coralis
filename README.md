@@ -211,6 +211,12 @@ El sonido de piano del reproductor es el **Salamander Grand Piano** (un Yamaha C
 bajo licencia [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/).
 Va incluido en `src/omr_coral/gui/piano.js`.
 
+Los sonidos de **órgano de tubos**, **cuerdas** (chelos, violas y violines), **arpa**, **flauta**, **oboe**, **clarinete**,
+**fagot**, **cornos**, **trompetas**, **trombones**, **tuba** y **timbales** de las pistas son grabaciones
+de [VCSL](https://github.com/sgossner/VCSL) y [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) de
+**Versilian Studios**, de dominio público ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). Van recortadas
+y comprimidas en `src/omr_coral/gui/instruments/` (las prepara `tools/instrumentos.py`).
+
 Para guardar el audio en mp3 se usa [lamejs](https://github.com/zhuker/lamejs) (un port de LAME a JavaScript),
 bajo licencia GNU LGPL 3.0, incluido en `src/omr_coral/gui/lame.min.js`.
 

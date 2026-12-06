@@ -6,6 +6,94 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.13.0 — diciembre de 2026
+
+- **Nuevo: «🎹 Crear pista».** Una pista de piano para acompañar al coro, hecha con la armonía del himno: tres
+  estilos (arpegiado suave, acordes largos, o las 4 voces para ensayar), introducción, interludio entre estrofas (de 1 a 8 compases) y acorde final, con
+  voces de guía si quieres. Se escucha en el reproductor (velocidad, tono, repetir un tramo) y se guarda como mp3,
+  MIDI o partitura del piano. La pista toca lo que leyó Coralis: revisa antes los compases dudosos.
+- **Preparación de segunda** antes de que entre el coro (en Do: Re7 → Sol7), y **cambios de tonalidad preparados**:
+  si el coro descansa antes del tono nuevo, el piano lo anuncia.
+- Mientras canta el coro, el piano **acompaña con acordes** (que se mueven lo mínimo de uno a otro) en vez de repetir
+  sus voces; la melodía va en la introducción y los interludios, o siempre si marcas «El piano también toca la melodía».
+- **Un final de verdad:** la pista ya no se corta en seco. Eliges «Amén» (cuarto, cuarto menor y acorde principal,
+  que se deja sonar), «Acorde largo» o «Repetir la última frase».
+- **Ajustar la pista** en el reproductor: **3 variantes** de cada estilo («Otra opción ▶»), **estrofas a capela**
+  (el piano solo da la entrada) y **compases sin piano**. Se recuerda para cada himno.
+- **Un comienzo suave:** el piano ya no entra de golpe. Eliges «Suave» (crece poco a poco), «Con un acorde antes»
+  (el coro oye el tono) o «Directo».
+- **Partitura del coro y el piano:** al guardar la partitura de la pista, puedes incluir las 4 voces con su letra
+  encima del piano, para ver dónde entrar.
+- Lo que ajustas en una pista **se guarda en la carpeta del himno** y sigue igual al volver a abrir Coralis. Además,
+  la ventana ya recuerda entre sesiones lo que antes olvidaba al cerrarse (filtros de la lista, opciones del video y
+  de la pista).
+- **La partitura de la pista en el reproductor**, como en «Escuchar»: el coro con su letra y el piano, marcando lo que
+  suena. «⬇ Partitura (MusicXML)» la guarda tal como está.
+- **Cambiar un tramo** de la pista (eligiéndolo con clics en la partitura): cómo se toca (arpegiado, acordes largos,
+  un acorde por tiempo, sin piano), **más tensión** (séptimas, dominantes secundarias, suspensiones, disminuidos de
+  paso, solo donde no chocan con el coro) o **más tranquilo**, y «↻ Otra opción» para ese tramo.
+- **Entre estrofas:** cuántos compases y cuántos acordes en cada interludio (por ejemplo I → IV → II7 → V7).
+- **El bajo camina por grados** (con acordes invertidos) donde el piano toca solo, y **la pista crece de estrofa
+  en estrofa**: la primera suave, la última más llena. Ideas tomadas de arreglos para coro y piano.
+- **Rellenos** del piano donde el coro sostiene o calla al final de una frase, y **rit.**: más lento al final de la
+  introducción y antes del acorde final (en el reproductor, el mp3, el MIDI y la partitura).
+- **Colores sobrios** (séptima mayor en la tercera, séptimas en ii y vi donde caben, novena en el acorde final) y
+  **suspensión antes de entrar** (II7 → V7sus4 → V7).
+- Nuevo final **«Como en el principio»**: el piano vuelve a tocar la introducción y cierra en el acorde final.
+- **Tus propios himnos:** «📂 Abrir un himno mío…» agrega a la lista los himnos que hiciste en MuseScore (.mscz) o
+  MusicXML, para escucharlos y hacerles pista.
+- **Crear pista: la última estrofa más alta** (opcional, apagado al empezar): medio tono o un tono, con un
+  interludio que lleva al tono nuevo.
+- **Crear pista: estrofas escritas una tras otra** (himnos hechos a mano, sin compás de silencio): el programa
+  las encuentra (cambio de tonalidad tras un silencio, o la melodía que vuelve) y pone ahí el interludio; también
+  puedes decir tú en qué compás empieza cada estrofa.
+- **Crear pista: más instrumentos.** El órgano en lugar del piano, y cuerdas, flauta u órgano suave que lo
+  acompañan, con grabaciones de dominio público (Versilian Studios). Cada uno con su volumen; van también en el
+  audio, el MIDI y la partitura.
+- **Crear pista: contracanto y acordes de paso** (opcionales): una segunda melodía de flauta o violines en la última
+  estrofa, y acordes de paso donde el coro lo permite.
+- **Crear pista: versiones con nombre.** Guarda una pista tal como suena (notas y mezcla) con un nombre y vuelve a
+  ella cuando quieras; suena igual aunque después cambies la pista o se actualice Coralis.
+- **Crear pista: ideas nuevas de arreglos para coro y piano.** La flauta contesta en los finales de frase, el
+  chelo camina por grados hacia el acorde siguiente, la opción **«Entran en la 2.ª estrofa»** (cuerdas y órgano
+  suave callan en la primera), el nuevo final **«Suave y en lo alto»** (el acorde sube y se apaga) y, entre los
+  acordes de paso, el disminuido que lleva a la sexta (♯V°7 → vi).
+- **Crear pista: rit. al final de cada interludio** (vuelve a tempo cuando entra el coro), y una estrofa sin piano
+  ya no apaga los demás instrumentos: cuerdas, flauta y órgano suave siguen tocando.
+- **Crear pista: «El piano también toca la melodía» y «Voces de guía» también en «Ajustar esta pista»**, no solo
+  al crearla; la melodía se recuerda para cada himno.
+- **Crear pista: mano izquierda en arpegio amplio** (opcional): el acorde desplegado en más de una octava, con
+  el bajo grave sonando debajo.
+- **Crear pista: el bajo sube hacia la estrofa** (opcional): antes de que entre el coro, el bajo sube por grados
+  hasta su primera nota.
+- **Crear pista: finales «Con acordes prestados»** (en Fa: mi♭ – re♭ – mi♭ – fa, con la nota del tono sostenida
+  arriba para que el cambio sea suave) y **«Sobre pedal»** (el bajo queda en el tono; arriba primera y tercera).
+- **Crear pista: novena añadida en las transiciones** (opcional): los acordes que unen las partes comparten notas
+  y el cambio se oye suave. El final con acordes prestados empieza sosteniendo el último acorde del coro.
+- **Crear pista: «Ajustar esta pista» en pestañas** (Cómo suena, Instrumentos, Estrofas, Un tramo, Versiones), y
+  **dónde suena cada instrumento**: donde el programa decida, en toda la pista o en los compases que escribas
+  (1-10, 22-33…).
+- **Crear pista: comienzo «Con el bajo que baja»** antes de la introducción (en Fa: fa – mi – mi♭ – re – re♭ – do).
+- **Crear pista: final «Fuerte»**: tercera y segunda, y el acorde principal repetido con acentos, para himnos de
+  alabanza.
+- **Crear pista: «Más movimiento en la última estrofa»** (opcional): la última estrofa un poco más rápida.
+- **Crear pista: sin silencios sueltos.** Donde el coro descansaba a mitad de estrofa (o en un solo) la pista se
+  quedaba callada; ahora el acompañamiento sigue sosteniendo el acorde. Solo calla donde tú lo pidas: en «Un tramo», «Sin ningún
+  instrumento» deja al coro solo en esos compases (todos los instrumentos a la vez).
+- **Crear pista: la flauta «en toda la pista»** suena también en la introducción, los interludios y el final, y
+  termina junto con los demás instrumentos.
+- **Crear pista: orquesta.** Además de cuerdas, flauta y órgano: arpa, oboe, clarinete, fagot, cornos, trompetas,
+  trombones, tuba y timbales, cada uno con su papel y con su «Dónde». Botones para marcar conjuntos («Orquesta
+  suave», «Metales y cuerdas», «Orquesta completa»). Salen también en la partitura y en el MIDI.
+- **Crear pista: más comienzos, finales y acordes.** Comienzos «Sobre la dominante» (los acordes suben y crecen) y
+  «Sobre la tónica»; finales «Amén grande» y «Se apaga»; la última estrofa puede subir una tercera menor e ir «Más
+  ancha» (más lenta); acordes de paso «Más» (aumentado en la cadencia, suspensiones, sus2). Todo apagado al empezar.
+  Finales «Se ensancha» y «Sobre la dominante», y al subir de tono «El bajo sube por semitonos».
+- **Crear pista: introducciones que no suenan a estrofa cortada.** «Propia, con el motivo del himno» (cuatro compases
+  suaves con sus propios acordes y el comienzo de la melodía, que terminan pidiendo la entrada) y «La primera frase».
+  También en la pantalla de «Crear pista».
+- Arreglado: los finales «Con acordes prestados» y «Sobre pedal» fallaban en tonos como Sol♭.
+
 ## 0.12.1 — diciembre de 2026
 
 - **Windows: Coralis ya lee la letra por su cuenta**, como en Mac desde la 0.11.0. Usa el lector de texto de

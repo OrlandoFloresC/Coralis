@@ -242,6 +242,185 @@ En Windows, **Ctrl** en lugar de ⌘ y **Alt** en lugar de ⌥.
 | ← → al principio o al final | Nota anterior / siguiente |
 | Intro | Compás siguiente |
 
+## Crear una pista de acompañamiento
+
+El botón **«🎹 Crear pista»** (arriba, en la pantalla de inicio) hace una **pista de piano** para que el coro cante
+con ella cuando no hay pista grabada. Coralis toma la armonía de las 4 voces del himno (qué acorde suena en cada
+tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
+
+1. Elige **cómo suena**: «Arpegiado suave» (acordes arriba y el acorde desplegado abajo) o «Acordes largos»
+   (acordes que se sostienen). Mientras canta el coro, el piano **acompaña con acordes y no repite sus voces**; la
+   melodía la toca en la introducción y los interludios. Si quieres que también toque la melodía como guía, marca
+   **«El piano también toca la melodía»**. «Las 4 voces (para ensayar)» toca exactamente lo que canta el coro.
+2. **Voces de guía:** ninguna (solo el piano), la melodía suave, o las 4 voces suaves (para ensayar).
+3. Deja marcadas la **introducción** (el piano toca la última frase de la estrofa antes de empezar) y el
+   **interludio entre estrofas** (el piano sostiene el acorde en el compás de silencio y da la entrada). En
+   **«Compases entre estrofas»** eliges de 1 a 8: con más de 1, el piano repite la última frase de la estrofa y en
+   el último compás da la entrada. La pista se alarga sola; el archivo del himno no cambia.
+   **«Preparación de segunda antes de entrar»:** justo antes de que entre el coro (después de la introducción y
+   de cada interludio), el piano toca la preparación de segunda y la segunda (en Do: Re7 → Sol7), y el coro entra
+   en el acorde principal. Sin la casilla, solo la segunda.
+   **«Preparar los cambios de tonalidad»:** si el himno cambia de tonalidad y el coro descansa antes de cantar
+   en el tono nuevo, el piano llena ese silencio con la preparación del tono nuevo, para que el coro lo oiga
+   antes de cantarlo. Si el coro canta seguido, el cambio ya está escrito en sus voces y el piano no agrega nada.
+   Un cambio de armadura de uno o dos compases (posible error de lectura) no se prepara.
+   **¿Un himno que hiciste tú?** Con **«📂 Abrir un himno mío…»** eliges tus archivos de MuseScore (**.mscz**)
+   o **MusicXML** (puedes elegir varios a la vez). Se agregan a la lista con la marca «hecho a mano» y
+   aparecen también en la pantalla de inicio para escucharlos. Para los .mscz hace falta tener MuseScore 4
+   instalado. Si vuelves a abrir el mismo archivo (por ejemplo, después de corregirlo), se actualiza en vez
+   de duplicarse.
+4. Pulsa **«🎹 Crear pista»** en el himno. Se abre el reproductor de siempre: velocidad, tono, repetir un tramo,
+   volumen de cada voz y del piano.
+5. **Ver la partitura:** con «Ver la partitura» marcada, a la derecha aparece la partitura de la pista (las 4 voces
+   con su letra y el piano, con la introducción, los interludios y el final) y se marca lo que va sonando. Un clic
+   en un compás lleva ahí.
+6. **Ajustar la pista** (recuadro «Ajustar esta pista»; cada cambio rehace la pista al momento y se guarda en la
+   carpeta del himno, así que sigue igual cuando vuelves a abrir Coralis). **«⬇ Partitura (MusicXML)»** guarda la
+   partitura del coro y el piano tal como está. Las opciones van en pestañas: **Cómo suena**, **Instrumentos**,
+   **Estrofas**, **Un tramo** y **Versiones** (Coralis recuerda la última que abriste).
+   - **Versiones guardadas** (pestaña «Versiones»): cuando te guste cómo suena, escribe un nombre (p. ej. «Domingo») y pulsa **«💾 Guardar como
+     versión»**. La versión guarda la pista tal cual (sus notas y el volumen de cada voz e instrumento), así que suena
+     siempre igual aunque después cambies la pista o Coralis cambie su manera de hacerlas. En **«Escuchar»** eliges una
+     versión o «La pista actual». Si cambias algo mientras escuchas una versión, vuelves a la pista actual (la versión no
+     se toca). Los audios y partituras que guardes de una versión llevan su nombre. «🗑 Borrar» quita la versión, no los
+     archivos que ya guardaste.
+   - **Instrumentos** (pestaña «Instrumentos»):
+     - **Instrumento principal:** piano u órgano. Marca **«Agregar otros instrumentos»** para ver la orquesta
+       (desmarcarla los quita todos de una vez; al marcarla otra vez vuelven los que tenías). Están en grupos:
+       **cuerdas y teclados** (cuerdas, arpa, órgano suave), **maderas** (flauta, oboe, clarinete, fagot), **metales**
+       (cornos, trompetas, trombones, tuba) y **percusión** (timbales). Los botones de **Conjuntos** marcan varios de
+       una vez: «Cuerdas y flauta», «Orquesta suave», «Metales y cuerdas» y «Orquesta completa».
+     - Cada instrumento tiene su papel, como en una orquestación de himno: el arpa despliega los acordes donde el coro
+       no canta; el oboe (o el clarinete, si no hay flauta) toca la melodía de la introducción, y el oboe una segunda
+       melodía en las estrofas de en medio; el clarinete, una voz de en medio; el fagot y la tuba, el bajo; los cornos
+       sostienen el acorde; trompetas, trombones y tuba entran en la última estrofa; los timbales dan un golpe al entrar
+       la última estrofa y un redoble hasta el acorde final. Pasa el ratón sobre cada nombre para ver qué hace.
+     - **Dónde** suena cada uno: «Donde el programa decida» (como hasta ahora: la flauta solo donde el coro no canta
+       y en los finales de frase; las cuerdas y el órgano en toda la pista), «En toda la pista» (la flauta también
+       encima del coro, con una segunda melodía suave, y también en la introducción, los interludios y el final,
+       hasta el último acorde junto con los demás) o «En estos compases»: escribe los números de compás de la
+       partitura, por ejemplo **1-10, 22-33, 55-70**, y pulsa Intro. La pista y su partitura se rehacen con lo que elijas.
+     - Los instrumentos también se eligen en la primera pantalla de «Crear pista» (**Instrumentos**): «Como la
+       dejé» abre cada himno con los que ya le pusiste; cualquier otra opción (p. ej. «Piano, cuerdas y flauta») se
+       aplica al himno que abras, aunque su pista sea de antes, y queda guardada.
+     - **Instrumento:** «Piano» u «Órgano» (el órgano sostiene los acordes en vez de arpegiarlos y el bajo va
+       al pedal). **Lo acompañan:** marca **Cuerdas** (chelos, violas y violines sostienen los acordes, suaves en la
+       primera estrofa y más llenos en la última), **Flauta** (toca la melodía donde el coro no canta: introducción,
+       interludios y final; nunca encima del coro) u **Órgano suave** (sostiene los acordes debajo del piano). Cada
+       instrumento aparece en la lista de voces con su volumen, «Sola» y lado, y se guarda en el audio, el MIDI y la
+       partitura. Si van cuerdas y órgano suave juntos, el órgano va abajo y las cuerdas arriba.
+       Con flauta, también contesta con una corrida corta en los finales de frase (en lugar del piano).
+     - **Entran en la 2.ª estrofa:** cuerdas y órgano suave callan en la primera estrofa y entran en la segunda,
+       para que la pista crezca.
+     - **Contracanto en la última estrofa** (con flauta o cuerdas): la flauta (o, sin ella, los violines) toca una
+       segunda melodía tranquila por encima del coro, una nota por acorde, moviéndose poco.
+   - **Cómo suena** (pestaña «Cómo suena»):
+     - **Acordes de paso:** donde un acorde dura y el coro lo permite, el piano agrega la dominante del acorde siguiente
+       antes de llegar a él (por ejemplo I7 antes de la tercera), el disminuido de paso, la suspensión antes de la
+       cadencia o la tercera sobre el mismo bajo. Nunca pone una nota que choque con lo que canta el coro, así que en
+       himnos con mucha armonía agrega pocos. Se elige «No», «Algunos» (lo de antes) o «Más»: además, el acorde
+       aumentado antes de volver a la primera en una cadencia (en Do: sol – sol aumentado – do), la suspensión antes de
+       una dominante secundaria (la7sus4 → la7 → rem) y la sus2 antes de un acorde menor.
+     - **El piano también toca la melodía:** mientras canta el coro, el piano toca acordes; con esta casilla también
+       la melodía, como guía. **Voces de guía:** «Ninguna», «La melodía, suave» o «Las 4 voces, suaves» (es lo mismo
+       que subir o bajar el volumen de cada voz en la lista de voces).
+     - **Variante:** cada estilo tiene 3 maneras de tocarse. Con **«Otra variante»** pasas a la siguiente.
+     - **Introducción:** «Propia, con el motivo del himno» (cuatro compases suaves con sus propios acordes, como
+       empiezan los arreglos con acompañamiento: el comienzo de la melodía del himno arriba, dicho otra vez sobre el
+       acorde siguiente, subido o bajado un grado donde suena mejor, y cortado la tercera vez; termina en la segunda
+       suspendida y resuelta, más lento, y el coro entra a tempo. Con «Variante» cambia el plan de acordes: 1 = I – vi
+       – IV – V; 2 = el bajo bajando por grados; 3 = sobre la nota del tono), «La primera frase» (empieza donde empieza
+       el himno y termina con la preparación) o «La última frase de la estrofa» (como antes). Si hay flauta, ella
+       toca el motivo.
+     - **Cómo empieza:** «Suave» (el primer acorde se despliega y el piano crece poco a poco), «Con un acorde
+       antes» (un compás con el acorde del tono, para que el coro lo oiga), «Directo» o «Con el bajo que baja»
+       (antes de la introducción, el bajo baja por semitonos de la nota del tono a su quinta mientras la nota del
+       tono se queda arriba: en Fa, fa – mi – mi♭ – re – re♭ – do, y la segunda lleva a la introducción),
+       «Sobre la dominante» (el bajo repite la quinta del tono en cada tiempo mientras los acordes suben por
+       grados y crecen hasta la segunda: el coro siente que algo viene) o «Sobre la tónica» (el bajo se queda en
+       la nota del tono bajo acordes tranquilos: en Do, do – rem – si♭ – fa – fam – do).
+     - **Cómo termina:** «Amén» (cuarto, cuarto menor y acorde principal, que se deja sonar), «Acorde largo»,
+       «Repetir la última frase», «Como en el principio» (el piano vuelve a tocar la introducción y termina
+       en el acorde final, más despacio) «Suave y en lo alto» (el acorde sube desde el bajo y se apaga arriba) o «Con acordes
+       prestados» (en Fa: mi♭ – re♭ – mi♭ – fa, acordes tomados del tono menor; el piano sigue primero con el
+       acorde final del coro y el fa se queda arriba, para que el cambio no se note brusco) o «Sobre pedal» (el bajo se queda en la nota del tono mientras arriba alternan la
+       primera y la tercera; luego la tercera y el acorde final: muy tranquilo) o «Fuerte» (tercera y segunda,
+       y el acorde principal repetido en corcheas con acentos y sostenido al final; para himnos de alabanza, frena
+       menos), «Amén grande» (la nota del tono se queda arriba mientras el bajo baja, luego acordes del tono menor
+       que la conservan y el acorde final lleno y fuerte: para cerrar un himno de alabanza con solemnidad) o
+       «Se apaga» (dos acordes que se mecen, primera y quinta menor, cada vez más suaves, y al final solo una
+       quinta grave muy suave: para himnos tranquilos), «Se ensancha» (segunda y primera dos veces, la voz de arriba sube un
+       paso en cada acorde y el piano va frenando, como antes del último «Amén» de un himnario) o «Sobre la
+       dominante» (el bajo se queda en la quinta del tono mientras arriba pasan la segunda suspendida, la segunda, la
+       segunda menor y la tercera; solo al final llega la primera).
+     - **Última estrofa** (solo con 2 estrofas o más): «En el mismo tono» (así viene), «Medio tono más alta» o
+       «Un tono más alta» o «Una tercera menor más alta» (como en los himnarios grandes: en Fa sube a La♭). El interludio de antes lleva al tono nuevo (el bajo va bajando hasta la segunda del
+       tono nuevo) y la partitura muestra la armadura nueva. **Cómo llega:** «El bajo baja» (así venía) o «El bajo sube por
+       semitonos» (la segunda del tono viejo suspendida y el bajo sube de medio en medio tono hasta la segunda del
+       tono nuevo: de Do a Re♭, sol7sus – la♭7sus – la♭7 – re♭). Déjalo en el mismo tono si el coro va a cantar con
+       una pista que ya existe.
+     - **Mano izquierda en arpegio amplio** (solo con «Arpegiado suave» y piano; desmarcada al empezar): la mano
+       izquierda despliega el acorde en más de una octava (bajo grave, quinta, octava y décima: en Fa, fa – do – fa – la)
+       con el bajo sonando debajo, como en los arreglos de coro y piano. Suena más abierto y lleno.
+     - **El bajo camina** (marcada): donde el piano toca solo (introducción, interludios, final), el bajo va
+       por grados con acordes invertidos, como lo hace un pianista (por ejemplo fa – re – si♭ – si – do). Mientras
+       canta el coro, el bajo del piano sigue a los bajos del coro.
+     - **Crece de estrofa en estrofa** (marcada): la primera estrofa suave y sencilla, la última más llena (el
+       acorde en cada tiempo, el bajo en octavas, un poco más fuerte).
+     - **Rellenos al final de las frases** (marcada): donde el coro sostiene una nota larga o calla al final de
+       una frase, el piano toca una corrida corta y suave que lleva a la nota con la que el coro vuelve a cantar.
+       Nunca encima de una voz que se mueve.
+     - **Rit. (más lento al final)** (marcada): el último compás de la introducción y el de cada interludio van un
+       poco más lentos y vuelven a tempo cuando entra el coro; los últimos compases antes del acorde final van frenando. Se oye igual en el
+       reproductor, en el mp3 y en el MIDI, y la partitura lleva escrito «rit.» y «a tempo».
+     - **Colores** (marcada): la tercera (IV) con séptima mayor, la segunda (ii) y la sexta (vi) menores con su
+       séptima, solo donde no chocan con lo que canta el coro; y una novena arriba del acorde final. La primera
+       y la segunda (I y V) se quedan como están.
+     - **Novena añadida en las transiciones** (desmarcada al empezar): donde el piano une una parte con otra
+       (introducción, interludios, entradas, final y el último acorde de cada estrofa), la primera, la tercera y los
+       acordes prestados llevan la novena añadida. Así un acorde y el siguiente comparten notas y el cambio se oye
+       suave. Nunca choca con lo que canta el coro.
+     - **Tempo de la última estrofa** («Igual» al empezar; solo con dos estrofas o más): «Más movimiento» = la
+       última estrofa un poco más rápida (8 %), desde que entra el coro hasta el «rit.» del final; «Más ancho» = un
+       poco más lenta (8 %) y solemne, como en los himnarios después de subir de tono. En la partitura del piano
+       sale escrito «Más movimiento» o «Más ancho».
+     - **El bajo sube hacia la estrofa** (desmarcada al empezar): antes de cada estrofa, el bajo sube por grados
+       hasta la nota con la que entra el coro, mientras la mano derecha sostiene su preparación: en Si♭, fa – sol – la
+       → si♭ bajo la segunda (V7); si el coro entra con una anacrusa en la quinta, sube hasta ella bajo la
+       preparación de segunda (II7). Solo donde el coro entra en la primera, la segunda o la tercera y hay al menos
+       dos tiempos de silencio antes; la ventana dice en cuántas entradas lo hizo.
+     - **Suspensión antes de entrar** (marcada): antes de que entre el coro, la segunda suena primero suspendida
+       (con la nota de la primera encima) y luego se resuelve: en Do, Re7 → Sol7sus4 → Sol7 y el coro entra.
+     - **Estrofas con piano:** desmarca una estrofa para cantarla **a capela**; el piano solo da la entrada. Si la pista
+       lleva cuerdas, flauta u órgano suave, ellos siguen tocando: solo se quita el piano (o el órgano principal). Lo
+       mismo con los compases sin piano.
+   - **Entre estrofas:** para cada interludio eliges cuántos **compases** (1 a 8) y cuántos **acordes**. Con
+     «Automático», el piano sostiene el acorde (o repite la última frase) y prepara la entrada. Si eliges un número,
+     el piano rellena el interludio con acordes según la armonía de siempre: primera (I), tercera (IV), preparación
+     de segunda (II7) y segunda (V7). Por ejemplo, con 4 acordes: I → IV → II7 → V7, y el coro entra en la primera.
+     **Dónde empieza cada estrofa:** al lado de cada interludio dice en qué compás empieza la estrofa siguiente. Si tu
+     himno tiene las estrofas escritas una tras otra sin compás de silencio (por ejemplo uno hecho a mano en
+     MuseScore), el programa las busca donde cambia la tonalidad después de un silencio, o donde vuelve la melodía
+     de la primera estrofa, y agrega ahí los compases del interludio. Si no las encontró todas, escribe el compás
+     en «Otra estrofa empieza en el compás…» y pulsa «Agregar»; con ✕ quitas una que no es; «Automático» vuelve a
+     las que encontró el programa.
+   - **Cambiar un tramo:** escribe «del compás … al …» o pulsa **«👆 Elegir en la partitura»** y haz clic en el
+     primer compás y en el último (el tramo se sombrea en azul). Luego elige:
+     - **Cómo se toca:** arpegiado, acordes largos, un acorde en cada tiempo, sin piano (los demás instrumentos
+       siguen) o **sin ningún instrumento** (en esos compases canta el coro solo).
+     - **Carácter:** «Más tensión» agrega séptimas, la dominante de cada acorde (dominantes secundarias),
+       suspensiones antes de las cadencias y el disminuido de paso, **solo donde las notas del coro lo permiten**
+       (nunca un acorde que choque con lo que se canta). «Más tranquilo» deja acordes sin séptima y toca más suave.
+     - **Variante** de ese tramo.
+
+     Pulsa **«Aplicar a este tramo»**. Los tramos cambiados quedan en una lista: **«↻ Otra opción»** prueba otra
+     manera de tocar ese tramo, un clic en el tramo lo carga para cambiarlo y **✕** lo deja como el resto.
+7. **«⬇ Guardar…»**: el **audio mp3** de la pista, el **MIDI** o la **partitura** (MusicXML para MuseScore): solo el piano, o
+   **el coro con su letra y el piano**, para ver dónde entra cada voz (con la introducción, los interludios y el final), en el tono y la velocidad elegidos, en la carpeta del himno.
+
+La pista toca lo que leyó Coralis: si el himno tiene compases por revisar, corrígelos antes en «✎ Editar»
+(la ventana te avisa). Escucha la pista completa antes de usarla con el coro.
+
 ## Aprende
 
 El botón **«🎓 Aprende»** (arriba, en la pantalla de inicio) abre tres apartados con lecciones cortas. Elige el apartado

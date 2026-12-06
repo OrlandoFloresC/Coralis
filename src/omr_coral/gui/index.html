@@ -135,6 +135,21 @@
   .error { background: var(--err-soft); color: var(--err); border-radius: 9px; padding: 12px 14px; }
 
   ul.hist { list-style: none; margin: 0; padding: 0; }
+  #plTrack { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line, #ddd); border-radius: 10px; }
+  #plTrack h4 { margin: 10px 0 2px; font-size: .9em; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+  .pt-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); margin: 6px 0 4px; }
+  .pt-tabs button { border: 1px solid transparent; border-bottom: 0; background: transparent; color: inherit; font: inherit;
+                    font-size: 14px; padding: 6px 12px; border-radius: 8px 8px 0 0; cursor: pointer; opacity: .75; }
+  .pt-tabs button.on { border-color: var(--line); background: var(--card); opacity: 1; font-weight: 600; margin-bottom: -1px; }
+  .pt-group { margin: 8px 0 2px; }
+  .pt-group > b { display: block; font-size: 0.85em; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 6px; }
+  .pt-inst { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+  .pt-inst > label:first-child { min-width: 140px; font-weight: 600; }
+  .pt-inst input[type=text] { width: 200px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; }
+  #ptBetween .pt-row, #ptSections .pt-row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 4px 0; }
+  #ptSections .pt-row { border-top: 1px dashed var(--line, #ddd); }
+  #ptSections .pt-row .pt-what { flex: 1; cursor: pointer; }
+  #plScoreView rect.sv-sel { fill: #2a6fdb; fill-opacity: .14; }
   ul.hist li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 0;
     border-top: 1px solid var(--line); }
   ul.hist li > .row { flex-basis: 100%; }
@@ -291,7 +306,9 @@
       <h1>Coralis</h1>
       <p class="sub">Partituras corales a MusicXML: convierte un himno (PDF o fotos) en un archivo con las 4 voces y la letra.</p>
     </div>
-    <button class="btn" id="learnBtn" style="margin-left:auto;flex:none" onclick="openLearn()"
+    <button class="btn" id="accBtn" style="margin-left:auto;flex:none" onclick="openAccomp()"
+      title="Una pista de piano para acompañar al coro, hecha con la armonía del himno">🎹 Crear pista</button>
+    <button class="btn" id="learnBtn" style="flex:none" onclick="openLearn()"
       title="Aprende música, dirección coral y ejercicios de vocalización">🎓 Aprende</button>
   </header>
 
@@ -487,6 +504,126 @@
         <button class="btn primary" id="plSave" disabled title="Audio, video, PDF, partitura o MIDI: de las 4 voces o de una, con el tono y la velocidad de ahora">⬇ Guardar…</button>
         <label title="Muestra la partitura completa y marca el compás y las notas que suenan"><input type="checkbox" id="plShowScore" checked> Ver la partitura</label>
       </div>
+      <div id="plTrack" class="hidden">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <b>Ajustar esta pista</b>
+          <button class="btn" type="button" id="ptSaveXml" title="Las 4 voces con su letra y el piano, para MuseScore">⬇ Partitura (MusicXML)</button>
+        </div>
+        <p class="hint" style="margin:2px 0 6px">Cada cambio rehace la pista (y su partitura) y se guarda en la carpeta del himno.</p>
+        <div class="pt-tabs" id="ptTabs">
+          <button type="button" data-tab="sound">Cómo suena</button>
+          <button type="button" data-tab="inst">Instrumentos</button>
+          <button type="button" data-tab="stanzas">Estrofas</button>
+          <button type="button" data-tab="section">Un tramo</button>
+          <button type="button" data-tab="versions">Versiones</button>
+        </div>
+        <div class="pt-tab" data-tab="versions">
+        <div class="pl-controls">
+          <label title="Una versión suena siempre igual: guarda la pista tal cual (sus notas y la mezcla), aunque Coralis cambie">Escuchar
+            <select id="ptVer"></select></label>
+          <button class="btn" type="button" id="ptVerDel" title="Borrar esta versión (los audios ya guardados no se borran)">🗑 Borrar</button>
+          <input type="text" id="ptVerName" maxlength="60" placeholder="Nombre (p. ej. Domingo)" style="width:180px">
+          <button class="btn" type="button" id="ptVerSave" title="Guardar la pista como suena ahora, con este nombre">💾 Guardar como versión</button>
+        </div>
+        <p class="hint" id="ptVerNote" style="margin:0 0 6px"></p>
+        </div>
+        <div class="pt-tab" data-tab="inst">
+        <div class="pl-controls">
+          <label title="El instrumento que lleva la pista. El órgano sostiene los acordes (no los arpegia) y el bajo va al pedal">Instrumento principal
+            <select id="ptLead"><option value="piano">Piano</option><option value="organ">Órgano</option></select></label>
+          <label title="Cuerdas, flauta u órgano suave que acompañan al instrumento principal"><input type="checkbox" id="ptOthers"> Agregar otros instrumentos</label>
+        </div>
+        <div id="ptOthersBox">
+          <div class="pl-controls" id="ptPresets">
+            <span class="hint">Conjuntos:</span>
+            <button class="btn" data-set="strings,flute">Cuerdas y flauta</button>
+            <button class="btn" data-set="strings,flute,oboe,clarinet,horn,harp">Orquesta suave</button>
+            <button class="btn" data-set="strings,horn,trumpet,trombone,tuba,timpani">Metales y cuerdas</button>
+            <button class="btn" data-set="strings,harp,flute,oboe,clarinet,bassoon,horn,trumpet,trombone,tuba,timpani">Orquesta completa</button>
+          </div>
+          <div id="ptInstRows"></div>
+          <p class="hint" id="ptWhereHint" style="margin:6px 0 0">«Donde el programa decida»: cada instrumento entra cuando le toca, como en una orquestación de himno (pocos al principio, todos en la última estrofa; pasa el ratón sobre cada nombre para ver qué hace). «En toda la pista»: también la flauta encima del coro, con una segunda melodía suave. «En estos compases»: escribe los números de compás de la partitura.</p>
+          <div class="pl-controls">
+            <label id="ptStaggerBox" title="Las cuerdas y el órgano suave callan en la primera estrofa y entran en la segunda (si están en «Donde el programa decida»)"><input type="checkbox" id="ptStagger"> Entran en la 2.ª estrofa</label>
+            <label id="ptDescantBox" title="En la última estrofa, la flauta (o los violines) toca una segunda melodía tranquila por encima del coro"><input type="checkbox" id="ptDescant"> Contracanto en la última estrofa</label>
+          </div>
+        </div>
+        </div>
+        <div class="pt-tab" data-tab="sound">
+        <div class="pl-controls">
+          <label id="ptMelodyBox" title="Mientras canta el coro, el piano toca acordes. Con esto, también la melodía, como guía (en la introducción y los interludios siempre la toca)"><input type="checkbox" id="ptMelody"> El piano también toca la melodía</label>
+          <label title="Las voces del coro, suaves, para guiar a quien ensaya (también se cambian con el volumen de cada voz, abajo)">Voces de guía
+            <select id="ptGuide"><option value="none">Ninguna</option><option value="melody">La melodía, suave</option>
+              <option value="all">Las 4 voces, suaves</option></select></label>
+        </div>
+        <div class="pl-controls">
+          <label title="La misma armonía tocada de otra manera">Variante
+            <select id="ptVariant"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+          <button class="btn" type="button" id="ptNext" title="Probar la siguiente variante">↻ Otra variante</button>
+          <label id="ptIntroKindBox" title="«Propia»: cuatro compases suaves con sus propios acordes y el comienzo de la melodía del himno encima (repetido, luego subido o bajado un grado donde suena mejor, y cortado la tercera vez), que termina en la segunda suspendida y resuelta, más lento, para que entre el coro. Así empiezan los arreglos con acompañamiento: no como una estrofa cortada. «La primera frase»: empieza donde empieza el himno y termina con la preparación. «La última frase»: como antes. Con «Variante» cambia el plan de acordes de la propia">Introducción
+            <select id="ptIntroKind"><option value="propia">Propia, con el motivo del himno (como en los arreglos)</option>
+              <option value="primera">La primera frase (termina pidiendo la entrada)</option>
+              <option value="frase">La última frase de la estrofa</option></select></label>
+          <label>Cómo empieza
+            <select id="ptOpening"><option value="suave">Suave (crece poco a poco)</option>
+              <option value="acorde">Con un acorde antes</option><option value="directo">Directo</option>
+              <option value="bajo">Con el bajo que baja (antes de la introducción)</option>
+              <option value="dominante">Sobre la dominante (el bajo repite la quinta, los acordes suben y crecen)</option>
+              <option value="tonica">Sobre la tónica (el bajo queda en el tono, acordes tranquilos encima)</option></select></label>
+          <label>Cómo termina
+            <select id="ptEnding"><option value="amen">Amén (cuarto, cuarto menor, primera)</option>
+              <option value="largo">Acorde largo</option><option value="frase">Repetir la última frase</option>
+              <option value="inicio">Como en el principio (la introducción otra vez)</option>
+              <option value="alto">Suave y en lo alto (el acorde sube y se apaga)</option>
+              <option value="prestado">Con acordes prestados (en Fa: mi♭ – re♭ – mi♭ – fa)</option>
+              <option value="pedal">Sobre pedal (el bajo queda en el tono; arriba primera y tercera)</option>
+              <option value="fuerte">Fuerte (acordes repetidos con acentos, para himnos de alabanza)</option>
+              <option value="grande">Amén grande (el bajo baja bajo la tónica, lleno y fuerte)</option>
+              <option value="apaga">Se apaga (dos acordes que se mecen, cada vez más suave)</option>
+              <option value="vaiven">Se ensancha (segunda y primera dos veces, la voz de arriba sube, más lento)</option>
+              <option value="dominante">Sobre la dominante (el bajo en la quinta, acordes encima, y al final la primera)</option></select></label>
+          <label id="ptModBox" title="La última estrofa más aguda; el interludio de antes lleva al tono nuevo. Apagado si van a cantar con una pista que ya existe">Última estrofa
+            <select id="ptMod"><option value="0">En el mismo tono</option><option value="1">Medio tono más alta</option>
+              <option value="2">Un tono más alta</option><option value="3">Una tercera menor más alta (como en los himnarios grandes)</option></select></label>
+          <label id="ptModWayBox" title="Cómo llega el interludio al tono nuevo. «El bajo baja»: la primera del tono viejo y luego la preparación del nuevo, con el bajo bajando por grados. «El bajo sube»: la segunda del tono viejo suspendida y el bajo sube de medio en medio tono hasta la segunda del tono nuevo (en Do a Re♭: sol7sus – la♭7sus – la♭7 – re♭)">Cómo llega
+            <select id="ptModWay"><option value="baja">El bajo baja</option><option value="sube">El bajo sube por semitonos</option></select></label>
+          <label id="ptMoveBox" title="«Más movimiento»: la última estrofa un poco más rápida (8 %), el coro y la pista toman impulso. «Más ancho»: un poco más lenta (8 %) y solemne, como en los himnarios después de subir de tono. Se oye al escuchar y sale en el audio, el MIDI y la partitura">Tempo de la última estrofa
+            <select id="ptMove"><option value="">Igual</option><option value="rapido">Más movimiento (un poco más rápida)</option>
+              <option value="ancho">Más ancho (un poco más lenta)</option></select></label>
+        </div>
+        <div class="pl-controls">
+          <label id="ptWideBox" title="La mano izquierda despliega el acorde en más de una octava (bajo grave, quinta, octava y décima), con el bajo sonando debajo, como en los arreglos de coro y piano"><input type="checkbox" id="ptWide"> Mano izquierda en arpegio amplio</label>
+          <label title="Donde el piano toca solo (introducción, interludios, final), el bajo va por grados con acordes invertidos, como lo hace un pianista"><input type="checkbox" id="ptWalk"> El bajo camina</label>
+          <label title="La primera estrofa suave y sencilla; la última más llena (acordes repetidos, bajo en octavas)"><input type="checkbox" id="ptGrow"> Crece de estrofa en estrofa</label>
+          <label title="Donde el coro sostiene una nota o calla al final de una frase, el piano toca una corrida corta que lleva a la frase siguiente"><input type="checkbox" id="ptFills"> Rellenos al final de las frases</label>
+          <label title="Más lento al final de la introducción y de cada interludio (vuelve a tempo cuando entra el coro) y en los últimos compases antes del acorde final"><input type="checkbox" id="ptRit"> Rit. (más lento al final)</label>
+          <label title="Séptima mayor en la tercera (IV), séptima en ii y vi, solo donde no choca con lo que canta el coro; y una novena arriba del acorde final"><input type="checkbox" id="ptColors"> Colores (séptimas, novena al final)</label>
+          <label title="Donde el piano une una parte con otra (introducción, interludios, entradas, final y el último acorde de cada estrofa), los acordes llevan la novena añadida: así comparten notas y el cambio se oye suave. Nunca choca con lo que canta el coro"><input type="checkbox" id="ptSeconds"> Novena añadida en las transiciones</label>
+          <label title="Antes de cada estrofa, el bajo sube por grados hasta la nota con la que entra el coro, bajo su preparación: en Si♭, fa – sol – la → si♭ bajo la segunda (V7). Solo donde el coro entra en la primera, la segunda o la tercera"><input type="checkbox" id="ptClimb"> El bajo sube hacia la estrofa</label>
+          <label title="Antes de que entre el coro, la segunda primero suspendida (V7sus4) y luego resuelta (V7)"><input type="checkbox" id="ptSus"> Suspensión antes de entrar (sus4 → V)</label>
+          <label title="Donde un acorde dura y el coro lo permite. «Algunos»: la dominante del acorde siguiente antes de llegar a él, el disminuido de paso, la suspensión antes de la cadencia, la tercera sobre el mismo bajo. «Más»: además el aumentado antes de volver a la primera (V → V+ → I), la suspensión antes de una dominante secundaria y la sus2 antes de un acorde menor">Acordes de paso
+            <select id="ptPassing"><option value="0">No</option><option value="1">Algunos</option><option value="2">Más</option></select></label>
+        </div>
+        </div>
+        <div class="pt-tab" data-tab="stanzas">
+        <div class="pl-controls" id="ptStanzas"></div>
+        <div id="ptBetweenBox"><h4>Entre estrofas</h4><div id="ptBetween"></div></div>
+        </div>
+        <div class="pt-tab" data-tab="section">
+        <div class="pl-controls">
+          <label>Del compás <input type="number" id="ptA" min="1" style="width:64px"> al
+            <input type="number" id="ptB" min="1" style="width:64px"></label>
+          <button class="btn" type="button" id="ptPick" title="Haz clic en el primer compás y luego en el último">👆 Elegir en la partitura</button>
+        </div>
+        <div class="pl-controls">
+          <label>Cómo se toca <select id="ptTex"></select></label>
+          <label title="Más tensión: séptimas, dominantes secundarias, suspensiones y disminuidos de paso, solo donde las voces lo permiten. Más tranquilo: acordes sin séptima, más suave.">Carácter <select id="ptChar"></select></label>
+          <label>Variante <select id="ptSecVar"><option value="0">Como el resto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+          <button class="btn primary" type="button" id="ptApply">Aplicar a este tramo</button>
+        </div>
+        <div id="ptSections"></div>
+        </div>
+      </div>
       <div class="pl-bar" id="plBar" title="Haz clic para ir a ese punto"><div></div></div>
       <div class="row" style="justify-content:space-between;margin-top:6px">
         <span class="hint" id="plPos">Compás 1</span><span class="hint" id="plEnd"></span>
@@ -517,7 +654,73 @@
       </div>
       <div class="pl-voices" id="plVoices"></div>
       <p class="hint" style="margin:12px 0 0;font-size:12px">Sonido de piano: Salamander Grand Piano de Alexander Holm
-        (Creative Commons Attribution 3.0), versión de Tone.js. Audio mp3 con lamejs (LGPL 3.0).</p>
+        (Creative Commons Attribution 3.0), versión de Tone.js. Órgano, cuerdas, arpa, maderas, metales y timbales: «VCSL» y «VSCO 2 Community Edition»
+        de Versilian Studios (dominio público, CC0). Audio mp3 con lamejs (LGPL 3.0).</p>
+    </section>
+  </div>
+
+  <!-- «Crear pista»: an accompaniment track made from a hymn already read -->
+  <div id="accomp" class="hidden">
+    <section class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">🎹 Crear pista de acompañamiento</h2>
+        <button class="btn" onclick="closeAccomp()">← Volver</button>
+      </div>
+      <p class="hint">Coralis toca con piano la armonía del himno: acordes que acompañan mientras canta el coro (sin
+        doblar sus voces), con una introducción, interludios entre estrofas y un acorde final. Elige cómo suena y luego el himno.
+        La pista sale de la partitura que leyó Coralis: si el himno tiene compases por revisar, conviene corregirlos
+        antes en «✎ Editar».</p>
+      <div class="pl-controls">
+        <label>Cómo suena
+          <select id="acStyle">
+            <option value="arpegio">Arpegiado suave</option>
+            <option value="sostenido">Acordes largos</option>
+            <option value="himno">Las 4 voces (para ensayar: toca lo mismo que canta el coro)</option>
+          </select></label>
+        <label title="Mientras canta el coro, el piano toca acordes. Con esto, también la melodía, como guía (en la introducción y los interludios siempre la toca)"><input type="checkbox" id="acMelody"> El piano también toca la melodía</label>
+        <label>Voces de guía
+          <select id="acGuide">
+            <option value="none">Ninguna (solo el piano)</option>
+            <option value="melody">La melodía, suave</option>
+            <option value="all">Las 4 voces, suaves</option>
+          </select></label>
+        <label title="Al abrir un himno que ya tiene pista, «Como la dejé» respeta los instrumentos que le pusiste; lo demás los cambia (y se guarda)">Instrumentos
+          <select id="acInst">
+            <option value="keep">Como la dejé (un himno nuevo: solo piano)</option>
+            <option value="piano">Solo piano</option>
+            <option value="piano+strings">Piano y cuerdas</option>
+            <option value="piano+flute">Piano y flauta</option>
+            <option value="piano+strings+flute">Piano, cuerdas y flauta</option>
+            <option value="piano+organ+strings">Piano, órgano suave y cuerdas</option>
+            <option value="organ">Órgano</option>
+            <option value="organ+strings">Órgano y cuerdas</option>
+            <option value="organ+strings+flute">Órgano, cuerdas y flauta</option>
+            <option value="piano+strings+flute+oboe+clarinet+horn+harp">Piano y orquesta suave</option>
+            <option value="piano+strings+horn+trumpet+trombone+tuba+timpani">Piano, metales y cuerdas</option>
+            <option value="piano+strings+harp+flute+oboe+clarinet+bassoon+horn+trumpet+trombone+tuba+timpani">Piano y orquesta completa</option>
+          </select></label>
+      </div>
+      <div class="pl-controls">
+        <label><input type="checkbox" id="acIntro" checked> Introducción</label>
+        <label title="«Propia»: cuatro compases suaves con sus propios acordes y el comienzo de la melodía del himno encima, que termina en la segunda (sus4 → V) para que entre el coro, como en los arreglos. «La primera frase»: empieza donde empieza el himno y termina con la preparación. «La última frase»: como antes">Cuál
+          <select id="acIntroKind"><option value="propia">Propia, con el motivo del himno (como en los arreglos)</option>
+              <option value="primera">La primera frase (termina pidiendo la entrada)</option>
+              <option value="frase">La última frase de la estrofa</option></select></label>
+        <label><input type="checkbox" id="acInter" checked onchange="$('acGap').disabled = !this.checked"> Interludio entre estrofas</label>
+        <label title="1: el último acorde y la dominante. Más: el piano repite la última frase de la estrofa y luego da la entrada">Compases entre estrofas
+          <select id="acGap"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+      </div>
+      <div class="pl-controls">
+        <label title="Antes de que entre el coro (después de la introducción y de cada interludio), el piano toca la preparación de segunda y la segunda: en Do, Re7 → Sol7"><input type="checkbox" id="acPrep" checked> Preparación de segunda antes de entrar</label>
+        <label title="Si el himno cambia de tonalidad y el coro descansa antes del tono nuevo, el piano lo prepara (en el tono nuevo: preparación de segunda → segunda)"><input type="checkbox" id="acKeyPrep" checked> Preparar los cambios de tonalidad</label>
+      </div>
+      <div class="histbar" style="margin-top:12px">
+        <input type="search" id="acSearch" placeholder="Buscar por nombre…" oninput="renderAccomp()">
+        <button class="btn" type="button" onclick="importOwn()"
+          title="Himnos que hiciste tú en MuseScore (.mscz) o en MusicXML: se agregan a la lista">📂 Abrir un himno mío…</button>
+      </div>
+      <p class="hint" id="acMsg" style="margin:6px 0 0"></p>
+      <ul class="hist" id="acList"><li class="empty">Todavía no has convertido ninguno.</li></ul>
     </section>
   </div>
 
@@ -709,8 +912,8 @@ function setLyrics(l) {
 
 function show(id, on) {
   $(id).classList.toggle("hidden", !on);
-  const b = $("learnBtn");   // «Aprende» opens from the home screen only
-  if (b) b.style.visibility = $("home").classList.contains("hidden") ? "hidden" : "";
+  for (const b of [$("learnBtn"), $("accBtn")])   // «Aprende» and «Crear pista» open from the home screen only
+    if (b) b.style.visibility = $("home").classList.contains("hidden") ? "hidden" : "";
 }
 function setBusy(b) {
   for (const id of ["go", "pickLyrics", "title"]) $(id).disabled = b || (id === "go" && !files.length);
@@ -734,6 +937,7 @@ function statsLine(r) {
   return parts.join(" · ");
 }
 function doubtPill(r) {
+  if (r.own) return `<span class="pill ok" title="Lo hiciste tú en MuseScore o MusicXML: Coralis no lo leyó de una imagen">hecho a mano</span>`;
   const n = (r.doubtful || []).length;
   const pend = r.pending ? ` <span class="pill warn" title="Se rehace sola al abrirla, escucharla o descargarla">cambios sin rehacer</span>` : "";
   return (n ? `<span class="pill warn">${n} compás${n > 1 ? "es" : ""} por revisar</span>`
@@ -743,11 +947,11 @@ function openBtns(r) {
   const d = esc(JSON.stringify(r.run_dir));
   const item = (what, label, hint) => `<button type="button" title="${hint}" onclick='this.closest("details").open = false; pywebview.api.open_result(${d}, "${what}")'>${label}</button>`;
   return `<button class="btn primary" title="Oír las voces con piano y metrónomo, ver la partitura, y guardar audio, video, PDF, MIDI…" onclick='openPlayer(${d})'>▶ Escuchar</button>
-          <button class="btn" title="Corregir notas, ritmo, letra, compases y signos viendo el original" onclick='openLyricNotes(${d})'>✎ Editar</button>
+          ${r.own ? "" : `<button class="btn" title="Corregir notas, ritmo, letra, compases y signos viendo el original" onclick='openLyricNotes(${d})'>✎ Editar</button>`}
           <details class="menu"><summary class="btn">Abrir ▾</summary><div class="menu-list">
             ${item("score", "Para practicar <span class='hint'>(4 voces, en MuseScore)</span>", "4 voces, una estrofa tras otra: para la app de solfeo")}
             ${r.has_digital ? item("digital", "Copia digital <span class='hint'>(2 pentagramas, como el original)</span>", "2 pentagramas como el original, con repeticiones y signos") : ""}
-            ${item("report", "Reporte <span class='hint'>(cada compás con su imagen)</span>", "Cada compás con su imagen, lo que entendió el programa y por qué es dudoso")}
+            ${r.own ? "" : item("report", "Reporte <span class='hint'>(cada compás con su imagen)</span>", "Cada compás con su imagen, lo que entendió el programa y por qué es dudoso")}
             ${item("folder", "Carpeta del himno", "Donde se guarda todo lo de este himno")}
           </div></details>`;
 }
@@ -1815,19 +2019,50 @@ function loadPianoScript() {
     document.head.appendChild(sc);
   });
 }
+// the other instruments of a track (organ, strings, flute): one recording a few notes apart, its
+// steady part played again with crossfades for long notes (instruments/<name>.js, tools/instrumentos.py)
+const SOUNDS_V = 2;   // raise it when tools/instrumentos.py makes new sounds
+const SOUND = {   // attack and release (seconds) and loudness of each instrument
+  organ: {atk: 0.06, rel: 0.3, gain: 0.55}, pedal: {atk: 0.08, rel: 0.35, gain: 0.7},
+  strings: {atk: 0.35, rel: 0.7, gain: 1.1}, flute: {atk: 0.09, rel: 0.3, gain: 0.7},
+  // gains measured so that each one sounds about as loud as the strings (tools/instrumentos.py normalizes peaks only)
+  oboe: {atk: 0.08, rel: 0.3, gain: 0.65}, clarinet: {atk: 0.08, rel: 0.3, gain: 0.5}, bassoon: {atk: 0.08, rel: 0.3, gain: 0.55},
+  horn: {atk: 0.15, rel: 0.45, gain: 0.55}, trumpet: {atk: 0.06, rel: 0.35, gain: 0.85}, trombone: {atk: 0.1, rel: 0.4, gain: 0.75},
+  tuba: {atk: 0.1, rel: 0.4, gain: 0.7},
+  harp: {atk: 0.004, rel: 0.8, gain: 1.6, pluck: true}, timpani: {atk: 0.004, rel: 0.9, gain: 2.0, pluck: true},
+};
+function loadSoundScript(name) {
+  window.CORALIS_SOUNDS = window.CORALIS_SOUNDS || {};
+  if (window.CORALIS_SOUNDS[name]) return Promise.resolve();
+  return new Promise((ok, fail) => {
+    const sc = document.createElement("script");
+    // (the window keeps files in its cache between sessions: the version makes it take the new ones)
+    sc.src = `instruments/${name}.js?v=${SOUNDS_V}`; sc.onload = ok; sc.onerror = () => fail(new Error("no se encontró el sonido: " + name));
+    document.head.appendChild(sc);
+  });
+}
+function instOf(voice, n) { return (n && n.inst) || (pl.instOf && pl.instOf[voice]) || "piano"; }
 function beatInfo(time) {   // compound meters (6/8, 9/8, 12/8) are felt in dotted quarters
   const [n, d] = time;
   if (d === 8 && n % 3 === 0 && n > 3) return {beats: n / 3, q: 1.5};
   return {beats: n, q: 4 / d};
 }
-async function openPlayer(runDir) {
-  show("home", false); show("player", true);
+async function openPlayer(runDir, accomp = null) {
+  show("home", false); show("accomp", false); show("player", true);
+  $("player").classList.toggle("accomp", !!accomp);
   $("plTitle").textContent = "…"; $("plNow").textContent = ""; $("plLoad").textContent = "Preparando el piano…";
   $("plPlay").disabled = true; $("plStop").disabled = true;
-  const data = await pywebview.api.playback_data(runDir);
+  const data = accomp ? await pywebview.api.accomp_playback(runDir, accomp) : await pywebview.api.playback_data(runDir);
   if (!data.ok) { $("plLoad").textContent = data.error; return; }
-  pl = {run_dir: runDir, data, playing: false, posQ: 0};
-  $("plTitle").textContent = data.title;
+  if (accomp && data.ok) takeTrackOpts(accomp, data);
+  pl = {run_dir: runDir, data, playing: false, posQ: 0, accomp, warp: makeWarp(data)};
+  show("plTrack", !!accomp);
+  if (accomp) { renderTrackTools(); renderVersions(); }
+  if (accomp) {   // a track: no metronome nor count-in (the introduction gives the start); back to the list
+    pl.keepChecks = {click: $("plClick").checked, count: $("plCount").checked};
+    $("plClick").checked = false; $("plCount").checked = false;
+  }
+  $("plTitle").textContent = accomp ? `${data.title} · pista ${data.accomp.label.toLowerCase()}` : data.title;
   const last = data.measures[data.measures.length - 1];
   pl.totalQ = last ? last.start + last.length : 0;
   $("plFrom").max = data.measures.length; $("plFrom").value = 1;
@@ -1838,6 +2073,10 @@ async function openPlayer(runDir) {
   tempoText();
   pl.vol = {}; pl.pan = {}; pl.solo = null; pl.hl = null; pl.shift = 0;
   data.voices.forEach((v) => { pl.vol[v.id] = 0.8; pl.pan[v.id] = 0; });
+  if (accomp) data.voices.forEach((v) => {   // the piano loud; the sung voices only as a guide, if asked
+    pl.vol[v.id] = v.id === "piano" ? 0.9 : v.inst ? 0.75 : accomp.guide === "all" ? 0.35 : accomp.guide === "melody" && v.id === "soprano" ? 0.45 : 0;
+  });
+  if (accomp) $("ptGuide").value = guideOf();
   $("plLoopA").max = $("plLoopB").max = data.measures.length;
   $("plLoopA").value = 1; $("plLoopB").value = Math.min(4, data.measures.length); $("plLoop").checked = false;
   keyText();
@@ -1850,6 +2089,10 @@ async function openPlayer(runDir) {
     pl.live = buildGraph(pl.ctx);
     applyGains();
     $("plLoad").textContent = "Listo. Elige la velocidad y pulsa Reproducir.";
+    if (accomp && data.accomp.key_changes_prepared)
+      $("plLoad").textContent = `Listo. El himno cambia de tonalidad: el piano prepara ${data.accomp.key_changes_prepared === 1 ? "el cambio" : data.accomp.key_changes_prepared + " cambios"}.`;
+    if (accomp && data.accomp.doubtful)
+      $("plLoad").textContent = `Listo. Ojo: este himno tiene ${data.accomp.doubtful} compás(es) por revisar; la pista toca lo que leyó Coralis.`;
     $("plPlay").disabled = false; $("plSave").disabled = false;
     loadScoreView();
   } catch (e) {
@@ -1875,8 +2118,25 @@ function setTempo(n) {
 }
 async function ensureBuffers() {
   // the piano recordings every note needs, at the current tone (a recording every minor third, retuned)
-  const needed = new Set();
-  pl.data.voices.forEach((v) => v.notes.forEach((n) => needed.add(n.midi + pl.shift)));
+  const needed = new Set(), others = {};
+  pl.instOf = Object.fromEntries(pl.data.voices.map((v) => [v.id, v.inst || "piano"]));
+  pl.data.voices.forEach((v) => v.notes.forEach((n) => {
+    const inst = instOf(v.id, n);
+    if (inst === "piano") needed.add(n.midi + pl.shift);
+    else (others[inst] = others[inst] || new Set()).add(n.midi + pl.shift);
+  }));
+  pl.sbuf = pl.sbuf || {};
+  for (const [inst, set] of Object.entries(others)) {
+    await loadSoundScript(inst);
+    const bank = window.CORALIS_SOUNDS[inst], avail = Object.keys(bank).map(Number);
+    const have = pl.sbuf[inst] = pl.sbuf[inst] || {};
+    await Promise.all([...set].filter((m) => !have[m]).map(async (midi) => {
+      const near = avail.reduce((a, x) => Math.abs(x - midi) < Math.abs(a - midi) ? x : a, avail[0]);
+      const s = bank[near];
+      s._buf = s._buf || pl.ctx.decodeAudioData(await (await fetch(s.src)).arrayBuffer());
+      have[midi] = {buf: await s._buf, rate: Math.pow(2, (midi - near - (s.cents || 0) / 100) / 12), loop: s.loop};
+    }));
+  }
   const avail = Object.keys(window.CORALIS_PIANO).map(Number);
   await Promise.all([...needed].filter((m) => !pl.buffers[m]).map(async (midi) => {
     const near = avail.reduce((a, x) => Math.abs(x - midi) < Math.abs(a - midi) ? x : a, avail[0]);
@@ -1925,7 +2185,8 @@ async function loadScoreView() {
   if (!on || !pl) { sv = null; $("plScoreView").innerHTML = ""; return; }
   const token = {}; pl.scoreToken = token;
   $("plScoreMsg").textContent = "Dibujando la partitura…";
-  const r = await pywebview.api.score_pages(pl.run_dir, null, pl.shift);
+  const r = pl.accomp ? await pywebview.api.accomp_score_pages(pl.run_dir, pl.accomp, pl.shift)
+                      : await pywebview.api.score_pages(pl.run_dir, null, pl.shift);
   if (pl.scoreToken !== token) return;   // something newer was asked meanwhile
   if (!r || !r.ok) { $("plScoreMsg").textContent = (r && r.error) || "No se pudo dibujar la partitura."; return; }
   const box = $("plScoreView");
@@ -1935,7 +2196,8 @@ async function loadScoreView() {
   const ev = r.events.filter((e) => e[0] < ms.length)
     .map((e) => ({Q: ms[e[0]].start + e[1], on: e[2], off: e[3]})).sort((a, b) => a.Q - b.Q);
   sv = {meas, index: new Map(meas.map((g, k) => [g.id, k])), ev, i: 0, q: -1, k: -1, rect: null};
-  $("plScoreMsg").textContent = "Haz clic en un compás para ir ahí.";
+  $("plScoreMsg").textContent = pl.accomp ? "Haz clic en un compás para ir ahí, o «👆 Elegir en la partitura» para cambiar un tramo." : "Haz clic en un compás para ir ahí.";
+  if (pl.accomp) markRange();
   scoreAt(pl.playing ? currentQ() : ms[Math.max(0, (+$("plFrom").value || 1) - 1)].start);
 }
 function scoreClearNotes() {
@@ -2104,15 +2366,81 @@ function click(g, time, strong, countIn = false) {
   o.start(time); o.stop(time + 0.08); o._end = time + 0.08;
   g.sources.push(o);
 }
+// the track's rit.: where pl.data.rit says, the music goes slower; time is counted on a warped clock
+// (W: quarter notes at the chosen tempo up to q; inv: back)
+function makeWarp(data) {
+  const rit = (data && data.rit) || [];
+  if (!rit.length) return null;
+  const step = 1 / 24, last = data.measures[data.measures.length - 1];
+  const n = Math.ceil(((last ? last.start + last.length : 0) + 64) / step), cum = new Float64Array(n + 1);
+  const speed = (q) => { for (const [a, z, f0, f1] of rit) if (q >= a - 1e-6 && q < z) return f0 + (f1 - f0) * (q - a) / (z - a); return 1; };
+  for (let i = 0; i < n; i++) cum[i + 1] = cum[i] + step / speed((i + 0.5) * step);
+  const W = (q) => {
+    if (q <= 0) return q;
+    const x = q / step, i = Math.floor(x);
+    return i >= n ? cum[n] + (q - n * step) : cum[i] + (x - i) * (cum[i + 1] - cum[i]);
+  };
+  const inv = (w) => {
+    if (w <= 0) return w;
+    if (w >= cum[n]) return n * step + (w - cum[n]);
+    let lo = 0, hi = n;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= w) lo = m; else hi = m; }
+    return (lo + (w - cum[lo]) / (cum[lo + 1] - cum[lo])) * step;
+  };
+  return {W, inv};
+}
+function qspan(a, b) { return pl && pl.warp ? pl.warp.W(b) - pl.warp.W(a) : b - a; }    // in quarters at the chosen tempo
+function qafter(a, w) { return pl && pl.warp ? pl.warp.inv(pl.warp.W(a) + w) : a + w; }
+function playHeld(g, voice, inst, n, at, secQ) {
+  // a sustained instrument: the recording, and for a long note its steady part again and again,
+  // each piece fading into the next (no click, no gap)
+  const b = pl.sbuf && pl.sbuf[inst] && pl.sbuf[inst][n.midi + pl.shift], sp = SOUND[inst];
+  if (!b || !sp) return;
+  const ctx = g.ctx, r = b.rate, [A, Z] = b.loop, XF = 0.25;
+  const len = Math.max(0.12, n.secs != null ? n.secs : n.dur * secQ);
+  const peak = (n.vel != null ? Math.max(0.05, n.vel) : 0.6) * sp.gain;
+  const env = ctx.createGain(), end = at + len + sp.rel;
+  env.gain.setValueAtTime(0.0001, at);
+  env.gain.linearRampToValueAtTime(peak, at + Math.min(sp.atk, len * 0.6));
+  env.gain.setValueAtTime(peak, at + Math.max(Math.min(sp.atk, len * 0.6), len - 0.02));
+  env.gain.setTargetAtTime(0.0001, at + len, sp.rel / 4);
+  env.connect(g.gains[voice]);
+  if (sp.pluck) {   // harp, timpani: the recording once, ringing until it dies away (or the next chord)
+    const src = ctx.createBufferSource();
+    src.buffer = b.buf; src.playbackRate.value = r; src.connect(env);
+    const stop = Math.min(end, at + b.buf.duration / r);
+    src.start(at); src.stop(stop + 0.02); src._end = stop + 0.02;
+    g.sources.push(src);
+    return;
+  }
+  const up = new Float32Array(16).map((_, i) => Math.sin(i / 15 * Math.PI / 2));
+  const down = new Float32Array(16).map((_, i) => Math.cos(i / 15 * Math.PI / 2));
+  let t = at, off = 0;
+  for (let piece = 0; piece < 200; piece++) {
+    const src = ctx.createBufferSource(), pg = ctx.createGain();
+    src.buffer = b.buf; src.playbackRate.value = r;
+    src.connect(pg); pg.connect(env);
+    const stop = Math.min(end, t + (Z - off) / r);
+    if (piece) pg.gain.setValueCurveAtTime(up, t, XF);
+    if (stop < end) pg.gain.setValueCurveAtTime(down, stop - XF, XF);
+    src.start(t, off); src.stop(stop + 0.02); src._end = stop + 0.02;
+    g.sources.push(src);
+    if (stop >= end) break;
+    t = stop - XF; off = A;
+  }
+}
 function playNote(g, voice, n, at, secQ) {
+  const inst = instOf(voice, n);
+  if (inst !== "piano") return playHeld(g, voice, inst, n, at, secQ);
   const b = pl.buffers[n.midi + pl.shift];
   if (!b) return;
+  if (n.roll) at += n.roll * 0.045;   // a final chord broken from the bass up
   const src = g.ctx.createBufferSource(), env = g.ctx.createGain();
   src.buffer = b.buf; src.playbackRate.value = b.rate;
-  const len = Math.max(0.08, n.dur * secQ);
+  const len = Math.max(0.08, n.secs != null ? n.secs : n.dur * secQ), peak = n.vel != null ? Math.max(0.05, n.vel) : 0.8;   // the track: loudness per note
   env.gain.setValueAtTime(0.0001, at);
-  env.gain.exponentialRampToValueAtTime(0.8, at + 0.008);
-  env.gain.setValueAtTime(0.8, Math.max(at + 0.01, at + len - 0.05));
+  env.gain.exponentialRampToValueAtTime(peak, at + 0.008);
+  env.gain.setValueAtTime(peak, Math.max(at + 0.01, at + len - 0.05));
   env.gain.exponentialRampToValueAtTime(0.0001, at + len + 0.25);
   src.connect(env); env.connect(g.gains[voice]);
   src.start(at); src.stop(at + len + 0.3); src._end = at + len + 0.3;
@@ -2132,16 +2460,17 @@ function schedule(g, startQ, t0, secQ, opts) {
     for (const n of v.notes) {
       if (n.start >= endQ - 1e-6) continue;
       const dur = Math.min(n.dur, endQ - n.start);
-      if (n.start >= startQ - 1e-6) playNote(g, v.id, {midi: n.midi, dur}, t0 + (n.start - startQ) * secQ, secQ);
+      if (n.start >= startQ - 1e-6)
+        playNote(g, v.id, {midi: n.midi, dur, vel: n.vel, roll: n.roll, inst: n.inst, secs: qspan(n.start, n.start + dur) * secQ}, t0 + qspan(startQ, n.start) * secQ, secQ);
       else if (opts.continuing && n.start + dur > startQ + 1e-6)   // sounding now: it goes on, for what is left
-        playNote(g, v.id, {midi: n.midi, dur: n.start + dur - startQ}, t0, secQ);
+        playNote(g, v.id, {midi: n.midi, dur: n.start + dur - startQ, vel: n.vel, inst: n.inst, secs: qspan(startQ, n.start + dur) * secQ}, t0, secQ);
     }
   }
   for (const k of opts.counts || []) {   // «3, 2, 1» before a stanza: on its silent measure, always heard
     const m = pl.data.measures[k], bi = beatInfo(m.time);
     for (let b = 0; b < bi.beats; b++) {
       const q = m.start + b * bi.q;
-      if (q >= startQ - 1e-6) click(g, t0 + (q - startQ) * secQ, b === 0, true);
+      if (q >= startQ - 1e-6) click(g, t0 + qspan(startQ, q) * secQ, b === 0, true);
     }
   }
   if (opts.clicks) {
@@ -2149,7 +2478,7 @@ function schedule(g, startQ, t0, secQ, opts) {
       const m = pl.data.measures[k], bi = beatInfo(m.time);
       for (let b = 0; b < bi.beats; b++) {
         const q = m.start + b * bi.q;
-        if (q >= startQ - 1e-6 && q < m.start + m.length - 1e-6 && q < endQ - 1e-6) click(g, t0 + (q - startQ) * secQ, b === 0);
+        if (q >= startQ - 1e-6 && q < m.start + m.length - 1e-6 && q < endQ - 1e-6) click(g, t0 + qspan(startQ, q) * secQ, b === 0);
       }
     }
   }
@@ -2169,7 +2498,7 @@ async function play(continuing = false) {
   pl.t0 = schedule(pl.live, startQ, pl.ctx.currentTime + (continuing ? 0.03 : 0.15), secQ,
                    {countIn: $("plCount").checked && !continuing, clicks: true, continuing, endQ: loop ? loop.b : null});
   pl.startQ = startQ;
-  if (loop) { pl.nextT0 = pl.t0 + (loop.b - startQ) * secQ; pl.nextReady = false; }
+  if (loop) { pl.nextT0 = pl.t0 + qspan(startQ, loop.b) * secQ; pl.nextReady = false; }
   pl.playing = true;
   $("plPlay").textContent = "⏸ Pausa"; $("plStop").disabled = false;
   tick();
@@ -2190,11 +2519,13 @@ function stopPlay() {
   showPos(pl.data.measures[Math.max(0, (+$("plFrom").value || 1) - 1)].start);
   $("plNow").textContent = "";
 }
-function currentQ() { return pl.startQ + (pl.ctx.currentTime - pl.t0) / pl.secQ; }
+function currentQ() { return qafter(pl.startQ, (pl.ctx.currentTime - pl.t0) / pl.secQ); }
 function showPos(q) {
   scoreAt(q);
   const k = measureAt(Math.max(0, q));
-  $("plPos").textContent = `Compás ${pl.data.measures[k].number}`;
+  const mk = pl.data.measures[k];
+  $("plPos").textContent = mk.intro ? "Introducción" : mk.interlude ? "Interludio" : mk.coda ? "Final"
+    : `Compás ${mk.number}${mk.muted ? " (sin piano)" : ""}`;
   $("plBar").firstElementChild.style.width = (100 * Math.max(0, q) / pl.totalQ) + "%";
   // the words of the highlighted voice (or the soprano) around now
   const voice = pl.data.voices.find((v) => v.id === (pl.hl || "soprano")) || pl.data.voices[0];
@@ -2218,11 +2549,14 @@ function tick() {
       pl.nextReady = true;
     }
     if (now >= pl.nextT0) {
-      pl.startQ = L.a; pl.t0 = pl.nextT0; pl.nextT0 += (L.b - L.a) * pl.secQ; pl.nextReady = false;
+      pl.startQ = L.a; pl.t0 = pl.nextT0; pl.nextT0 += qspan(L.a, L.b) * pl.secQ; pl.nextReady = false;
     }
   }
   const q = currentQ();
-  if (!pl.loop && q >= pl.totalQ) { stopPlay(); return; }
+  if (!pl.loop && q >= pl.totalQ) {   // the end: what still sounds (the last chord) rings out
+    if (pl.accomp) { pl.playing = false; pl.resumeQ = null; $("plPlay").textContent = "▶ Reproducir"; $("plStop").disabled = false; return; }
+    stopPlay(); return;
+  }
   showPos(q);
   requestAnimationFrame(tick);
 }
@@ -2243,6 +2577,11 @@ function loadLame() {
 function audioName() {
   const names = Object.fromEntries(pl.data.voices.map((v) => [v.id, v.name]));
   const t = shiftLabel(pl.shift);
+  if (pl.accomp) {
+    const guide = pl.data.voices.some((v) => v.id !== "piano" && !v.inst && voiceLevel(v.id) > 0) ? " con voces de guía" : "";
+    const named = pl.data.accomp.version ? ` (${pl.data.accomp.version})` : "";
+    return `${pl.data.title} - pista ${pl.data.accomp.short}${named}${guide}${t}.mp3`;
+  }
   if (pl.solo) return `${pl.data.title} - ${names[pl.solo]}${t}.mp3`;
   if (pl.hl) return `${pl.data.title} - ${names[pl.hl]} destacada${t}.mp3`;
   return `${pl.data.title} - 4 voces${t}.mp3`;
@@ -2259,7 +2598,7 @@ async function downloadAudio(onlyVoice) {
     await loadLame();
     const rate = 44100, secQ = 60 / (tempoValue() * pl.beatQ);
     const countQ = $("plCount").checked ? pl.data.measures[0].length : 0;
-    const seconds = (pl.totalQ + countQ) * secQ + 2.5;
+    const seconds = (qspan(0, pl.totalQ) + countQ) * secQ + (pl.accomp ? 7 : 2.5);
     const off = new OfflineAudioContext(2, Math.ceil(seconds * rate), rate);
     const g = buildGraph(off);
     schedule(g, 0, 0.2, secQ, {countIn: $("plCount").checked, clicks: $("plClick").checked, offline: true});
@@ -2683,6 +3022,22 @@ function openSaveDialog() {
   $("saveDlg").showModal();
 }
 function fillWho() {
+  for (const o of $("svWhat").options) o.hidden = !!pl.accomp && !["audio", "midi", "xml"].includes(o.value);
+  if (pl.accomp && $("svWhat").selectedOptions[0].hidden) $("svWhat").value = "audio";
+  if (pl.accomp) {
+    const what = $("svWhat").value;
+    const opts = what === "xml" ? [["choir", "El coro con su letra y el piano (para saber dónde entrar)"], ["piano", "Solo la parte del piano (dos pentagramas)"]]
+      : [["now", `Como suena ahora${pl.data.voices.some((v) => v.id !== "piano" && voiceLevel(v.id) > 0) ? " (con voces de guía)" : ""}`],
+         ["solo:piano", "Solo el piano"]];
+    $("svWho").innerHTML = opts.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
+    $("svHint").textContent = {
+      audio: "Un mp3 de la pista, con el tono y la velocidad de ahora. Se guarda en la carpeta del himno.",
+      xml: "Para abrirla en MuseScore: el piano (mano derecha y mano izquierda), con las 4 voces y la letra encima si quieres, en el tono elegido. Incluye la introducción, los interludios y el final.",
+      midi: "El piano (y las voces de guía que suenen) en el tono y la velocidad elegidos.",
+    }[what];
+    $("svGo").textContent = "Guardar";
+    return;
+  }
   const what = $("svWhat").value, mix = what === "audio" || what === "video";
   const singing = pl.data.voices.filter((v) => v.notes.length);
   let opts = [];
@@ -2719,6 +3074,17 @@ async function runSave(what, who) {
                               `Un video por cada voz (${who === "each-solo" ? "sola" : "destacada"})`);
     else if (mode === "hl" || mode === "solo") openVideoDialog({voices: [v], mode}, `Video de ${name(v)}: ${mode === "solo" ? "sola" : "destacada"}`);
     else openVideoDialog({voices: null, mode: mode === "all" ? "all" : null}, mode === "all" ? "Video de las 4 voces por igual" : `Video ${nowText() === "las 4 voces" ? "de las 4 voces" : "con " + nowText()}`);
+    return;
+  }
+  if (pl.accomp && what !== "audio") {
+    const mix = {};
+    pl.data.voices.forEach((x) => { mix[x.id] = who === "solo:piano" ? (x.id === "piano" ? 1 : 0) : voiceLevel(x.id); });
+    $("plSave").disabled = true; $("plLoad").textContent = what === "midi" ? "Guardando el MIDI…" : "Guardando la partitura…";
+    try {
+      const kind = what === "xml" && who === "choir" ? "xmlchoir" : what;
+      const r = await pywebview.api.accomp_export(pl.run_dir, pl.accomp, kind, pl.shift, tempoValue(), mix);
+      savedNote(r, what === "midi" ? "MIDI" : kind === "xmlchoir" ? "MusicXML del coro y el piano" : "MusicXML del piano");
+    } finally { $("plSave").disabled = false; }
     return;
   }
   const one = async () => {
@@ -2774,8 +3140,355 @@ function savedNote(r, what) {   // where it went, and a button to open the hymn'
 }
 function closePlayer() {
   if (vid) { if (!confirm("Se está grabando un video. ¿Cancelarlo y salir?")) return; cancelVideo(); }
-  stopPlay(); show("player", false); show("home", true);
-  sv = null; $("plScoreView").innerHTML = ""; $("player").classList.remove("with-score");
+  stopPlay(); show("player", false);
+  const back = pl && pl.accomp;
+  if (back && pl.keepChecks) { $("plClick").checked = pl.keepChecks.click; $("plCount").checked = pl.keepChecks.count; }
+  if (back) show("accomp", true); else show("home", true);
+  sv = null; $("plScoreView").innerHTML = ""; $("player").classList.remove("with-score", "accomp");
+  for (const o of $("svWhat").options) o.hidden = false;
+}
+
+// ---------------------------------------------------------------- «Crear pista»: the list of hymns
+function accompOpts() {
+  const o = {style: $("acStyle").value, guide: $("acGuide").value, intro: $("acIntro").checked, intro_kind: $("acIntroKind").value, interludes: $("acInter").checked,
+             gap: +$("acGap").value || 1, prep: $("acPrep").checked, key_prep: $("acKeyPrep").checked,
+             melody: $("acMelody").checked, v: 2, inst: $("acInst").value};
+  if (o.inst !== "keep") {   // the instruments chosen here, also for a hymn whose track was made before
+    const [lead, ...extras] = o.inst.split("+");
+    Object.assign(o, {lead, extras, pick_inst: true});
+  }
+  try { localStorage.setItem("coralis.accomp", JSON.stringify(o)); } catch (e) { /* only a convenience */ }
+  return o;
+}
+function trackKey(run) { return "coralis.accomp.run:" + run; }
+function trackOpts(run) {   // the general choices; what was set for this hymn comes from its folder (pista.json)
+  let own = null;
+  try { own = JSON.parse(localStorage.getItem(trackKey(run)) || "null"); localStorage.removeItem(trackKey(run)); } catch (e) { own = null; }
+  return own ? Object.assign(accompOpts(), own, {save: true}) : accompOpts();   // (older versions kept it here)
+}
+async function renderVersions() {   // the versions of this hymn's track saved by name
+  const vs = await pywebview.api.accomp_versions(pl.run_dir), cur = pl.data.accomp.version || "";
+  $("ptVer").innerHTML = `<option value="">La pista actual (la que vas ajustando)</option>`
+    + vs.map((v) => `<option value="${esc(v.name)}" ${v.name === cur ? "selected" : ""}>${esc(v.name)} · ${esc(v.saved.replace("T", " "))}</option>`).join("");
+  show("ptVerDel", !!cur);
+  $("ptVerNote").textContent = cur
+    ? `Escuchas la versión «${cur}», tal como la guardaste. Si cambias algo abajo, vuelves a la pista actual (la versión no se toca).`
+    : vs.length ? "" : "Cuando te guste cómo suena, ponle un nombre y guárdala: así la tienes aunque después cambies la pista.";
+}
+async function saveVersion() {
+  const name = $("ptVerName").value.trim();
+  if (!name) { $("plLoad").textContent = "Escribe un nombre para la versión."; $("ptVerName").focus(); return; }
+  const vs = await pywebview.api.accomp_versions(pl.run_dir);
+  if (vs.some((v) => v.name === name) && !confirm(`Ya hay una versión «${name}». ¿Reemplazarla?`)) return;
+  $("plLoad").textContent = "Guardando la versión…";
+  const opts = Object.assign({}, pl.accomp); delete opts.version;
+  const r = await pywebview.api.accomp_save_version(pl.run_dir, name, opts, Object.assign({}, pl.vol));
+  if (!r.ok) { $("plLoad").textContent = r.error; return; }
+  $("ptVerName").value = "";
+  $("plLoad").textContent = `✓ Versión «${r.name}» guardada. La encuentras en «Escuchar».`;
+  renderVersions();
+}
+async function openVersion(name) {
+  if (pl.playing) stopPlay();
+  $("plLoad").textContent = name ? `Abriendo la versión «${name}»…` : "Volviendo a la pista actual…";
+  const opts = name ? {version: name} : Object.assign({}, pl.accomp, {version: null});
+  const data = await pywebview.api.accomp_playback(pl.run_dir, opts);
+  if (!data.ok) { $("plLoad").textContent = data.error; return; }
+  if (name && data.accomp.mix) Object.assign(pl.vol, data.accomp.mix);
+  await applyTrackData(data, name ? `✓ Versión «${name}».` : "✓ La pista actual.");
+}
+async function deleteVersion() {
+  const name = pl.data.accomp.version;
+  if (!name || !confirm(`¿Borrar la versión «${name}»? (Los audios y partituras que guardaste no se borran.)`)) return;
+  await pywebview.api.accomp_delete_version(pl.run_dir, name);
+  await openVersion("");
+}
+function ptTab(tab) {   // the track panel's tabs (the one chosen is remembered)
+  document.querySelectorAll("#ptTabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+  document.querySelectorAll("#plTrack .pt-tab").forEach((d) => d.classList.toggle("hidden", d.dataset.tab !== tab));
+  try { localStorage.setItem("coralis.ptTab", tab); } catch (e) { /* only a convenience */ }
+}
+const CHOIR = ["soprano", "alto", "tenor", "bass"];
+function guideOf() {   // the guide voices as the mix has them now
+  if (!pl.vol) return pl.accomp.guide || "none";   // (the player is still opening)
+  const on = CHOIR.filter((v) => (pl.vol[v] || 0) > 0);
+  return !on.length ? "none" : on.length === 1 && on[0] === "soprano" ? "melody" : on.length === 4 ? "all" : "";
+}
+function takeTrackOpts(accomp, data) {   // what the track was made with, to show it and change it
+  for (const k of ["variant", "ending", "mute", "acapella", "opening", "sections", "between", "walk", "grow", "fills", "rit", "colors", "sus", "modulate", "starts", "lead", "extras", "passing", "descant", "stagger", "melody", "wide", "climb", "seconds", "where", "move", "mod_way", "intro_kind"]) accomp[k] = data.accomp[k];
+  delete accomp.save; delete accomp.pick_inst;
+  if (data.accomp.version) accomp.version = data.accomp.version; else delete accomp.version;
+}
+// the chords of an interlude by how many (as accompaniment.py _PROGRESSIONS), to show them
+const PROGS = {1: "V7", 2: "I → V7", 3: "I → IV → V7", 4: "I → IV → II7 → V7", 5: "I → vi → IV → II7 → V7",
+               6: "I → I7 → IV → iv → II7 → V7", 7: "I → iii → vi → IV → I → II7 → V7", 8: "I → I7 → IV → iv → I → vi → II7 → V7"};
+// the instruments that can join the track, grouped (from Python: accompaniment.EXTRA_GROUPS)
+const INST_FALLBACK = [{group: "Instrumentos", items: [{id: "strings", name: "Cuerdas", hint: ""}, {id: "flute", name: "Flauta", hint: ""}, {id: "organ", name: "Órgano suave", hint: ""}]}];
+function instGroups() { return (pl.data && pl.data.extras_info) || pl.extrasInfo || INST_FALLBACK; }
+function instName(x) { for (const g of instGroups()) for (const it of g.items) if (it.id === x) return it.name.split(" (")[0]; return x; }
+function renderInstRows(a) {
+  if (pl.data && pl.data.extras_info) pl.extrasInfo = pl.data.extras_info;
+  const ex = a.extras || [], wh = a.where || {}, lead = a.lead || "piano";
+  const modes = Object.entries((pl.data && pl.data.where_modes) || {auto: "Donde el programa decida", all: "En toda la pista", bars: "En estos compases"});
+  $("ptInstRows").innerHTML = instGroups().map((g) => `<div class="pt-group"><b>${esc(g.group)}</b>` + g.items
+    .filter((it) => !(it.id === "organ" && lead === "organ")).map((it) => {
+      const w = wh[it.id] || {}, on = ex.includes(it.id), m = w.mode || "auto";
+      return `<div class="pt-inst" data-inst="${it.id}">
+        <label title="${esc(it.hint)}"><input type="checkbox" class="ptX" ${on ? "checked" : ""}> ${esc(it.name)}</label>
+        <label>Dónde <select class="ptW" ${on ? "" : "disabled"}>${modes.map(([k, t]) => `<option value="${k}" ${k === m ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+        <input type="text" class="ptB ${m === "bars" ? "" : "hidden"}" placeholder="Compases: 1-10, 22-33" value="${esc(w.bars || "")}" ${on ? "" : "disabled"}>
+      </div>`;
+    }).join("") + `</div>`).join("");
+}
+function instRowEvent(ev) {
+  const row = ev.target.closest(".pt-inst[data-inst]");
+  if (!row) return;
+  const x = row.dataset.inst, name = instName(x);
+  if (ev.target.classList.contains("ptX")) {
+    const s = new Set(pl.accomp.extras || []); if (ev.target.checked) s.add(x); else s.delete(x);
+    pl.accomp.extras = [...s];
+    regenTrack(ev.target.checked ? `✓ ${name}: se suma a la pista. Ajusta su volumen en la lista de voces.` : `✓ ${name}: ya no toca.`);
+    return;
+  }
+  const sel = row.querySelector(".ptW"), bars = row.querySelector(".ptB");
+  const w = Object.assign({}, pl.accomp.where || {});
+  w[x] = {mode: sel.value, bars: bars.value.trim()};
+  pl.accomp.where = w;
+  bars.classList.toggle("hidden", w[x].mode !== "bars");
+  if (w[x].mode === "bars" && !w[x].bars) { $("plLoad").textContent = "Escribe los compases (por ejemplo 1-10, 22-33) y pulsa Intro."; bars.focus(); return; }
+  regenTrack(ev.target === bars ? `✓ ${name}: solo en los compases ${w[x].bars}.` :
+    {auto: `✓ ${name}: donde el programa decida.`, all: `✓ ${name}: en toda la pista.`, bars: `✓ ${name}: solo en los compases elegidos.`}[w[x].mode]);
+}
+function renderTrackTools() {
+  const a = pl.accomp, d = pl.data, n = (d.stanzas || []).length;
+  $("ptVariant").value = String(a.variant || 1); $("ptEnding").value = a.ending || "amen"; $("ptOpening").value = a.opening || "suave";
+  $("ptWalk").checked = a.walk !== false; $("ptGrow").checked = a.grow !== false;
+  $("ptFills").checked = a.fills !== false; $("ptRit").checked = a.rit !== false;
+  $("ptColors").checked = a.colors !== false; $("ptSus").checked = a.sus !== false;
+  $("ptMod").value = String(a.modulate || 0); show("ptModBox", n > 1);
+  $("ptIntroKind").value = a.intro_kind || "frase";
+  $("ptModWay").value = a.mod_way === "sube" ? "sube" : "baja"; show("ptModWayBox", n > 1 && !!a.modulate);
+  $("ptMove").value = a.move === true ? "rapido" : (a.move || ""); show("ptMoveBox", n > 1);
+  const ex = a.extras || [];
+  $("ptLead").value = a.lead || "piano";
+  $("ptOthers").checked = ex.length > 0 || !!pl.othersOpen; show("ptOthersBox", $("ptOthers").checked);
+  renderInstRows(a);
+  $("ptDescant").checked = !!a.descant; show("ptDescantBox", ex.includes("flute") || ex.includes("strings"));
+  show("ptStaggerBox", ex.includes("strings") || ex.includes("organ"));
+  $("ptPassing").value = String(a.passing === true ? 1 : (+a.passing || 0));
+  $("ptSeconds").checked = !!a.seconds;
+  $("ptClimb").checked = !!a.climb;
+  $("ptWide").checked = !!a.wide; show("ptWideBox", (a.style || "arpegio") === "arpegio" && (a.lead || "piano") === "piano");
+  $("ptMelody").checked = !!a.melody; show("ptMelodyBox", a.style !== "himno");
+  $("ptGuide").value = guideOf();
+  $("ptStagger").checked = !!a.stagger; show("ptStaggerBox", (ex.includes("strings") || ex.includes("organ")) && n > 1);
+  const leadName = (a.lead || "piano") === "organ" ? "órgano" : "piano";
+  $("ptStanzas").innerHTML = n > 1 ? `Con ${leadName}: ` + Array.from({length: n}, (_, i) =>
+    `<label><input type="checkbox" ${a.acapella.includes(i + 1) ? "" : "checked"} onchange="toggleAcapella(${i + 1}, !this.checked)"> Estrofa ${i + 1}</label>`).join(" ")
+    + ` <span class="hint">(sin marcar = ${ex.length ? `sin ${leadName}; los demás instrumentos siguen` : "a capela"})</span>` : "";
+  // between stanzas: how many measures, how many chords
+  const gaps = d.accomp.interludes || 0, on = a.interludes !== false;
+  show("ptBetweenBox", on);
+  const starts = d.accomp.stanza_starts || [], written = d.accomp.written_starts || [];
+  $("ptBetween").innerHTML = (gaps ? "" : `<p class="hint" style="margin:2px 0">No encontré dónde empieza otra estrofa. Si el himno tiene varias escritas una tras otra, dime en qué compás empieza cada una.</p>`)
+  + Array.from({length: gaps}, (_, i) => {
+    const b = a.between[String(i + 1)] || {}, ms = b.measures || d.accomp.gap || 1, ch = b.chords || 0;
+    const mOpts = Array.from({length: 8}, (_, k) => `<option value="${k + 1}" ${k + 1 === ms ? "selected" : ""}>${k + 1}</option>`).join("");
+    const cOpts = `<option value="0">Automático (${ms > 1 ? "repite la última frase" : "sostiene el acorde"} y prepara la entrada)</option>`
+      + Object.entries(PROGS).map(([k, t]) => `<option value="${k}" ${+k === ch ? "selected" : ""}>${k} acorde${k > 1 ? "s" : ""}: ${t}</option>`).join("");
+    const at = starts[i + 1], fixed = written.includes(at);
+    const del = at === undefined ? "" : fixed ? "" : `<button class="btn" onclick="removeStart(${at})" title="Aquí no empieza otra estrofa">✕</button>`;
+    return `<div class="pt-row"><b>Estrofa ${i + 1} → ${i + 2}</b>${at !== undefined ? ` <span class="hint">(empieza en el c. ${at})</span>` : ""}
+      <label>Compases <select onchange="setBetween(${i + 1}, 'measures', this.value)">${mOpts}</select></label>
+      <label>Acordes <select onchange="setBetween(${i + 1}, 'chords', this.value)">${cOpts}</select></label>${del}</div>`;
+  }).join("")
+  + `<div class="pt-row"><label>Otra estrofa empieza en el compás <input type="number" id="ptStart" min="2" style="width:64px"></label>
+      <button class="btn" onclick="addStart()">Agregar</button>
+      ${a.starts ? `<button class="btn" onclick="autoStarts()" title="Volver a las estrofas que encontró el programa">Automático</button>` : ""}</div>` + (gaps ? `<p class="hint" style="margin:2px 0">I = primera, IV = tercera, V7 = segunda, II7 = preparación de segunda; minúsculas = acorde menor.</p>` : "");
+  // the stretches changed
+  if (!$("ptTex").options.length) {
+    $("ptTex").innerHTML = Object.entries(d.textures).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join("");
+    $("ptChar").innerHTML = Object.entries(d.characters).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join("");
+  }
+  const rng = (x, y) => `c. ${x === y ? x : x + "–" + y}`;
+  const rows = a.sections.map((s, i) => {
+    const what = [s.texture ? d.textures[s.texture] : "", s.character ? d.characters[s.character] : "", s.variant ? "variante " + s.variant : ""]
+      .filter(Boolean).join(" · ") || "como el resto";
+    return `<div class="pt-row"><span class="pt-what" onclick="editSection(${i})" title="Cambiar este tramo"><b>${rng(s.from, s.to)}</b>: ${esc(what)}</span>
+      ${s.texture === "silencio" ? "" : `<button class="btn" onclick="cycleSection(${i})" title="Otra manera de tocar este tramo">↻ Otra opción</button>`}
+      <button class="btn" onclick="removeSection(${i})" title="Que vuelva a ser como el resto">✕</button></div>`;
+  }).concat(a.mute.map(([x, y], i) => `<div class="pt-row"><span class="pt-what"><b>${rng(x, y)}</b>: sin piano</span>
+      <button class="btn" onclick="removeMute(${i})" title="Volver a poner el piano">✕</button></div>`));
+  $("ptSections").innerHTML = rows.join("");
+  markRange();
+}
+// where each stanza starts (hymn measure numbers): found by the program, or set here
+function setStarts(list, msg) {
+  const old = pl.data.accomp.stanza_starts || [];
+  const neu = [...new Set(list)].sort((x, y) => x - y);
+  // the choices between stanzas follow the stanza they lead to
+  const by = {};
+  for (const [n, c] of Object.entries(pl.accomp.between || {})) if (old[+n] !== undefined) by[old[+n]] = c;
+  const between = {};
+  neu.forEach((s, i) => { if (i > 0 && by[s]) between[String(i)] = by[s]; });
+  pl.accomp.between = between;
+  pl.accomp.starts = neu;
+  regenTrack(msg);
+}
+function addStart() {
+  const x = Math.round(+$("ptStart").value), nums = hymnNumbers();
+  if (!(x > Math.min(...nums) && x <= Math.max(...nums))) { $("plLoad").textContent = `Escribe un compás del ${Math.min(...nums) + 1} al ${Math.max(...nums)}.`; return; }
+  setStarts((pl.data.accomp.stanza_starts || [1]).concat([x]), `✓ Otra estrofa empieza en el compás ${x}.`);
+}
+function removeStart(x) {
+  setStarts((pl.data.accomp.stanza_starts || []).filter((s) => s !== x), `✓ En el compás ${x} ya no empieza otra estrofa.`);
+}
+function autoStarts() { pl.accomp.starts = null; pl.accomp.between = {}; regenTrack("✓ Las estrofas que encontró el programa."); }
+function setBetween(i, what, value) {
+  const b = Object.assign({}, pl.accomp.between[String(i)] || {});
+  b[what] = +value;
+  pl.accomp.between = Object.assign({}, pl.accomp.between, {[String(i)]: b});
+  regenTrack(what === "chords" ? (+value ? `✓ Entre la estrofa ${i} y la ${i + 1}: ${value} acorde(s), ${PROGS[value]}.` : "✓ Interludio automático.")
+             : `✓ Entre la estrofa ${i} y la ${i + 1}: ${value} compás(es).`);
+}
+function hymnNumbers() { return pl.data.measures.map((m) => m.number).filter((x) => typeof x === "number"); }
+function readRange() {
+  const nums = hymnNumbers(), max = Math.max(...nums), min = Math.min(...nums);
+  const a = Math.round(+$("ptA").value), b = Math.round(+$("ptB").value || a);
+  if (!(a >= min && a <= max && b >= min && b <= max)) { $("plLoad").textContent = `Escribe compases del ${min} al ${max} (o elígelos en la partitura).`; return null; }
+  return [Math.min(a, b), Math.max(a, b)];
+}
+function applySection() {
+  const r = readRange();
+  if (!r) return;
+  const s = {from: r[0], to: r[1], texture: $("ptTex").value, character: $("ptChar").value, variant: +$("ptSecVar").value};
+  if (!s.texture && !s.character && !s.variant) { $("plLoad").textContent = "Elige qué cambiar: cómo se toca, el carácter o la variante."; return; }
+  pl.accomp.sections = pl.accomp.sections.filter((x) => !(x.from === s.from && x.to === s.to)).concat([s]);
+  regenTrack(`✓ Compases ${s.from} a ${s.to} cambiados.`);
+}
+function editSection(i) {
+  const s = pl.accomp.sections[i];
+  $("ptA").value = s.from; $("ptB").value = s.to; $("ptTex").value = s.texture; $("ptChar").value = s.character; $("ptSecVar").value = String(s.variant || 0);
+  markRange(); goToNumber(s.from);
+}
+function cycleSection(i) {
+  const s = pl.accomp.sections[i];
+  s.variant = ((s.variant || pl.accomp.variant || 1) % 3) + 1;
+  regenTrack(`✓ Compases ${s.from} a ${s.to}: variante ${s.variant}.`);
+}
+function removeSection(i) { pl.accomp.sections = pl.accomp.sections.filter((_, j) => j !== i); regenTrack("✓ Ese tramo vuelve a ser como el resto."); }
+function goToNumber(n) {
+  const k = pl.data.measures.findIndex((m) => m.number === n);
+  if (k >= 0 && !pl.playing) goToMeasure(k);
+}
+function markRange() {   // the chosen stretch, shaded on the score
+  if (!sv) return;
+  for (const r of $("plScoreView").querySelectorAll("rect.sv-sel")) r.remove();
+  const a = Math.round(+$("ptA").value), b = Math.round(+$("ptB").value || a);
+  if (!(a > 0)) return;
+  pl.data.measures.forEach((m, k) => {
+    if (typeof m.number !== "number" || m.number < Math.min(a, b) || m.number > Math.max(a, b)) return;
+    const g = sv.meas[k];
+    if (!g) return;
+    let bb;
+    try { bb = g.getBBox(); } catch (e) { return; }
+    const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    r.setAttribute("class", "sv-sel");
+    r.setAttribute("x", bb.x); r.setAttribute("y", bb.y - 40); r.setAttribute("width", bb.width); r.setAttribute("height", bb.height + 80);
+    g.parentNode.insertBefore(r, g);
+  });
+}
+function pickOnScore(k) {   // «👆 Elegir en la partitura»: first click the first measure, then the last one
+  const n = pl.data.measures[k].number;
+  if (typeof n !== "number") { $("plScoreMsg").textContent = "Ese compás lo agrega la pista (introducción, interludio o final): elige uno del himno."; return; }
+  if (pl.pick === 1) { $("ptA").value = n; $("ptB").value = n; pl.pick = 2; $("plScoreMsg").textContent = `Desde el compás ${n}. Ahora haz clic en el último compás del tramo.`; }
+  else {
+    const a = +$("ptA").value;
+    $("ptA").value = Math.min(a, n); $("ptB").value = Math.max(a, n); pl.pick = 0;
+    $("plScoreMsg").textContent = `Tramo: compases ${Math.min(a, n)} a ${Math.max(a, n)}. Elige cómo se toca y pulsa «Aplicar a este tramo».`;
+    $("ptPick").classList.remove("primary");
+  }
+  markRange();
+}
+function startPick() {
+  if (!$("plShowScore").checked) { $("plShowScore").checked = true; loadScoreView(); }
+  pl.pick = 1; $("ptPick").classList.add("primary");
+  $("plScoreMsg").textContent = "Haz clic en el primer compás del tramo.";
+}
+async function regenTrack(msg) {
+  if (!pl || !pl.accomp) return;
+  if (pl.playing) stopPlay();
+  $("plLoad").textContent = "Rehaciendo la pista…";
+  const data = await pywebview.api.accomp_playback(pl.run_dir, Object.assign({}, pl.accomp, {save: true, version: null}));
+  if (!data.ok) { $("plLoad").textContent = data.error; return; }
+  await applyTrackData(data, msg);
+}
+async function applyTrackData(data, msg) {   // a track (remade, or a saved version) into the player
+  takeTrackOpts(pl.accomp, data);
+  pl.warp = makeWarp(data);
+  pl.data = data;
+  const last = data.measures[data.measures.length - 1];
+  pl.totalQ = last ? last.start + last.length : 0;
+  $("plFrom").max = $("plLoopA").max = $("plLoopB").max = data.measures.length;
+  $("plEnd").textContent = `${data.measures.length} compases`;
+  data.voices.forEach((v) => { if (pl.vol[v.id] == null) pl.vol[v.id] = 0.8; if (pl.pan[v.id] == null) pl.pan[v.id] = 0; });
+  await ensureBuffers();
+  pl.live = buildGraph(pl.ctx); applyGains(); renderVoices(); renderTrackTools();
+  showPos(0);
+  if (sv) loadScoreView();
+  renderVersions();
+  $("plLoad").textContent = (typeof msg === "function" ? msg(data) : msg) || "✓ Pista rehecha.";
+}
+function toggleAcapella(n, on) {
+  const s = new Set(pl.accomp.acapella); if (on) s.add(n); else s.delete(n);
+  pl.accomp.acapella = [...s].sort((x, y) => x - y);
+  const lead = pl.accomp.lead === "organ" ? "órgano" : "piano", others = (pl.accomp.extras || []).length > 0;
+  regenTrack(on ? (others ? `✓ La estrofa ${n} va sin ${lead} (da la entrada); los demás instrumentos siguen tocando.`
+                          : `✓ La estrofa ${n} queda a capela (el piano solo da la entrada).`)
+                : `✓ La estrofa ${n} vuelve a llevar ${lead}.`);
+}
+function removeMute(i) { pl.accomp.mute = pl.accomp.mute.filter((_, j) => j !== i); regenTrack("✓ El piano vuelve a esos compases."); }
+async function openAccomp() {
+  try {
+    const o = JSON.parse(localStorage.getItem("coralis.accomp") || "null");
+    if (o) { $("acStyle").value = o.v === 2 ? o.style : "arpegio"; $("acMelody").checked = !!o.melody; $("acGuide").value = o.guide; $("acIntro").checked = o.intro; $("acIntroKind").value = o.intro_kind || "frase"; $("acInter").checked = o.interludes;
+             $("acGap").value = String(o.gap || 1); $("acInst").value = o.inst || "keep";
+             $("acPrep").checked = o.prep !== false; $("acKeyPrep").checked = o.key_prep !== false; }
+    $("acGap").disabled = !$("acInter").checked;
+  } catch (e) { /* defaults */ }
+  show("home", false); show("accomp", true); $("acMsg").textContent = "";
+  histItems = await pywebview.api.history();
+  renderAccomp();
+}
+async function importOwn() {   // hymns written by hand (.mscz / MusicXML) join the list
+  const paths = await pywebview.api.pick_own();
+  if (!paths.length) return;
+  const errors = [], added = [];
+  for (const [n, p] of paths.entries()) {
+    $("acMsg").textContent = `Abriendo ${n + 1} de ${paths.length}: ${p.split(/[\\/]/).pop()}…`;
+    const r = await pywebview.api.import_own(p);
+    if (r.ok) { if (!added.includes(r.title)) added.push(r.title); } else errors.push(r.error);
+  }
+  histItems = await pywebview.api.history();
+  if (added.length === 1 && !errors.length) $("acSearch").value = added[0];
+  renderAccomp();
+  $("acMsg").innerHTML = (added.length ? `✓ ${added.length === 1 ? "Agregado" : added.length + " himnos agregados"}: ${esc(added.join(", "))}. ` : "")
+    + (errors.length ? `<br>No se pudieron abrir: ${esc(errors.join(" · "))}` : "");
+}
+function closeAccomp() { show("accomp", false); show("home", true); loadHistory(); }
+function renderAccomp() {
+  const ul = $("acList");
+  if (!histItems.length) { ul.innerHTML = `<li class="empty">Todavía no has convertido ninguno. Convierte un himno en la pantalla de inicio.</li>`; return; }
+  const q = ($("acSearch").value || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const rows = histItems.map((r, i) => [r, i])
+    .filter(([r]) => !q || r.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(q));
+  if (!rows.length) { ul.innerHTML = `<li class="empty">Ninguno coincide con la búsqueda.</li>`; return; }
+  ul.innerHTML = rows.map(([r, i]) => `
+    <li>
+      <div class="t"><b>${r.favorite ? "★ " : ""}${esc(r.title)}</b><small>${esc(r.when)} · ${esc(statsLine(r))}</small></div>
+      ${doubtPill(r)}
+      <div class="row"><button class="btn primary" onclick="openPlayer(histItems[${i}].run_dir, trackOpts(histItems[${i}].run_dir))">🎹 Crear pista</button></div>
+    </li>`).join("");
 }
 
 // ---------------------------------------------------------------- fixing notes by hand
@@ -2847,6 +3560,65 @@ window.addEventListener("pywebviewready", async () => {
   $("openDir").addEventListener("click", () => pywebview.api.open_work_dir());
   $("rvBack").addEventListener("click", closeReview);
   $("plBack").addEventListener("click", closePlayer);
+  $("ptVariant").addEventListener("change", () => { pl.accomp.variant = +$("ptVariant").value; regenTrack(`✓ Variante ${pl.accomp.variant}.`); });
+  $("ptNext").addEventListener("click", () => { pl.accomp.variant = (pl.accomp.variant || 1) % 3 + 1; regenTrack(`✓ Variante ${pl.accomp.variant}.`); });
+  $("ptEnding").addEventListener("change", () => { pl.accomp.ending = $("ptEnding").value; regenTrack("✓ Final cambiado."); });
+  $("ptOpening").addEventListener("change", () => { pl.accomp.opening = $("ptOpening").value; regenTrack("✓ Comienzo cambiado."); });
+  $("ptApply").addEventListener("click", applySection);
+  $("ptWalk").addEventListener("change", () => { pl.accomp.walk = $("ptWalk").checked; regenTrack(pl.accomp.walk ? "✓ El bajo camina por grados donde el piano toca solo." : "✓ El bajo en la fundamental."); });
+  $("ptColors").addEventListener("change", () => { pl.accomp.colors = $("ptColors").checked; regenTrack(pl.accomp.colors ? "✓ Con colores: séptimas donde caben y novena en el acorde final." : "✓ Acordes sin colores."); });
+  $("ptLead").addEventListener("change", () => { pl.accomp.lead = $("ptLead").value; regenTrack(pl.accomp.lead === "organ" ? "✓ La pista con órgano." : "✓ La pista con piano."); });
+  $("ptOthers").addEventListener("change", () => {
+    if ($("ptOthers").checked) {   // the instruments chosen before come back (or the strings)
+      pl.othersOpen = true;
+      show("ptOthersBox", true);
+      if (!(pl.accomp.extras || []).length && pl.extrasOff && pl.extrasOff.length) {
+        pl.accomp.extras = pl.extrasOff; regenTrack("✓ Vuelven los instrumentos que tenías.");
+      } else $("plLoad").textContent = "Marca los instrumentos que quieres sumar.";
+    } else {
+      pl.othersOpen = false;
+      pl.extrasOff = pl.accomp.extras || [];
+      show("ptOthersBox", false);
+      if (pl.extrasOff.length) { pl.accomp.extras = []; regenTrack("✓ Solo el instrumento principal."); }
+    }
+  });
+  $("ptInstRows").addEventListener("change", instRowEvent);
+  document.querySelectorAll("#ptPresets [data-set]").forEach((b) => b.addEventListener("click", () => {
+    const set = b.dataset.set.split(",").filter((x) => !(x === "organ" && pl.accomp.lead === "organ"));
+    pl.accomp.extras = set;
+    regenTrack(`✓ ${b.textContent}: ${set.map(instName).join(", ")}. Ajusta cada uno abajo o su volumen en la lista de voces.`);
+  }));
+  document.querySelectorAll("#ptTabs button").forEach((b) => b.addEventListener("click", () => ptTab(b.dataset.tab)));
+  ptTab(localStorage.getItem("coralis.ptTab") || "sound");
+  $("ptDescant").addEventListener("change", () => { pl.accomp.descant = $("ptDescant").checked; regenTrack(pl.accomp.descant ? "✓ Contracanto en la última estrofa." : "✓ Sin contracanto."); });
+  $("ptStagger").addEventListener("change", () => { pl.accomp.stagger = $("ptStagger").checked; regenTrack(pl.accomp.stagger ? "✓ Las cuerdas y el órgano entran en la segunda estrofa." : "✓ Los instrumentos tocan desde el principio."); });
+  $("ptSeconds").addEventListener("change", () => { pl.accomp.seconds = $("ptSeconds").checked; regenTrack(pl.accomp.seconds ? (d) => `✓ Novena añadida en ${d.accomp.seconds_added || 0} acordes de las transiciones.` : "✓ Sin novena añadida en las transiciones."); });
+  $("ptClimb").addEventListener("change", () => { pl.accomp.climb = $("ptClimb").checked; regenTrack(pl.accomp.climb ? (d) => { const n = d.accomp.climbed || 0; return n ? `✓ El bajo sube hacia la estrofa (${n} ${n === 1 ? "entrada" : "entradas"}).` : "No hay dónde: el coro no entra en la primera, la segunda ni la tercera, o no hay al menos dos tiempos de silencio antes."; } : "✓ El bajo ya no sube hacia la estrofa."); });
+  $("ptWide").addEventListener("change", () => { pl.accomp.wide = $("ptWide").checked; regenTrack(pl.accomp.wide ? "✓ La mano izquierda despliega el acorde en más de una octava." : "✓ La mano izquierda vuelve al arpegio cercano."); });
+  $("ptMelody").addEventListener("change", () => { pl.accomp.melody = $("ptMelody").checked; regenTrack(pl.accomp.melody ? "✓ El piano también toca la melodía mientras canta el coro." : "✓ Mientras canta el coro, el piano toca solo acordes."); });
+  $("ptGuide").addEventListener("change", () => {
+    const g = $("ptGuide").value;
+    pl.accomp.guide = g;
+    pl.data.voices.forEach((v) => { if (CHOIR.includes(v.id)) pl.vol[v.id] = g === "all" ? 0.35 : g === "melody" && v.id === "soprano" ? 0.45 : 0; });
+    applyGains(); renderVoices();
+    $("plLoad").textContent = g === "none" ? "✓ Sin voces de guía: solo la pista." : g === "melody" ? "✓ La melodía suena suave como guía." : "✓ Las 4 voces suenan suaves como guía.";
+  });
+  $("ptPassing").addEventListener("change", () => { pl.accomp.passing = +$("ptPassing").value; regenTrack(pl.accomp.passing ? (pl.accomp.passing > 1 ? "✓ Más acordes de paso (aumentado, suspensiones) donde el coro lo permite." : "✓ Acordes de paso donde el coro lo permite.") : "✓ Sin acordes de paso."); });
+  $("ptVer").addEventListener("change", () => openVersion($("ptVer").value));
+  $("ptVerSave").addEventListener("click", saveVersion);
+  $("ptVerDel").addEventListener("click", deleteVersion);
+  $("ptVerName").addEventListener("keydown", (ev) => { if (ev.key === "Enter") saveVersion(); });
+  $("ptMove").addEventListener("change", () => { pl.accomp.move = $("ptMove").value || false; regenTrack(pl.accomp.move === "rapido" ? "✓ La última estrofa va un poco más rápida («Más movimiento»)." : pl.accomp.move === "ancho" ? "✓ La última estrofa va un poco más lenta («Más ancho»)." : "✓ La última estrofa al mismo tempo."); });
+  $("ptIntroKind").addEventListener("change", () => { pl.accomp.intro_kind = $("ptIntroKind").value; regenTrack({propia: "✓ Introducción propia, con el motivo del himno.", primera: "✓ La introducción es la primera frase y termina pidiendo la entrada.", frase: "✓ La introducción es la última frase de la estrofa."}[pl.accomp.intro_kind]); });
+  $("ptModWay").addEventListener("change", () => { pl.accomp.mod_way = $("ptModWay").value; regenTrack(pl.accomp.mod_way === "sube" ? "✓ Al tono nuevo con el bajo que sube por semitonos." : "✓ Al tono nuevo con el bajo que baja."); });
+  $("ptMod").addEventListener("change", () => { pl.accomp.modulate = +$("ptMod").value; regenTrack(pl.accomp.modulate ? "✓ La última estrofa sube " + (pl.accomp.modulate === 1 ? "medio tono." : pl.accomp.modulate === 3 ? "una tercera menor." : "un tono.") : "✓ La última estrofa en el mismo tono."); });
+  $("ptSus").addEventListener("change", () => { pl.accomp.sus = $("ptSus").checked; regenTrack(pl.accomp.sus ? "✓ La segunda suspendida antes de que entre el coro." : "✓ Sin suspensión antes de entrar."); });
+  $("ptFills").addEventListener("change", () => { pl.accomp.fills = $("ptFills").checked; regenTrack(pl.accomp.fills ? "✓ Con rellenos al final de las frases." : "✓ Sin rellenos."); });
+  $("ptRit").addEventListener("change", () => { pl.accomp.rit = $("ptRit").checked; regenTrack(pl.accomp.rit ? "✓ Más lento al final de la introducción, de cada interludio y antes del acorde final." : "✓ Sin rit.: siempre a la misma velocidad."); });
+  $("ptGrow").addEventListener("change", () => { pl.accomp.grow = $("ptGrow").checked; regenTrack(pl.accomp.grow ? "✓ La pista crece de estrofa en estrofa." : "✓ Todas las estrofas iguales."); });
+  $("ptPick").addEventListener("click", startPick);
+  $("ptA").addEventListener("input", markRange); $("ptB").addEventListener("input", markRange);
+  $("ptSaveXml").addEventListener("click", () => runSave("xml", "choir"));
   $("lyBack").addEventListener("click", closeLyrics);
   $("lyNotes").addEventListener("click", () => { const r = ly.run_dir; ly = null; openLyricNotes(r); });
   $("leBack").addEventListener("click", closeLyricNotes);
@@ -2894,7 +3666,8 @@ window.addEventListener("pywebviewready", async () => {
   $("plShowScore").addEventListener("change", loadScoreView);
   $("plScoreView").addEventListener("click", (ev) => {
     const g = ev.target.closest && ev.target.closest("g.measure");
-    if (g && sv && sv.index.has(g.id) && pl && !vid) goToMeasure(sv.index.get(g.id));
+    if (!(g && sv && sv.index.has(g.id) && pl && !vid)) return;
+    if (pl.accomp && pl.pick) pickOnScore(sv.index.get(g.id)); else goToMeasure(sv.index.get(g.id));
   });
 
   $("plSplit").addEventListener("click", () => splitSides(true));

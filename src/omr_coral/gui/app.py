@@ -31,6 +31,19 @@ INPUT_EXTS = IMAGE_EXTS | {".pdf"}
 HERE = Path(__file__).resolve().parent
 
 
+def _web_storage() -> Path:
+    """Where the window keeps what it remembers (filters, options) between sessions."""
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Application Support"
+    else:
+        base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+    d = base / "Coralis" / "webview"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
 def work_dir() -> Path:
     """Where the results go: Documents/Coralis (visible and easy to back up)."""
     d = Path(user_documents_dir()) / APP_NAME
@@ -66,6 +79,10 @@ def _open_path(path: Path) -> None:
 
 PENDING = "pendiente_rehacer.txt"  # corrections saved, the score not rebuilt yet
 FAVORITE = "favorito.txt"   # ★ in the list of hymns
+OWN = "propio.json"
+TRACK = "pista.json"   # the track as the user left it for this hymn
+TRACK_VERSIONS = "pista_versiones.json"   # versions of the track saved by name (settings, mix and notes)
+TRACK_KEYS = ("variant", "ending", "mute", "acapella", "opening", "sections", "between", "walk", "grow", "fills", "rit", "colors", "sus", "modulate", "starts", "lead", "extras", "passing", "descant", "stagger", "melody", "wide", "climb", "seconds", "where", "move", "mod_way", "intro_kind")   # a hymn the user wrote by hand (MuseScore / MusicXML), not read by Coralis
 
 
 class Api:
@@ -127,6 +144,62 @@ class Api:
         types = ("Partituras (*.pdf;*.png;*.jpg;*.jpeg;*.tif;*.tiff;*.bmp;*.webp)", "Todos los archivos (*.*)")
         res = self._window.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=True, file_types=types)
         return self._describe(list(res or []))
+
+    # ------------------------------------------------------------------ the user's own hymns (MuseScore / MusicXML)
+    def pick_own(self) -> list[str]:
+        types = ("Partituras hechas a mano (*.mscz;*.musicxml;*.mxl;*.xml)", "Todos los archivos (*.*)")
+        res = self._window.create_file_dialog(webview.FileDialog.OPEN, allow_multiple=True, file_types=types)
+        return [str(p) for p in (res or [])]
+
+    def import_own(self, path: str) -> dict:
+        """A hymn the user wrote by hand: a .mscz (converted with MuseScore) or a MusicXML, copied to its own
+        folder in Documentos/Coralis, to listen to it and make a track. The same file again refreshes it."""
+        from ..model.score import VOICES, build_choral_score
+        from ..tools import find_musescore
+
+        src = Path(path)
+        if not src.is_file():
+            return {"ok": False, "error": f"No se encontró {src.name}."}
+        ext = src.suffix.lower()
+        if ext not in (".mscz", ".musicxml", ".mxl", ".xml"):
+            return {"ok": False, "error": f"{src.name}: solo archivos de MuseScore (.mscz) o MusicXML."}
+        title = src.stem.strip() or "Himno"
+        run = next((d for d in work_dir().iterdir() if (d / OWN).is_file()
+                    and _own_source(d) == str(src.resolve())), None)
+        fresh = run is None
+        safe = re.sub(r'[\\/:*?"<>|]+', " ", title).strip() or "Himno"
+        if fresh:
+            run = work_dir() / f"{safe}_{datetime.now():%Y%m%d_%H%M%S}"
+            run.mkdir(parents=True)
+        dest = final_file_of(run) if not fresh and final_file_of(run) else \
+            run / f"{safe}{'.mxl' if ext == '.mxl' else '.musicxml'}"
+        try:
+            if ext == ".mscz":
+                ms = find_musescore(self._cfg)
+                if ms is None:
+                    raise ValueError("para abrir archivos .mscz hace falta MuseScore 4 instalado "
+                                     "(o expórtalo desde MuseScore como MusicXML)")
+                tmp = run / "convirtiendo.musicxml"
+                r = subprocess.run([str(ms), "-o", str(tmp), str(src)], capture_output=True, timeout=180)
+                if not tmp.exists():
+                    raise ValueError("MuseScore no pudo convertirlo"
+                                     + (f" ({r.stderr.decode(errors='ignore').strip()[-200:]})" if r.stderr else ""))
+                tmp.replace(dest)
+            else:
+                shutil.copyfile(src, dest)
+            cs = build_choral_score(dest)
+            sung = [v for v in VOICES if any(not e.is_rest for m in cs.measures for e in m.voices.get(v, []))]
+            if not cs.measures or not sung:
+                raise ValueError("no se encontraron notas")
+        except Exception as e:  # noqa: BLE001  (a file that cannot be read: say so, leave nothing behind)
+            traceback.print_exc()
+            if fresh:
+                shutil.rmtree(run, ignore_errors=True)
+            return {"ok": False, "error": f"{src.name}: {e}"}
+        (run / OWN).write_text(json.dumps({"source": str(src.resolve()), "measures": len(cs.measures),
+                                           "voices": len(sung)}, ensure_ascii=False, indent=2), encoding="utf-8")
+        (run / "final.txt").write_text(dest.name + "\n", encoding="utf-8")
+        return {"ok": True, **self._summary(run)}
 
     def pick_lyrics(self) -> dict | None:
         res = self._window.create_file_dialog(webview.FileDialog.OPEN, file_types=("Texto (*.txt)",))
@@ -265,7 +338,7 @@ class Api:
             length = float(m.bar_length)
             silent = not any(not e.is_rest for evs in m.voices.values() for e in evs)
             measures.append({"start": t, "length": length, "time": list(m.time), "number": m.number,
-                             "silent": silent})
+                             "silent": silent, "key": m.key_fifths})
             for st in m.staves:
                 tempo = tempo or st.tempo
             for v in VOICES:
@@ -588,24 +661,169 @@ class Api:
         score.write("midi", fp=str(dest))
         return {"ok": True, "path": str(dest), "folder": str(dest.parent)}
 
+    # ------------------------------------------------------------------ accompaniment track («Crear pista»)
+    def accomp_playback(self, run_dir: str, opts: dict | None = None) -> dict:
+        """The player's data plus one more voice, «piano»: the accompaniment made from the hymn's
+        harmony (style, introduction, interludes), and how many measures are still doubtful."""
+        from ..accompaniment import CHARACTERS, SHORT, STYLES, TEXTURES, accompany
+
+        opts = dict(opts or {})
+        version = opts.pop("version", None)
+        if version:   # a version saved by name: exactly as it was saved (the notes themselves, not remade)
+            v = self._track_versions(Path(run_dir)).get(version)
+            if v is None:
+                return {"ok": False, "error": f"No encontré la versión «{version}»."}
+            out = v["data"]
+            out["accomp"].update(version=version, version_saved=v.get("saved"), mix=v.get("mix") or {})
+            out["accomp"]["doubtful"] = len(self._summary(Path(run_dir))["doubtful"])
+            return out
+        data = self.playback_data(run_dir)
+        if not data.get("ok"):
+            return data
+        # what was set for this hymn (variant, ending, silences, opening) lives in its folder, so it is
+        # still there after closing Coralis; a change made in the player is written back
+        saved_file = Path(run_dir) / TRACK
+        try:
+            saved = json.loads(saved_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            saved = {}
+        if opts.pop("save", False):
+            keep = {k: opts[k] for k in TRACK_KEYS if k in opts}
+            if keep != saved:
+                saved_file.write_text(json.dumps(keep, ensure_ascii=False), encoding="utf-8")
+        else:
+            picked = opts.pop("pick_inst", False)   # instruments chosen on the «Crear pista» screen
+            for k in TRACK_KEYS:
+                if k in saved and not (picked and k in ("lead", "extras")):
+                    opts[k] = saved[k]
+            if picked and saved and (saved.get("lead"), saved.get("extras")) != (opts.get("lead"), opts.get("extras")):
+                saved.update(lead=opts.get("lead"), extras=opts.get("extras"))
+                saved_file.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
+        out = accompany(data, opts.get("style", "arpegio"), bool(opts.get("intro", True)),
+                        bool(opts.get("interludes", True)), int(opts.get("gap", 1) or 1),
+                        bool(opts.get("prep", True)), bool(opts.get("key_prep", True)),
+                        bool(opts.get("melody", False)), int(opts.get("variant", 1) or 1),
+                        str(opts.get("ending", "amen")), opts.get("mute") or [], opts.get("acapella") or [],
+                        str(opts.get("opening", "suave")), opts.get("sections") or [],
+                        opts.get("between") or {}, starts=opts.get("starts"),
+                        walk=bool(opts.get("walk", True)), grow=bool(opts.get("grow", True)),
+                        fills=bool(opts.get("fills", True)), rit=bool(opts.get("rit", True)),
+                        colors=bool(opts.get("colors", True)), sus=bool(opts.get("sus", True)),
+                        modulate=int(opts.get("modulate", 0) or 0),
+                        lead=str(opts.get("lead") or "piano"), extras=list(opts.get("extras") or []),
+                        passing=int(opts.get("passing", 0) or 0), descant=bool(opts.get("descant", False)),
+                        stagger=bool(opts.get("stagger", False)), wide=bool(opts.get("wide", False)),
+                        climb=bool(opts.get("climb", False)), seconds=bool(opts.get("seconds", False)), move=opts.get("move", False), mod_way=str(opts.get("mod_way") or "baja"), intro_kind=str(opts.get("intro_kind") or "frase"),
+                        where=opts.get("where") if isinstance(opts.get("where"), dict) else {})
+        out["accomp"].update(mute=opts.get("mute") or [], acapella=opts.get("acapella") or [])
+        out["accomp"]["label"] = STYLES[out["accomp"]["style"]]
+        out["accomp"]["short"] = SHORT[out["accomp"]["style"]]
+        out["accomp"]["doubtful"] = len(self._summary(Path(run_dir))["doubtful"])
+        out["styles"] = STYLES
+        out["textures"], out["characters"] = TEXTURES, CHARACTERS
+        from ..accompaniment import EXTRA_GROUPS, EXTRA_HINTS, EXTRAS, WHERE
+        out["where_modes"] = WHERE
+        out["extras_info"] = [{"group": g, "items": [{"id": x, "name": EXTRAS[x], "hint": EXTRA_HINTS.get(x, "")} for x in xs]}
+                              for g, xs in EXTRA_GROUPS]
+        return out
+
+    # ---------------------------------------------------------------- versions of a track, by name
+    def _track_versions(self, run: Path) -> dict:
+        try:
+            return json.loads((run / TRACK_VERSIONS).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+
+    def accomp_versions(self, run_dir: str) -> list[dict]:
+        """The versions of this hymn's track saved by name, oldest first."""
+        vs = self._track_versions(Path(run_dir))
+        return sorted(({"name": k, "saved": v.get("saved", ""), "label": v["data"]["accomp"].get("label", "")}
+                       for k, v in vs.items()), key=lambda v: v["saved"])
+
+    def accomp_save_version(self, run_dir: str, name: str, opts: dict, mix: dict | None = None) -> dict:
+        """The track as it sounds now, kept by name: its settings, the mix and the notes themselves, so
+        it sounds the same later even if Coralis changes how it makes tracks."""
+        name = " ".join(str(name or "").split())[:60]
+        if not name:
+            return {"ok": False, "error": "Escribe un nombre para la versión."}
+        opts = {k: v for k, v in dict(opts or {}).items() if k not in ("save", "version", "pick_inst")}
+        data = self.accomp_playback(run_dir, opts)
+        if not data.get("ok"):
+            return data
+        for k in ("version", "version_saved", "mix"):
+            data["accomp"].pop(k, None)
+        run = Path(run_dir)
+        vs = self._track_versions(run)
+        vs[name] = {"saved": datetime.now().isoformat(timespec="minutes"), "opts": opts, "mix": mix or {},
+                    "data": data}
+        (run / TRACK_VERSIONS).write_text(json.dumps(vs, ensure_ascii=False), encoding="utf-8")
+        return {"ok": True, "name": name}
+
+    def accomp_delete_version(self, run_dir: str, name: str) -> dict:
+        run = Path(run_dir)
+        vs = self._track_versions(run)
+        if vs.pop(name, None) is None:
+            return {"ok": False}
+        (run / TRACK_VERSIONS).write_text(json.dumps(vs, ensure_ascii=False), encoding="utf-8")
+        return {"ok": True}
+
+    def accomp_score_pages(self, run_dir: str, opts: dict, semitones: int = 0) -> dict:
+        """The track's score (the choir with its words over the piano) drawn as pages to follow while
+        it plays, measure by measure as the player has them."""
+        from ..accompaniment import to_score
+
+        data = self.accomp_playback(run_dir, opts)
+        if not data.get("ok"):
+            return data
+        semitones = max(-12, min(12, int(semitones or 0)))
+        score = to_score(data, f"{data['title']} (coro y piano)", semitones, choir=True)
+        return self._pages(score, f"{data['title']} - pista {data['accomp']['short']}")
+
+    def accomp_export(self, run_dir: str, opts: dict, kind: str, semitones: int = 0,
+                      tempo: float | None = None, mix: dict | None = None) -> dict:
+        """The track saved in the hymn's folder: «midi» (the piano and the guide voices that sound,
+        with their volume) or «xml» (the piano part as a two-staff score)."""
+        from ..accompaniment import to_midi, to_score
+        from ..model.transpose import shift_label
+
+        data = self.accomp_playback(run_dir, opts)
+        if not data.get("ok"):
+            return data
+        run = Path(run_dir)
+        semitones = max(-12, min(12, int(semitones or 0)))
+        named = f" ({data['accomp']['version']})" if data["accomp"].get("version") else ""
+        stem = f"{data['title']} - pista {data['accomp']['short']}{named}{shift_label(semitones)}"
+        if kind == "midi":
+            dest = _free_name(run, stem, "mid")
+            dest.write_bytes(to_midi(data, mix or {"piano": 1.0}, tempo or data.get("tempo") or 80, semitones))
+        else:
+            choir = kind == "xmlchoir"
+            dest = _free_name(run, f"{stem} (partitura{' con el coro' if choir else ''})", "musicxml")
+            to_score(data, f"{data['title']} ({'coro y piano' if choir else 'pista de piano'})", semitones,
+                     choir).write("musicxml", fp=str(dest))
+        return {"ok": True, "path": str(dest), "folder": str(dest.parent)}
+
     def score_pages(self, run_dir: str, voice: str | None = None, semitones: int = 0) -> dict:
         """The file for practice drawn as A4 pages (Verovio SVG), to follow it while it plays and to
         print it. With what sounds when: per measure (in order), [measure, quarter notes from its
         start, notes that start, notes that end] (ids of the drawing)."""
+        prep = self._export_score(run_dir, voice, semitones)
+        if not prep["ok"]:
+            return prep
+        return self._pages(prep["score"], prep["stem"])
+
+    def _pages(self, score, name: str) -> dict:
         import verovio
 
         from ..model.export import to_musicxml_string
 
-        prep = self._export_score(run_dir, voice, semitones)
-        if not prep["ok"]:
-            return prep
         verovio.enableLog(verovio.LOG_ERROR)
         tk = verovio.toolkit(False)   # in a thread: without its fonts, then pointed to them
         tk.setResourcePath(str(Path(verovio.__file__).parent / "data"))
         tk.setOptions({"pageWidth": 2100, "pageHeight": 2970, "scale": 40, "breaks": "auto",
                        "header": "auto", "footer": "auto", "svgViewBox": True,
                        "pageMarginTop": 80, "pageMarginBottom": 80, "pageMarginLeft": 100, "pageMarginRight": 100})
-        if not tk.loadData(to_musicxml_string(prep["score"])):
+        if not tk.loadData(to_musicxml_string(score)):
             return {"ok": False, "error": "No se pudo dibujar la partitura."}
         pages = [tk.renderToSVG(i + 1) for i in range(tk.getPageCount())]
         order = {mid: k for k, mid in enumerate(m for s in pages for m in re.findall(r'<g id="([^"]+)" class="measure', s))}
@@ -618,7 +836,7 @@ class Api:
                 k, start = order[e["measureOn"]], float(e["qstamp"])
             if e.get("on") or e.get("off"):
                 events.append([k, round(float(e["qstamp"]) - start, 6), e.get("on", []), e.get("off", [])])
-        return {"ok": True, "pages": pages, "events": events, "measures": len(order), "name": prep["stem"]}
+        return {"ok": True, "pages": pages, "events": events, "measures": len(order), "name": name}
 
     def learn_example(self, spec: dict) -> dict:
         """«Aprende»: a short example written in tinyNotation (c4 = middle C, quarter note; c'8 an
@@ -880,12 +1098,19 @@ class Api:
         except (OSError, ValueError):
             pass
         t = datetime.fromtimestamp((run / "final.txt").stat().st_mtime)
+        own = None
+        if (run / OWN).exists():
+            try:
+                own = json.loads((run / OWN).read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                own = {}
         return {
             "run_dir": str(run),
             "title": title,
+            "own": own is not None,
             "time": t.isoformat(),
             "when": t.strftime("%d/%m/%Y %H:%M"),
-            "measures": info.get("measures"),
+            "measures": info.get("measures") or (own or {}).get("measures"),
             "verses": info.get("verses"),
             "doubtful": info.get("doubtful_measures", []),
             "has_digital": (run / f"{title} (copia digital).musicxml").exists(),
@@ -926,6 +1151,19 @@ class Api:
             self._busy = False
             if staging:
                 shutil.rmtree(staging, ignore_errors=True)
+
+
+def final_file_of(run: Path) -> Path | None:
+    from ..pipeline import final_file
+
+    return final_file(run)
+
+
+def _own_source(run: Path) -> str | None:
+    try:
+        return json.loads((run / OWN).read_text(encoding="utf-8")).get("source")
+    except (OSError, ValueError):
+        return None
 
 
 def _has_versions(run: Path) -> bool:
@@ -1070,7 +1308,9 @@ def main() -> int:
         win.dom.document.events.drop += DOMEventHandler(on_drop, True, True)
 
     _mac_app_name()
-    webview.start(bind, window, icon=str(HERE / "coralis.ico"), localization=MENUS_ES)
+    # private_mode (pywebview's default) forgets what the window remembers (localStorage) on closing
+    webview.start(bind, window, icon=str(HERE / "coralis.ico"), localization=MENUS_ES,
+                  private_mode=False, storage_path=str(_web_storage()))
     return 0
 
 
