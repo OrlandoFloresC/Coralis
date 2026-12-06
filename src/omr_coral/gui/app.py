@@ -82,7 +82,7 @@ FAVORITE = "favorito.txt"   # ★ in the list of hymns
 OWN = "propio.json"
 TRACK = "pista.json"   # the track as the user left it for this hymn
 TRACK_VERSIONS = "pista_versiones.json"   # versions of the track saved by name (settings, mix and notes)
-TRACK_KEYS = ("variant", "ending", "mute", "acapella", "opening", "sections", "between", "walk", "grow", "fills", "rit", "colors", "sus", "modulate", "starts", "lead", "extras", "passing", "descant", "stagger", "melody", "wide", "climb", "seconds", "where", "move", "mod_way", "intro_kind")   # a hymn the user wrote by hand (MuseScore / MusicXML), not read by Coralis
+TRACK_KEYS = ("variant", "ending", "mute", "acapella", "opening", "sections", "between", "walk", "grow", "fills", "rit", "colors", "sus", "modulate", "starts", "lead", "extras", "passing", "descant", "stagger", "melody", "wide", "climb", "seconds", "where", "move", "mod_way", "intro_kind", "interludes", "entry", "final", "dyn", "dyn_stanzas", "relay")   # a hymn the user wrote by hand (MuseScore / MusicXML), not read by Coralis
 
 
 class Api:
@@ -714,13 +714,18 @@ class Api:
                         passing=int(opts.get("passing", 0) or 0), descant=bool(opts.get("descant", False)),
                         stagger=bool(opts.get("stagger", False)), wide=bool(opts.get("wide", False)),
                         climb=bool(opts.get("climb", False)), seconds=bool(opts.get("seconds", False)), move=opts.get("move", False), mod_way=str(opts.get("mod_way") or "baja"), intro_kind=str(opts.get("intro_kind") or "frase"),
+                        entry=opts.get("entry"), final=opts.get("final"),
+                        dyn=str(opts.get("dyn") or ""), dyn_stanzas=opts.get("dyn_stanzas") or {}, relay=bool(opts.get("relay", False)),
                         where=opts.get("where") if isinstance(opts.get("where"), dict) else {})
         out["accomp"].update(mute=opts.get("mute") or [], acapella=opts.get("acapella") or [])
+        out["accomp"]["interludes_on"] = bool(opts.get("interludes", True))   # (out «interludes» = how many)
         out["accomp"]["label"] = STYLES[out["accomp"]["style"]]
         out["accomp"]["short"] = SHORT[out["accomp"]["style"]]
         out["accomp"]["doubtful"] = len(self._summary(Path(run_dir))["doubtful"])
         out["styles"] = STYLES
         out["textures"], out["characters"] = TEXTURES, CHARACTERS
+        from ..accompaniment import DYN_PLANS, LEVEL_NAMES, SECTION_DYNAMICS
+        out["dyn_plans"], out["levels"], out["section_dynamics"] = DYN_PLANS, LEVEL_NAMES, SECTION_DYNAMICS
         from ..accompaniment import EXTRA_GROUPS, EXTRA_HINTS, EXTRAS, WHERE
         out["where_modes"] = WHERE
         out["extras_info"] = [{"group": g, "items": [{"id": x, "name": EXTRAS[x], "hint": EXTRA_HINTS.get(x, "")} for x in xs]}

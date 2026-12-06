@@ -914,3 +914,104 @@ def test_first_phrase_ends_where_the_phrase_ends():
     entry = out["measures"][n]["start"]
     way = [x for x in piano if entry - 3 <= x["start"] < entry and x.get("hand") == "lh"]
     assert len({x["start"] for x in way}) > 2                        # broken chords, not three blocks
+
+
+def test_entry_and_final_chosen_by_measures_and_chords():
+    """«Entrada» and «Final» in «Estrofas e interludios»: so many measures, so many chords."""
+    out = accompany(_hymn(), entry={"measures": 2, "chords": 4}, final={"measures": 3, "chords": 3})
+    ms = out["measures"]
+    assert out["accomp"]["intro_measures"] == 2 and [m.get("intro") for m in ms[:3]] == [True, True, None]
+    assert out["voices"][0]["notes"][0]["start"] == 8   # the choir comes in after the two measures
+    coda = [m for m in ms if m.get("coda")]
+    assert len(coda) == 3
+    piano = out["voices"][-1]["notes"]
+    # the last chord: C major, in the last measure of the final, ringing
+    last = [n for n in piano if n["start"] >= coda[-1]["start"] - 1e-6]
+    assert last and {n["midi"] % 12 for n in last} <= {0, 4, 7, 2}
+    # IV → iv before it: F and A♭ in the final's first two measures
+    before = {n["midi"] % 12 for n in piano if coda[0]["start"] - 1e-6 <= n["start"] < coda[-1]["start"] - 1e-6}
+    assert 5 in before and 8 in before
+    # the entry ends on the dominant (G, B, F)
+    entry_end = {n["midi"] % 12 for n in piano if 6 - 1e-6 <= n["start"] < 8 - 1e-6}
+    assert entry_end and entry_end <= {7, 11, 2, 5, 0}
+    # automatic measures: as many as the chords need (two per 4/4 measure); one chord in one measure
+    out = accompany(_hymn(), entry={"chords": 6}, final={"chords": 1})
+    assert out["accomp"]["intro_measures"] == 3
+    assert len([m for m in out["measures"] if m.get("coda")]) == 1
+    # nothing chosen: as before (the «Amén» of two measures, four of introduction)
+    out = accompany(_hymn(), entry={"measures": 0, "chords": 0}, final={})
+    assert out["accomp"]["intro_measures"] == 4 and len([m for m in out["measures"] if m.get("coda")]) == 2
+
+
+def _avg_vel(out, a, z):
+    vs = [n["vel"] for n in out["voices"][-1]["notes"] if a - 1e-6 <= n["start"] < z - 1e-6 and not n.get("quiet")]
+    return sum(vs) / len(vs) if vs else 0.0
+
+
+def test_dynamics_plans_stanzas_and_marks():
+    """pp … ff: the plan («Natural» grows, «Marcha» strong from the start), each stanza by hand, the marks."""
+    plain = accompany(_hymn())
+    assert plain["dyn_marks"] == []   # nothing chosen: as before
+    out = accompany(_hymn(), dyn="auto")
+    ms, st = out["measures"], out["stanzas"]
+    one = (ms[st[0]]["start"], ms[st[0]]["start"] + 16)
+    two = (ms[st[1]]["start"], ms[st[1]]["start"] + 16)
+    assert _avg_vel(out, *two) > _avg_vel(out, *one) * 1.15   # mp → f
+    assert _avg_vel(out, 0, ms[st[0]]["start"] - 4) < _avg_vel(plain, 0, ms[st[0]]["start"] - 4)   # the intro soft (p)
+    texts = [t for _q, t in out["dyn_marks"]]
+    assert texts[0] == "p" and "mp" in texts and "f" in texts and "cresc." in texts
+    march = accompany(_hymn(), dyn="marcha")
+    assert _avg_vel(march, 0, 4) > _avg_vel(plain, 0, 4)   # comes in strong, no fading in
+    by_hand = accompany(_hymn(), dyn="auto", dyn_stanzas={"2": "pp"})
+    assert _avg_vel(by_hand, *two) < _avg_vel(out, *two) * 0.6
+    assert by_hand["accomp"]["dyn_stanzas"] == {"2": "pp"}
+    # a stretch growing (crescendo): softer at its start than at its end
+    sec = accompany(_hymn(), sections=[{"from": 1, "to": 4, "dynamic": "cresc"}])
+    a = sec["measures"][sec["stanzas"][0]]["start"]
+    assert _avg_vel(sec, a + 12, a + 16) > _avg_vel(sec, a, a + 4)
+    assert any(t == "cresc." for _q, t in sec["dyn_marks"])
+    # the score carries them
+    to_score(out, "Prueba")
+
+
+def test_falling_silent_ends_properly():
+    """Measures without piano: the last two beats before them are held chords (no arpeggio cut off), softer,
+    and nothing rings on into the silence; the piano comes back in softly."""
+    out = accompany(_hymn(), "arpegio", mute=[[3, 3]])
+    ms = out["measures"]
+    k = next(i for i, m in enumerate(ms) if m.get("number") == 3)
+    a, z = ms[k]["start"], ms[k]["start"] + ms[k]["length"]
+    piano = [n for n in out["voices"][-1]["notes"] if not n.get("quiet")]
+    assert not any(a - 1e-6 <= n["start"] < z - 1e-6 for n in piano)
+    assert not any(n["start"] < a - 1e-6 and n["start"] + n["dur"] > a + 1e-6 for n in piano)
+    last_two = [n for n in piano if a - 2 - 1e-6 <= n["start"] < a - 1e-6]
+    assert last_two and min(n["start"] for n in last_two) >= a - 2 - 1e-6
+    assert len({n["start"] for n in last_two}) <= 2   # held chords, not eighths
+    assert all(n["dur"] >= 1 - 1e-6 for n in last_two)
+    plain = accompany(_hymn(), "arpegio")
+    assert _avg_vel(out, a - 4, a) < _avg_vel(plain, a - 4, a)   # diminuendo before it
+    assert _avg_vel(out, z, z + 1) < _avg_vel(plain, z, z + 1)   # comes back in softly
+
+
+def test_long_amen_far_away_ending_and_the_motive_passed_around():
+    out = accompany(_hymn(), ending="amen_largo")
+    coda = [m for m in out["measures"] if m.get("coda")]
+    piano = [n for n in out["voices"][-1]["notes"] if n["start"] >= coda[0]["start"] - 1e-6]
+    held = [n for n in piano if n["start"] < coda[-1]["start"] - 1e-6]
+    assert {n["midi"] % 12 for n in held} <= {5, 9, 0}   # the fourth (F) held, the figure on its notes
+    assert len([n for n in held if n["midi"] >= 72 and abs(n["dur"] - 0.5) < 1e-6]) >= 8
+    assert {n["midi"] % 12 for n in piano if n["start"] >= coda[-1]["start"] - 1e-6} <= {0, 4, 7, 2}
+    far = accompany(_hymn(), ending="lejos")
+    p = [n for n in far["voices"][-1]["notes"] if n["start"] >= [m for m in far["measures"] if m.get("coda")][0]["start"] - 1e-6]
+    assert min(n["midi"] for n in p) <= 36 and max(n["midi"] for n in p) >= 84
+    # the introduction's motive from instrument to instrument (with one, it answers the piano)
+    out = accompany(_hymn(), intro_kind="propia", extras=["flute", "oboe", "clarinet"], relay=True)
+    z = [m for m in out["measures"] if m.get("intro")][-1]
+    z = z["start"] + z["length"]
+    who = {v["id"] for v in out["voices"] if v["id"] in ("flute", "oboe", "clarinet") and any(n["start"] < z for n in v["notes"])}
+    assert who == {"flute", "oboe", "clarinet"} and out["accomp"]["relayed"] >= 2
+    one = accompany(_hymn(), intro_kind="propia", extras=["flute"], relay=True)
+    piano = next(v for v in one["voices"] if v["id"] == "piano")
+    assert any(n.get("mel") and n["start"] < z for n in piano["notes"])
+    off = accompany(_hymn(), intro_kind="propia", extras=["flute", "oboe"])
+    assert not any(n["start"] < z for v in off["voices"] if v["id"] == "oboe" for n in v["notes"])

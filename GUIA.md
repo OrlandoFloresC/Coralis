@@ -23,6 +23,11 @@ Contenido:
 
 ---
 
+> **¿Qué hace cada cosa?** Junto a las opciones que no se entienden a simple vista hay un botón redondo
+> **«i»**: haz clic y aparece una tarjeta que explica qué hace (otro clic, Esc o un clic fuera la cierra). Las
+> pantallas más completas (Escuchar, Editar, Crear pista) tienen además un recuadro **«¿Cómo se usa?»** que se
+> despliega.
+
 ## 1. Instalar y abrir
 
 - **Mac con chip de Apple (M1 o posterior):** descarga el `.dmg` de la última versión en
@@ -274,10 +279,15 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
 5. **Ver la partitura:** con «Ver la partitura» marcada, a la derecha aparece la partitura de la pista (las 4 voces
    con su letra y el piano, con la introducción, los interludios y el final) y se marca lo que va sonando. Un clic
    en un compás lleva ahí.
+   **Mientras escuchas** puedes cambiar lo que quieras (el final, un instrumento, la intensidad…): la pista se rehace
+   y **sigue sonando desde el mismo compás**, sin volver al principio (si estaba en pausa, sigue en pausa ahí). Un
+   **clic en un compás de la partitura** empieza a sonar desde ese compás (se apaga con «Clic = tocar desde ahí»).
+   La partitura se agranda o achica con **− / +** o pellizcando el trackpad (Ctrl + rueda del ratón).
 6. **Ajustar la pista** (recuadro «Ajustar esta pista»; cada cambio rehace la pista al momento y se guarda en la
    carpeta del himno, así que sigue igual cuando vuelves a abrir Coralis). **«⬇ Partitura (MusicXML)»** guarda la
    partitura del coro y el piano tal como está. Las opciones van en pestañas: **Cómo suena**, **Instrumentos**,
-   **Estrofas**, **Un tramo** y **Versiones** (Coralis recuerda la última que abriste).
+   **Estrofas e interludios**, **Un tramo** y **Versiones** (Coralis recuerda la última que abriste). Cada pestaña
+   empieza con **«¿Qué hay aquí?»**: haz clic y te explica para qué sirve.
    - **Versiones guardadas** (pestaña «Versiones»): cuando te guste cómo suena, escribe un nombre (p. ej. «Domingo») y pulsa **«💾 Guardar como
      versión»**. La versión guarda la pista tal cual (sus notas y el volumen de cada voz e instrumento), así que suena
      siempre igual aunque después cambies la pista o Coralis cambie su manera de hacerlas. En **«Escuchar»** eliges una
@@ -394,7 +404,32 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
      - **Estrofas con piano:** desmarca una estrofa para cantarla **a capela**; el piano solo da la entrada. Si la pista
        lleva cuerdas, flauta u órgano suave, ellos siguen tocando: solo se quita el piano (o el órgano principal). Lo
        mismo con los compases sin piano.
-   - **Entre estrofas:** para cada interludio eliges cuántos **compases** (1 a 8) y cuántos **acordes**. Con
+   - **Intensidad (dinámica)** (pestaña «Cómo suena»): qué tan fuerte o suave toca la pista, con las marcas de
+     siempre: **pp** (muy suave), **p**, **mp**, **mf** (normal), **f** (fuerte), **ff** (muy fuerte). «Natural»: la
+     introducción suave para que la entrada no sea golpeada, la primera estrofa algo suave, las de en medio normales y
+     la última fuerte, y el interludio de antes crece hasta ella. «Oración»: todo suave. «Marcha o alabanza»: fuerte
+     desde la primera nota, con el primer tiempo de cada compás un poco marcado. En «Estrofas e interludios» cambias
+     la intensidad de cada estrofa, de la entrada y del final; en «Un tramo», la de unos compases (o que crezcan o
+     bajen poco a poco). Las marcas salen también en la partitura. Si el final es más suave que la última estrofa,
+     la pista baja poco a poco hasta el último acorde.
+   - **Dos finales más** en «Cómo termina»: **Amén largo** (el cuarto grado sostenido varios compases con una figura
+     que se repite arriba, y luego la primera arpegiada) y **Lejano** (el bajo muy grave, los acordes muy agudos,
+     cada vez más suave).
+   - **La melodía de la introducción pasa de un instrumento a otro** (pestaña «Instrumentos», cuando hay flauta,
+     oboe o clarinete): cada vez que se repite el motivo lo toca otro; con uno solo, se lo responde con el piano.
+     Se luce con la introducción «Propia».
+   - **Donde no suena ningún instrumento** (estrofas sin piano, «Sin piano», «Sin ningún instrumento»): la pista no
+     se corta de golpe. En el compás de antes baja de volumen, el arpegio se detiene y los dos últimos tiempos son
+     acordes sostenidos, como termina un pianista; al volver, entra suave y crece en su primer compás.
+   - **Entrada y final** (pestaña «Estrofas e interludios», arriba): cuántos **compases** toca el piano antes de que
+     entre el coro y después de su última nota, y con qué **acordes**. La entrada termina en la segunda (V7), que pide
+     la entrada; por ejemplo 2 compases con «4 acordes: I → IV → II7 → V7». El final termina siempre en la primera
+     (I) sostenida; por ejemplo «3 acordes: IV → iv → I» (el «Amén»). Si dejas «Compases» en «Automático», usa los que
+     hagan falta (dos acordes por compás de 4/4, uno en 3/4); si dejas «Acordes» en «Automático», los que quepan. Con
+     las dos en «Automático» se usan la **Introducción** y **Cómo termina** de «Cómo suena».
+   - **Interludio entre estrofas** (pestaña «Estrofas e interludios»): la casilla enciende o apaga los interludios.
+     Si al crear la pista estaba desmarcada, aquí la vuelves a marcar y aparecen los **compases entre estrofas**.
+   - **Compases entre estrofas:** para cada interludio eliges cuántos **compases** (1 a 8) y cuántos **acordes**. Con
      «Automático», el piano sostiene el acorde (o repite la última frase) y prepara la entrada. Si eliges un número,
      el piano rellena el interludio con acordes según la armonía de siempre: primera (I), tercera (IV), preparación
      de segunda (II7) y segunda (V7). Por ejemplo, con 4 acordes: I → IV → II7 → V7, y el coro entra en la primera.

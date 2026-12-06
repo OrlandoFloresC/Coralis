@@ -6,6 +6,28 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.14.0 — diciembre de 2026
+
+- **Botones «i» para saber qué hace cada cosa.** Junto a cada opción que no se explica sola (en Escuchar, Crear
+  pista, Ajustar esta pista y Editar) hay una «i»: un clic abre una tarjeta con la explicación en palabras sencillas.
+  Las pantallas y las pestañas de la pista tienen además un recuadro «¿Cómo se usa?» / «¿Qué hay aquí?».
+- **Cambiar sin volver a empezar.** Al cambiar algo de la pista mientras suena (el final, un instrumento…), sigue
+  desde el mismo compás. Un clic en un compás de la partitura toca desde ahí, y la partitura tiene zoom (− / + o
+  pellizcando el trackpad).
+- **Intensidad: de pp a ff.** La pista puede entrar muy suave o fuerte (para una marcha), crecer de estrofa en
+  estrofa, bajar al final, o cambiar solo en unos compases. Tres planes listos («Natural», «Oración», «Marcha o
+  alabanza») y cada estrofa, la entrada, el final y cualquier tramo a mano. Las marcas salen en la partitura.
+- **Finales «Amén largo» y «Lejano»**, y en la introducción **la melodía pasa de un instrumento a otro**
+  (flauta, oboe, clarinete, o responde el piano).
+- **Nunca se corta de golpe.** Donde pides que no suene el piano o ningún instrumento, la pista termina antes como
+  un pianista (acorde sostenido, más suave) y vuelve a entrar suave.
+- **Entrada y final a tu medida.** En «Estrofas e interludios» eliges cuántos compases y cuántos acordes toca el
+  piano antes de la estrofa 1 (termina en la segunda, que pide la entrada) y después de la última nota (termina en la
+  primera), como ya se podía entre estrofas.
+- **Compases entre estrofas, siempre a mano.** Si al crear la pista estaba desmarcado «Interludio entre estrofas»,
+  el reproductor escondía los compases entre estrofas y no había cómo volver a ponerlos. Ahora la pestaña se llama
+  «Estrofas e interludios» y tiene la casilla para encenderlos; se guarda para ese himno.
+
 ## 0.13.0 — diciembre de 2026
 
 - **Nuevo: «🎹 Crear pista».** Una pista de piano para acompañar al coro, hecha con la armonía del himno: tres
