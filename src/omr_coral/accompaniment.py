@@ -1179,12 +1179,110 @@ def _sections(sections) -> list[dict]:
             a, b = int(s["from"]), int(s["to"])
         except (TypeError, ValueError, KeyError):
             continue
-        out.append({"from": min(a, b), "to": max(a, b),
-                    "texture": s.get("texture") if s.get("texture") in TEXTURES else "",
-                    "character": s.get("character") if s.get("character") in CHARACTERS else "",
-                    "variant": int(s.get("variant") or 0) if int(s.get("variant") or 0) in (1, 2, 3) else 0,
-                    "dynamic": s.get("dynamic") if s.get("dynamic") in SECTION_DYNAMICS else ""})
+        sec = {"from": min(a, b), "to": max(a, b),
+               "texture": s.get("texture") if s.get("texture") in TEXTURES else "",
+               "character": s.get("character") if s.get("character") in CHARACTERS else "",
+               "variant": int(s.get("variant") or 0) if int(s.get("variant") or 0) in (1, 2, 3) else 0,
+               "dynamic": s.get("dynamic") if s.get("dynamic") in SECTION_DYNAMICS else ""}
+        if s.get("part") in PARTS:   # a stretch of what the track adds: «from»/«to» count its measures from 1
+            sec["part"] = s["part"]
+        out.append(sec)
     return out
+
+
+# the parts the track adds around the hymn, which the user may also change by stretches
+PARTS = {"intro": "Introducción", "final": "Final"}
+
+
+def _part_of(m: dict) -> str | None:
+    """"" for a measure of the hymn, "intro" / "final" for one the track adds, None otherwise."""
+    if m.get("coda") or m.get("number") == "final":
+        return "final"
+    if m.get("intro") or m.get("number") in ("intro", "inicio"):
+        return "intro"
+    return "" if isinstance(m.get("number"), int) else None
+
+
+def _section_measures(ms: list[dict], sec: dict) -> list[dict]:
+    """The measures of a stretch: by the hymn's numbers, or counted from 1 inside the introduction or
+    the final the track adds."""
+    part = sec.get("part") or ""
+    if part:
+        own = [m for m in ms if _part_of(m) == part]
+        return own[max(0, sec["from"] - 1):sec["to"]]
+    return [m for m in ms if isinstance(m.get("number"), int) and sec["from"] <= m["number"] <= sec["to"]]
+
+
+def _segs_from_notes(notes: list[dict], measures: list[dict], default_key: int) -> list[dict]:
+    """The chords the track plays (as `harmony` gives them) read back from its own notes: what a stretch
+    of the introduction or the final is made of, to play it another way."""
+    out, prev = [], None
+    for t in _chord_timeline(notes, measures):
+        pcs, bass = set(t["pcs"]), t["bass"]
+        chord = name_chord(pcs, bass) or _infer(pcs, _key_at(measures, t["start"], default_key), prev)
+        if chord is None:
+            continue
+        prev = chord
+        out.append({"start": t["start"], "end": t["end"], "root": chord[0], "quality": chord[1],
+                    "shape": _SHAPE.get(chord[1], chord[2]), "bass": 43 + (bass - 43) % 12, "written": True})
+    return out
+
+
+def _apply_part_sections(out: dict, sections: list[dict], style: str, variant: int) -> list[tuple[float, float]]:
+    """The stretches the user changed inside the introduction or the final (music the track made):
+    played again from their own chords, another way; the tune the piano plays there stays. Returns the
+    spans where no instrument plays («Sin ningún instrumento»), cut after `_instruments`."""
+    piano = out["voices"][-1]["notes"]
+    ms, key0, hush = out["measures"], out.get("key", 0), []
+    for sec in sections:
+        if not sec.get("part"):
+            continue
+        span = _section_measures(ms, sec)
+        if not span:
+            continue
+        a, z = span[0]["start"], span[-1]["start"] + span[-1]["length"]
+        bar_end, ring = z, 0.0
+        if span[-1] is ms[-1]:
+            z = float("inf")   # the last chord may ring past the last measure: the new one rings as long
+            ring = max((n["start"] + n["dur"] - bar_end for n in piano if n["start"] >= a - _EPS), default=0.0)
+        if sec["texture"] in ("silencio", "nada"):
+            piano = _clear(piano, a, z)
+            if sec["texture"] == "nada":
+                hush.append((a, z))
+            continue
+        if not (sec["texture"] or sec["character"] or sec["variant"]):
+            continue   # only its loudness (`_dynamics`)
+        here_notes = [n for n in piano if a - _EPS <= n["start"] < z - _EPS]
+        segs = _segs_from_notes(here_notes, span, key0)
+        if not segs:
+            continue
+        ch = sec["character"]
+        if ch == "tension":
+            segs = _tense(segs, out)
+        elif ch == "calma":
+            segs = _calm(segs)
+        tex = sec["texture"] or style
+        v = sec["variant"] or variant
+        if tex == "pulso":
+            tex, v = "sostenido", 3
+        elif tex == "himno":
+            tex = "sostenido"
+        elif ch == "calma" and tex == "sostenido" and v == 2:
+            v = 1
+        tune = [{"start": n["start"], "dur": n["dur"], "midi": n["midi"]} for n in here_notes if n.get("mel")]
+        src = dict(out, measures=ms, wide=out["accomp"].get("wide", False),
+                   voices=[{"id": "soprano", "notes": tune, "words": []}])
+        made = _tagged(_STYLE_FN[tex](src, segs, bool(tune), v), segs)
+        scale = {"tension": 1.12, "calma": 0.75}.get(ch, 1.0)
+        new = [dict(n, dur=round(min(n["dur"], z - n["start"]), 6), vel=round(min(1.0, n["vel"] * scale), 3))
+               for n in made if a - _EPS <= n["start"] < z - _EPS]
+        if ring > _EPS:
+            for n in new:
+                if abs(n["start"] + n["dur"] - bar_end) < _EPS:
+                    n["dur"] = round(n["dur"] + ring, 6)
+        piano = _clear(piano, a, z) + new
+    out["voices"][-1]["notes"] = piano
+    return hush
 
 
 def _seg(start, end, root, quality, bass=None) -> dict:
@@ -1636,6 +1734,8 @@ def _apply_sections(piano: list[dict], sections: list[dict], data: dict, segs: l
     measures = data["measures"]
     shaped = {"": segs}
     for sec in sections:
+        if sec.get("part"):
+            continue   # the introduction or the final: once the track has made them (`_apply_part_sections`)
         if sec["texture"] in ("silencio", "nada"):
             mute.append([sec["from"], sec["to"]])
             if sec["texture"] == "nada":   # every instrument silent there (cut after `_instruments`)
@@ -2201,6 +2301,7 @@ def _accompany(data: dict, style: str = "arpegio", intro: bool = True, interlude
     else:
         out = _opening(out, opening, key0)
     out["accomp"]["gaps_filled"] = _no_gaps(out, interludes)
+    part_hush = _apply_part_sections(out, sections, style, variant)
     ends_out = [k for k in range(len(out["measures"])) if not out["measures"][k]["silent"]
                 and (k + 1 == len(out["measures"]) or out["measures"][k + 1]["silent"])]
     move = _pace(move)
@@ -2218,9 +2319,10 @@ def _accompany(data: dict, style: str = "arpegio", intro: bool = True, interlude
         out["accomp"].update(cleaned=c, lowered=mv)
     out["accomp"]["clean"] = bool(clean)
     out = _instruments(out, lead, extras, descant, stagger, where, relay, parts)
-    if hush:   # «Sin ningún instrumento»: the choir alone in those measures
+    if hush or part_hush:   # «Sin ningún instrumento»: the choir alone in those measures (or silence)
         spans = [(m["start"], m["start"] + m["length"]) for m in out["measures"]
                  if isinstance(m.get("number"), int) and any(a <= m["number"] <= b for a, b in hush)]
+        spans += [(a, z if z != float("inf") else 1e9) for a, z in part_hush]
         for v in out["voices"]:
             if v["id"] == "piano" or v.get("inst"):
                 v["notes"] = _minus(_soft_edges(v["notes"], _joined(spans), out["measures"], hold=v["id"] == "piano"), spans)
@@ -3776,8 +3878,8 @@ def _dynamics(out: dict, plan: str = "", per_stanza=None, entry: str = "", final
         return prev[1]
 
     spans = []
-    for sec in secs:   # stretches set by hand (measure numbers of the hymn)
-        span = [m for m in ms if isinstance(m.get("number"), int) and sec["from"] <= m["number"] <= sec["to"]]
+    for sec in secs:   # stretches set by hand (measure numbers of the hymn, or inside the intro / final)
+        span = _section_measures(ms, sec)
         if not span:
             continue
         a, z = min(m["start"] for m in span), max(m["start"] + m["length"] for m in span)

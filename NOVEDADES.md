@@ -6,6 +6,14 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## Próxima versión
+
+- **Cambiar la introducción y el final de la pista por tramos.** En «Un tramo» ya se pueden elegir también los
+  compases que la pista toca sola antes y después del himno (clic en la partitura, o «de la introducción» / «del
+  final»): otra forma de tocarlos, más tensión o más tranquilo, otra variante, más suave o más fuerte, o en silencio.
+- **«Aplicar a este tramo» más claro:** el aviso sale justo debajo del botón (antes salía arriba y parecía que no
+  hacía nada) y el botón se enciende cuando eliges qué cambiar.
+
 ## 0.15.0 — diciembre de 2026
 
 - **✨ Pista recomendada:** al crear una pista, Coralis elige con reglas cómo acompañar cada himno (según su compás,

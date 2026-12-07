@@ -292,6 +292,37 @@ def test_calmer_and_another_texture_in_a_stretch():
     assert not any(4 <= n["start"] < 8 for n in silent["voices"][-1]["notes"])
 
 
+def test_stretches_of_the_intro_and_the_final_the_track_adds():
+    data = _hymn()
+    base = accompany(data, "arpegio", final={"measures": 2, "chords": 2})
+    ms = base["measures"]
+    coda = [m for m in ms if m.get("coda")]
+    intro = [m for m in ms if m.get("intro")]
+    assert len(coda) == 2 and intro
+    a = coda[0]["start"]
+    at = lambda out: [n for n in out["voices"][-1]["notes"] if n["start"] >= a - 1e-6]
+    before = lambda out: [n for n in out["voices"][-1]["notes"] if n["start"] < a - 1e-6]
+    assert at(base)
+    # the final, measures 1-2 of it: silent, then held chords, then softer; the hymn does not change
+    quiet = accompany(data, "arpegio", final={"measures": 2, "chords": 2},
+                      sections=[{"part": "final", "from": 1, "to": 2, "texture": "silencio"}])
+    assert not at(quiet) and before(quiet) == before(base)
+    held = accompany(data, "arpegio", final={"measures": 2, "chords": 2},
+                     sections=[{"part": "final", "from": 1, "to": 2, "texture": "sostenido"}])
+    assert at(held) and min(n["dur"] for n in at(held)) >= 0.9 and at(held) != at(base)
+    soft = accompany(data, "arpegio", final={"measures": 2, "chords": 2},
+                     sections=[{"part": "final", "from": 2, "to": 2, "dynamic": "pp"}])
+    b = coda[1]["start"]
+    assert max(n["vel"] for n in at(soft) if n["start"] >= b) < max(n["vel"] for n in at(base) if n["start"] >= b)
+    # a stretch of the final never touches the hymn's measures with the same numbers
+    assert before(soft) == before(base)
+    # the first measure of the introduction, silent
+    i0 = intro[0]
+    out = accompany(data, "arpegio", final={"measures": 2, "chords": 2},
+                    sections=[{"part": "intro", "from": 1, "to": 1, "texture": "silencio"}])
+    assert not any(i0["start"] <= n["start"] < i0["start"] + i0["length"] for n in out["voices"][-1]["notes"])
+
+
 def test_chosen_chords_between_stanzas():
     """2 measures and 3 chords between the stanzas: I (3 beats) → IV (3) → V7 (2), into the entry."""
     out = accompany(_hymn(), "sostenido", intro=False, sus=False, between={"1": {"measures": 2, "chords": 3}})

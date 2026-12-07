@@ -494,8 +494,14 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
        (nunca un acorde que choque con lo que se canta). «Más tranquilo» deja acordes sin séptima y toca más suave.
      - **Variante** de ese tramo.
 
-     Pulsa **«Aplicar a este tramo»**. Los tramos cambiados quedan en una lista: **«↻ Otra opción»** prueba otra
+     Pulsa **«Aplicar a este tramo»** (se enciende cuando eliges algo que cambiar; si falta algo, el aviso sale justo
+     debajo). Los tramos cambiados quedan en una lista: **«↻ Otra opción»** prueba otra
      manera de tocar ese tramo, un clic en el tramo lo carga para cambiarlo y **✕** lo deja como el resto.
+
+     **La introducción y el final** que toca la pista sola también se cambian así: haz clic en sus compases en la
+     partitura, o elige «de la introducción» / «del final» junto a los números (sus compases se cuentan desde 1:
+     «del compás 1 al 2 del final»). Cuántos compases dura el final y con qué acordes se elige en **Estrofas →
+     Entrada y final**.
 7. **«⬇ Guardar…»**: el **audio mp3** de la pista, el **MIDI** o la **partitura** (MusicXML para MuseScore): solo el piano, o
    **el coro con su letra y el piano**, para ver dónde entra cada voz (con la introducción, los interludios y el final), en el tono y la velocidad elegidos, en la carpeta del himno.
 

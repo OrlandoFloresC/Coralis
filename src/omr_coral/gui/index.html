@@ -689,10 +689,11 @@
         <div id="ptBetweenBox"><h4>Compases entre estrofas</h4><div id="ptBetween"></div></div>
         </div>
         <div class="pt-tab" data-tab="section">
-        <details class="explain"><summary>¿Qué hay aquí?</summary><p>Un <b>tramo</b> son unos compases seguidos (por ejemplo del 9 al 16). Aquí cambias solo esos: que el piano calle, que toque más suave o con más tensión, o de otra manera. Elige los compases (o haz clic en la partitura), cómo se toca, y pulsa «Aplicar a este tramo». Los tramos cambiados aparecen abajo; con ✕ vuelven a ser como el resto.</p></details>
+        <details class="explain"><summary>¿Qué hay aquí?</summary><p>Un <b>tramo</b> son unos compases seguidos (por ejemplo del 9 al 16). Aquí cambias solo esos: que el piano calle, que toque más suave o con más tensión, o de otra manera. Elige los compases (o haz clic en la partitura), cómo se toca, y pulsa «Aplicar a este tramo». También sirve para la <b>introducción</b> y el <b>final</b> que toca la pista sola: elige «de la introducción» o «del final» (sus compases se cuentan desde 1) o haz clic en ellos en la partitura. Los tramos cambiados aparecen abajo; con ✕ vuelven a ser como el resto.</p></details>
         <div class="pl-controls">
-          <label title="Escribe el primer y el último compás del tramo que quieres cambiar (los números de la partitura), o usa «Elegir en la partitura». Luego elige cómo se toca ese tramo y pulsa «Aplicar a este tramo»: el resto de la pista no cambia">Del compás <input type="number" id="ptA" min="1" style="width:64px"> al
+          <label title="Escribe el primer y el último compás del tramo que quieres cambiar, o usa «Elegir en la partitura». En el himno son los números de la partitura; en la introducción y el final que agrega la pista se cuentan desde 1 (el 1.º compás del final, el 2.º…). Luego elige cómo se toca ese tramo y pulsa «Aplicar a este tramo»: el resto de la pista no cambia">Del compás <input type="number" id="ptA" min="1" style="width:64px"> al
             <input type="number" id="ptB" min="1" style="width:64px"></label>
+          <select id="ptPart" title="Dónde está el tramo: en el himno, o en la introducción o el final que toca la pista sola"><option value="">del himno</option><option value="intro">de la introducción</option><option value="final">del final</option></select>
           <button class="btn" type="button" id="ptPick" title="Haz clic en el primer compás y luego en el último">👆 Elegir en la partitura</button>
         </div>
         <div class="pl-controls">
@@ -702,6 +703,7 @@
           <label title="La misma armonía tocada de otra manera, solo en este tramo. «Como el resto»: la variante de toda la pista">Variante <select id="ptSecVar"><option value="0">Como el resto</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
           <button class="btn primary" type="button" id="ptApply">Aplicar a este tramo</button>
         </div>
+        <p class="hint" id="ptMsg" style="margin:4px 0 0"></p>
         <div id="ptSections"></div>
         </div>
         </details>
@@ -3489,12 +3491,13 @@ function renderTrackTools() {
     const what = [s.texture ? d.textures[s.texture] : "", s.character ? d.characters[s.character] : "",
                   s.dynamic && d.section_dynamics ? d.section_dynamics[s.dynamic] : "", s.variant ? "variante " + s.variant : ""]
       .filter(Boolean).join(" · ") || "como el resto";
-    return `<div class="pt-row"><span class="pt-what" onclick="editSection(${i})" title="Cambiar este tramo"><b>${rng(s.from, s.to)}</b>: ${esc(what)}</span>
+    return `<div class="pt-row"><span class="pt-what" onclick="editSection(${i})" title="Cambiar este tramo"><b>${esc(sectionLabel(s))}</b>: ${esc(what)}</span>
       ${s.texture === "silencio" ? "" : `<button class="btn" onclick="cycleSection(${i})" title="Otra manera de tocar este tramo">↻ Otra opción</button>`}
       <button class="btn" onclick="removeSection(${i})" title="Que vuelva a ser como el resto">✕</button></div>`;
   }).concat(a.mute.map(([x, y], i) => `<div class="pt-row"><span class="pt-what"><b>${rng(x, y)}</b>: sin piano</span>
       <button class="btn" onclick="removeMute(${i})" title="Volver a poner el piano">✕</button></div>`));
   $("ptSections").innerHTML = rows.join("");
+  updateApply();
   markRange();
 }
 // where each stanza starts (hymn measure numbers): found by the program, or set here
@@ -3546,29 +3549,69 @@ function setBetween(i, what, value) {
              : `✓ Entre la estrofa ${i} y la ${i + 1}: ${value} compás(es).`);
 }
 function hymnNumbers() { return pl.data.measures.map((m) => m.number).filter((x) => typeof x === "number"); }
+// where a measure is: "" in the hymn, "intro" / "final" in what the track adds (null: an interlude's)
+function partOf(m) {
+  if (m.coda || m.number === "final") return "final";
+  if (m.intro || m.number === "intro" || m.number === "inicio") return "intro";
+  return typeof m.number === "number" ? "" : null;
+}
+const PART_NAMES = {"": "del himno", intro: "de la introducción", final: "del final"};
+function partMeasures(part) { return pl.data.measures.map((m, k) => k).filter((k) => partOf(pl.data.measures[k]) === part); }
+function rangeIndexes(part, a, b) {   // indexes (in the track) of the measures of a stretch
+  const lo = Math.min(a, b), hi = Math.max(a, b);
+  if (part) return partMeasures(part).slice(lo - 1, hi);
+  return pl.data.measures.map((m, k) => k).filter((k) => { const n = pl.data.measures[k].number; return typeof n === "number" && n >= lo && n <= hi; });
+}
+function sectionLabel(s) {
+  const r = s.from === s.to ? `c. ${s.from}` : `c. ${s.from}–${s.to}`;
+  return s.part === "intro" ? `Introducción, ${r}` : s.part === "final" ? `Final, ${r}` : r;
+}
+function ptSay(text) { $("ptMsg").textContent = text; }
 function readRange() {
-  const nums = hymnNumbers(), max = Math.max(...nums), min = Math.min(...nums);
+  const part = $("ptPart").value;
+  let min = 1, max;
+  if (part) {
+    max = partMeasures(part).length;
+    if (!max) { ptSay(part === "final" ? "Esta pista no tiene final después de la última nota (elígelo en Estrofas → Entrada y final)." : "Esta pista no tiene introducción."); return null; }
+  } else {
+    const nums = hymnNumbers(); max = Math.max(...nums); min = Math.min(...nums);
+  }
   const a = Math.round(+$("ptA").value), b = Math.round(+$("ptB").value || a);
-  if (!(a >= min && a <= max && b >= min && b <= max)) { $("plLoad").textContent = `Escribe compases del ${min} al ${max} (o elígelos en la partitura).`; return null; }
+  if (!(a >= min && a <= max && b >= min && b <= max)) {
+    ptSay(part ? `${part === "final" ? "El final" : "La introducción"} tiene ${max} compás(es): escribe del 1 al ${max} (o elígelos en la partitura).`
+               : `Escribe compases del ${min} al ${max} (o elígelos en la partitura). Para la introducción o el final, cambia «del himno».`);
+    return null;
+  }
   return [Math.min(a, b), Math.max(a, b)];
 }
-function applySection() {
+function sectionChoice() { return {texture: $("ptTex").value, character: $("ptChar").value, variant: +$("ptSecVar").value, dynamic: $("ptSecDyn").value}; }
+function updateApply() {   // «Aplicar a este tramo» only once something is chosen
+  const c = sectionChoice(), any = !!(c.texture || c.character || c.variant || c.dynamic);
+  $("ptApply").disabled = !any;
+  $("ptApply").title = any ? "Rehace la pista con este cambio en esos compases" : "Primero elige qué cambiar: cómo se toca, el carácter, la intensidad o la variante";
+}
+async function applySection() {
   const r = readRange();
   if (!r) return;
-  const s = {from: r[0], to: r[1], texture: $("ptTex").value, character: $("ptChar").value, variant: +$("ptSecVar").value, dynamic: $("ptSecDyn").value};
-  if (!s.texture && !s.character && !s.variant && !s.dynamic) { $("plLoad").textContent = "Elige qué cambiar: cómo se toca, el carácter, la intensidad o la variante."; return; }
-  pl.accomp.sections = pl.accomp.sections.filter((x) => !(x.from === s.from && x.to === s.to)).concat([s]);
-  regenTrack(`✓ Compases ${s.from} a ${s.to} cambiados.`);
+  const part = $("ptPart").value;
+  const s = Object.assign({from: r[0], to: r[1]}, sectionChoice(), part ? {part} : {});
+  if (!s.texture && !s.character && !s.variant && !s.dynamic) { ptSay("Elige qué cambiar: cómo se toca, el carácter, la intensidad o la variante."); return; }
+  pl.accomp.sections = pl.accomp.sections.filter((x) => !(x.from === s.from && x.to === s.to && (x.part || "") === part)).concat([s]);
+  ptSay("Rehaciendo la pista…");
+  await regenTrack(`✓ ${sectionLabel(s)} cambiado.`);
+  ptSay($("plLoad").textContent);
 }
 function editSection(i) {
   const s = pl.accomp.sections[i];
-  $("ptA").value = s.from; $("ptB").value = s.to; $("ptTex").value = s.texture; $("ptChar").value = s.character; $("ptSecVar").value = String(s.variant || 0); $("ptSecDyn").value = s.dynamic || "";
-  markRange(); goToNumber(s.from);
+  $("ptA").value = s.from; $("ptB").value = s.to; $("ptPart").value = s.part || ""; $("ptTex").value = s.texture; $("ptChar").value = s.character; $("ptSecVar").value = String(s.variant || 0); $("ptSecDyn").value = s.dynamic || "";
+  updateApply(); markRange();
+  const k = rangeIndexes(s.part || "", s.from, s.from)[0];
+  if (k !== undefined && !pl.playing) goToMeasure(k);
 }
 function cycleSection(i) {
   const s = pl.accomp.sections[i];
   s.variant = ((s.variant || pl.accomp.variant || 1) % 3) + 1;
-  regenTrack(`✓ Compases ${s.from} a ${s.to}: variante ${s.variant}.`);
+  regenTrack(`✓ ${sectionLabel(s)}: variante ${s.variant}.`);
 }
 function removeSection(i) { pl.accomp.sections = pl.accomp.sections.filter((_, j) => j !== i); regenTrack("✓ Ese tramo vuelve a ser como el resto."); }
 function goToNumber(n) {
@@ -3580,8 +3623,7 @@ function markRange() {   // the chosen stretch, shaded on the score
   for (const r of $("plScoreView").querySelectorAll("rect.sv-sel")) r.remove();
   const a = Math.round(+$("ptA").value), b = Math.round(+$("ptB").value || a);
   if (!(a > 0)) return;
-  pl.data.measures.forEach((m, k) => {
-    if (typeof m.number !== "number" || m.number < Math.min(a, b) || m.number > Math.max(a, b)) return;
+  rangeIndexes($("ptPart").value, a, b).forEach((k) => {
     const g = sv.meas[k];
     if (!g) return;
     let bb;
@@ -3593,13 +3635,20 @@ function markRange() {   // the chosen stretch, shaded on the score
   });
 }
 function pickOnScore(k) {   // «👆 Elegir en la partitura»: first click the first measure, then the last one
-  const n = pl.data.measures[k].number;
-  if (typeof n !== "number") { $("plScoreMsg").textContent = "Ese compás lo agrega la pista (introducción, interludio o final): elige uno del himno."; return; }
-  if (pl.pick === 1) { $("ptA").value = n; $("ptB").value = n; pl.pick = 2; $("plScoreMsg").textContent = `Desde el compás ${n}. Ahora haz clic en el último compás del tramo.`; }
-  else {
+  const m = pl.data.measures[k], part = partOf(m);
+  const say = (t) => { $("plScoreMsg").textContent = t; ptSay(t); };
+  if (part === null) { say("Ese compás es de un interludio: elige uno del himno, de la introducción o del final (los interludios se cambian en Estrofas)."); return; }
+  // in the hymn, its number; in the introduction or the final, its place there (1, 2, …)
+  const n = part ? partMeasures(part).indexOf(k) + 1 : m.number;
+  const where = part ? ` ${PART_NAMES[part]}` : "";
+  if (pl.pick === 1) {
+    $("ptPart").value = part; $("ptA").value = n; $("ptB").value = n; pl.pick = 2;
+    say(`Desde el compás ${n}${where}. Ahora haz clic en el último compás del tramo.`);
+  } else {
+    if (part !== $("ptPart").value) { say(`El tramo tiene que quedar todo ${PART_NAMES[$("ptPart").value]}: haz clic en el último compás ahí.`); return; }
     const a = +$("ptA").value;
     $("ptA").value = Math.min(a, n); $("ptB").value = Math.max(a, n); pl.pick = 0;
-    $("plScoreMsg").textContent = `Tramo: compases ${Math.min(a, n)} a ${Math.max(a, n)}. Elige cómo se toca y pulsa «Aplicar a este tramo».`;
+    say(`Tramo: compases ${Math.min(a, n)} a ${Math.max(a, n)}${where}. Elige cómo se toca y pulsa «Aplicar a este tramo».`);
     $("ptPick").classList.remove("primary");
   }
   markRange();
@@ -3607,7 +3656,8 @@ function pickOnScore(k) {   // «👆 Elegir en la partitura»: first click the 
 function startPick() {
   if (!$("plShowScore").checked) { $("plShowScore").checked = true; loadScoreView(); }
   pl.pick = 1; $("ptPick").classList.add("primary");
-  $("plScoreMsg").textContent = "Haz clic en el primer compás del tramo.";
+  $("plScoreMsg").textContent = "Haz clic en el primer compás del tramo (también sirven los de la introducción y el final).";
+  ptSay("Haz clic en la partitura en el primer compás del tramo, luego en el último.");
 }
 // the track's settings as they were made (for «↶ Deshacer»): everything but what only steers the request
 function trackSnapshot(a) {
@@ -3974,6 +4024,8 @@ window.addEventListener("pywebviewready", async () => {
   $("ptGrow").addEventListener("change", () => { pl.accomp.grow = $("ptGrow").checked; regenTrack(pl.accomp.grow ? "✓ La pista crece de estrofa en estrofa." : "✓ Todas las estrofas iguales."); });
   $("ptPick").addEventListener("click", startPick);
   $("ptA").addEventListener("input", markRange); $("ptB").addEventListener("input", markRange);
+  $("ptPart").addEventListener("change", () => { ptSay(""); markRange(); });
+  for (const id of ["ptTex", "ptChar", "ptSecVar", "ptSecDyn"]) $(id).addEventListener("change", () => { ptSay(""); updateApply(); });
   $("ptSaveXml").addEventListener("click", () => runSave("xml", "choir"));
   $("lyBack").addEventListener("click", closeLyrics);
   $("lyNotes").addEventListener("click", () => { const r = ly.run_dir; ly = null; openLyricNotes(r); });
