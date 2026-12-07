@@ -258,7 +258,9 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
    oración) y elige con reglas cómo acompañarlo; al abrir la pista te dice por qué. Siempre sale lo mismo para el
    mismo himno (nada al azar), y después puedes cambiar lo que quieras. Un himno que ya tenía pista se queda como lo
    dejaste; para pedir la recomendada, «✨ Recomendado» arriba en «Ajustar esta pista». Las otras opciones:
-   «Arpegiado suave» (acordes arriba y el acorde desplegado abajo), «Acordes largos»
+   «Como un pianista» (la mano izquierda tranquila, el bajo y la quinta una nota cada medio compás, y arriba el acorde
+   sin la nota que canta la soprano, como tocan los pianistas en los arreglos de coro; es la recomendada en himnos de
+   2 o 4 tiempos), «Arpegiado suave» (acordes arriba y el acorde desplegado abajo), «Acordes largos»
    (acordes que se sostienen) o «Alternando» (el bajo solo al empezar el compás y la mano derecha, en corcheas,
    alterna una nota grave del acorde y dos notas arriba, como en los arreglos de coro; queda bien bajo un solo o un
    unísono, y también se puede pedir solo para unos compases en «Un tramo») o «Bajo marcado» (el bajo grave

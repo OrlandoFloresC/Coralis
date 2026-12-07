@@ -368,8 +368,13 @@ def test_the_track_grows_from_stanza_to_stanza():
 
 def test_fills_at_the_end_of_a_phrase():
     """A whole note held (4 beats): the right hand fills its second half with a run by step that
-    leads to the next sung note (here C5 again: from below, B–A–G… up to it); not before a stanza."""
+    leads to the next sung note (here C5 again: from below, B–A–G… up to it); not before a stanza.
+    Only at a phrase's real end (a comma on its syllable, or the melody resting): a long note inside a
+    phrase is left alone, as the pianists of the arrangements do."""
     data = _hymn()
+    inside = accompany(data, "sostenido", intro=False, grow=False)   # no words: no phrase ends there
+    assert inside["voices"][-1]["notes"] == accompany(data, "sostenido", intro=False, grow=False, fills=False)["voices"][-1]["notes"]
+    data["voices"][0]["words"] = [{"start": 0.0, "text": "luz,", "syl": "single"}]
     out = accompany(data, "sostenido", intro=False, grow=False)
     plain = accompany(data, "sostenido", intro=False, grow=False, fills=False)
     extra = sorted((n["start"], n["midi"]) for n in out["voices"][-1]["notes"]
@@ -925,6 +930,9 @@ def test_introductions_that_do_not_sound_cut_off():
         assert {x["midi"] % 12 for x in last} <= {7, 11, 2, 5, 0}                     # the dominant (sus4, then 7)
         assert max(x["vel"] for x in intro if x["start"] < 4) < max(x["vel"] for x in intro if 8 <= x["start"] < 12)
         assert all("ch" in x for x in intro)
+        # the left hand calm, as the pianists play alone: one note a figure (half a 4/4 measure) or a chord, no eighths
+        lh = sorted({x["start"] for x in intro if x.get("hand") == "lh"})
+        assert len(lh) <= 9 and all(abs(x - round(x)) < 1e-6 for x in lh)
     assert accompany(data, intro_kind="nada")["accomp"]["intro_kind"] == "frase"
 
 
@@ -1168,7 +1176,7 @@ def test_recommended_settings_by_rules_same_answer_every_time():
     d = _hymn()
     a, b = recommend(d), recommend(d)
     assert a == b and a["why"]   # never at random, always with its reasons
-    assert a["opts"]["style"] in ("arpegio", "alternando", "marcado")
+    assert a["opts"]["style"] in ("arpegio", "alternando", "marcado", "pianista")
     praise = _hymn()
     words = "alabad al rey de gloria aleluya cantad con gozo victoria".split()
     praise["voices"][0]["words"] = [{"start": float(i), "text": w, "syl": "single"} for i, w in enumerate(words) if w != "-"]
@@ -1179,6 +1187,33 @@ def test_recommended_settings_by_rules_same_answer_every_time():
     assert recommend(prayer)["character"] == "oracion"
     out = accompany(d, **{k: v for k, v in a["opts"].items()})
     assert out["voices"][-1]["notes"]
+
+
+def test_like_a_pianist_calm_left_hand_and_the_tune_left_to_the_choir():
+    """«Como un pianista» (measured in 30 arrangements for choir and piano): under the choir the left hand
+    plays one bass note at each half of a 4/4 measure (root, then fifth while the chord lasts), in octaves
+    only at the start of a stanza and on its last chord; the right hand never doubles the soprano's note."""
+    d = _hymn()
+    out = accompany(d, "pianista", intro=False, fills=False, grow=False, colors=False, passing=0)
+    piano = out["voices"][-1]["notes"]
+    sop = next(v for v in out["voices"] if v["id"] == "soprano")["notes"]
+    sung = [m for m in out["measures"] if not m["silent"]]
+    lh = [n for n in piano if n["hand"] == "lh"]
+    beats = sum(m["length"] for m in sung)
+    assert len({n["start"] for n in lh if any(m["start"] <= n["start"] < m["start"] + m["length"] for m in sung)}) <= 0.55 * beats
+    # a whole-note chord: the bass, then its fifth at the half measure
+    m2 = sung[1]
+    lows = sorted((n["start"], n["midi"]) for n in lh if m2["start"] <= n["start"] < m2["start"] + 4)
+    assert [t - m2["start"] for t, _ in lows] == [0.0, 2.0] and (lows[1][1] - lows[0][1]) % 12 in (5, 7)
+    # the right hand leaves the soprano's note to the singers
+    for n in sop:
+        rh = [x["midi"] % 12 for x in piano if x["hand"] == "rh" and x["start"] <= n["start"] < x["start"] + x["dur"]]
+        assert n["midi"] % 12 not in rh
+    # octaves: only at the first chord of a stanza and on its last one
+    octs = {n["start"] for n in lh for o in lh if o["start"] == n["start"] and o["midi"] == n["midi"] - 12
+            and any(m["start"] <= n["start"] < m["start"] + m["length"] for m in sung)}
+    firsts = {out["measures"][k]["start"] for k in out["stanzas"]}
+    assert octs and all(t in firsts or any(m["start"] <= t < m["start"] + m["length"] for m in sung[3::4]) for t in octs)
 
 
 def _minor_hymn(final=(69, 64, 57, 45)):

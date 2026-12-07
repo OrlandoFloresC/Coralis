@@ -6,6 +6,21 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.16.0 — diciembre de 2026
+
+Pistas que suenan más como un pianista de verdad. Se midieron 30 arreglos para coro y piano. Bajo el coro, el
+pianista toca poco: la mano izquierda da más o menos una nota cada dos tiempos y casi nunca dobla la melodía.
+Coralis arpegiaba todo el tiempo y doblaba la melodía casi siempre.
+
+- **Nuevo estilo «Como un pianista».** Mano izquierda tranquila: el bajo y la quinta del acorde, una nota cada medio
+  compás (cada compás en 3/4), con la octava grave al empezar y al terminar cada estrofa. La mano derecha sostiene el
+  acorde sin la nota que canta la soprano, para no tapar al coro. Es lo que ahora recomienda «✨ Recomendado» en los
+  himnos de 2 o 4 tiempos (en 3/4 sigue «Alternando»).
+- **Rellenos solo al final de una frase.** Antes el piano rellenaba casi todas las notas largas de la soprano.
+  Ahora solo donde la frase termina de verdad: una coma o un punto en la letra, o la melodía que descansa.
+- **La introducción propia, más tranquila.** La mano izquierda ya no va en corcheas: toca el bajo y la quinta, una
+  nota cada medio compás, debajo del motivo del himno.
+
 ## 0.15.2 — diciembre de 2026
 
 - **«🎓 Aprende» vuelve a dibujar los ejemplos en Windows.** En la 0.15.1 (y antes) salía «No se pudo dibujar el
