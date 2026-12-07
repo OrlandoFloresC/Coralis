@@ -6,6 +6,12 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.15.2 — diciembre de 2026
+
+- **«🎓 Aprende» vuelve a dibujar los ejemplos en Windows.** En la 0.15.1 (y antes) salía «No se pudo dibujar el
+  ejemplo» y el primero se quedaba en «Dibujando…»: al armar la app faltaba un archivo que usa el programa que dibuja
+  las partituras.
+
 ## 0.15.1 — diciembre de 2026
 
 - **Cambiar la introducción y el final de la pista por tramos.** En «Un tramo» ya se pueden elegir también los

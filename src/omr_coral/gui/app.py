@@ -26,6 +26,7 @@ from webview.dom import DOMEventHandler
 from ..config import load_config
 
 APP_NAME = "Coralis"
+_LEARN_LOCK = threading.Lock()   # «Aprende» draws its examples one at a time
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp", ".webp"}
 INPUT_EXTS = IMAGE_EXTS | {".pdf"}
 HERE = Path(__file__).resolve().parent
@@ -876,12 +877,16 @@ class Api:
         """«Aprende»: a short example written in tinyNotation (c4 = middle C, quarter note; c'8 an
         octave up, eighth; r4 rest; c4_ma a syllable), drawn on its staff, with its notes to play:
         {"svg", "notes": [[offset in quarters, duration, midi], ...]}."""
-        import verovio
-        from music21 import clef, converter, key, meter, stream
+        with _LEARN_LOCK:   # the page asks for several at once: one at a time (see `main`)
+            return self._learn_example(spec)
 
-        from ..model.export import to_musicxml_string
-
+    def _learn_example(self, spec: dict) -> dict:
         try:
+            import verovio
+            from music21 import clef, converter, key, meter, stream
+
+            from ..model.export import to_musicxml_string
+
             time = spec.get("time")
             part = converter.parse("tinyNotation: " + (f"{time} " if time else "4/4 ") + spec.get("tiny", ""))
             measures = list(part.getElementsByClass(stream.Measure))
@@ -900,7 +905,8 @@ class Api:
                 off = float(n.getOffsetInHierarchy(part))
                 for p in getattr(n, "pitches", [n.pitch]):
                     notes.append([off, float(n.quarterLength), int(p.midi)])
-            verovio.enableLog(verovio.LOG_ERROR)
+            if hasattr(verovio, "enableLog"):   # (only to keep its warnings quiet)
+                verovio.enableLog(verovio.LOG_ERROR)
             tk = verovio.toolkit(False)
             tk.setResourcePath(str(Path(verovio.__file__).parent / "data"))
             tk.setOptions({"adjustPageHeight": True, "adjustPageWidth": True, "breaks": "none", "header": "none",
@@ -1326,6 +1332,15 @@ def main() -> int:
         import ctypes
 
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Coralis.App")
+    # Verovio loaded once here, before the window's threads use it («Aprende» asks for several examples at
+    # once). In the 0.15.1 app its DLL was missing (see coralis.spec) and a half-loaded Verovio gave
+    # «module 'verovio' has no attribute 'enableLog'». numpy first: it carries the same C++ runtime.
+    try:
+        import numpy  # noqa: F401
+        import verovio  # noqa: F401
+    except Exception:  # noqa: BLE001  (the window opens anyway; drawing says what failed)
+        traceback.print_exc()
+
     api = Api()
     window = webview.create_window(
         "Coralis · Partituras corales a MusicXML", str(HERE / "index.html"), js_api=api,

@@ -18,6 +18,15 @@ datas += collect_data_files("verovio")    # music fonts for drawing measures
 datas += [d for d in collect_data_files("music21") if "/corpus/" not in d[0].replace("\\", "/")]
 datas += collect_data_files("certifi")
 
+# Windows: Verovio's own C++ runtime (delvewheel puts it in site-packages/verovio.libs and verovio/__init__.py
+# adds that folder to the DLL search path). PyInstaller does not copy it: Verovio only worked when numpy had
+# loaded the same DLL first, and «Aprende», which loads Verovio first, failed ("enableLog", 0.15.1).
+import importlib.util
+binaries = []
+_vlibs = Path(importlib.util.find_spec("verovio").origin).parent.parent / "verovio.libs"
+if _vlibs.is_dir():
+    binaries += [(str(p), "verovio.libs") for p in _vlibs.glob("*.dll")]
+
 hiddenimports = collect_submodules("omr_coral") + collect_submodules("music21")
 hiddenimports = [h for h in hiddenimports if not h.startswith("music21.corpus.") and ".test" not in h]
 if sys.platform == "darwin":   # Apple's text recognizer (the lyrics read by Coralis itself)
@@ -28,6 +37,7 @@ if sys.platform == "win32":    # Windows' text recognizer (Windows.Media.Ocr), s
 a = Analysis(
     [str(ROOT / "packaging" / "coralis_main.py")],
     pathex=[str(ROOT / "src")],
+    binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
     excludes=["tkinter", "matplotlib", "IPython", "pytest", "scipy", "pandas", "PyQt5", "PyQt6", "PySide6"],
@@ -54,7 +64,7 @@ if sys.platform == "darwin":
         info_plist={
             "CFBundleName": "Coralis",
             "CFBundleDisplayName": "Coralis",
-            "CFBundleShortVersionString": "0.15.1",
+            "CFBundleShortVersionString": "0.15.2",
             "NSHighResolutionCapable": True,
             "LSMinimumSystemVersion": "12.0",
             "NSDocumentsFolderUsageDescription": "Coralis guarda las partituras convertidas en Documentos/Coralis.",
