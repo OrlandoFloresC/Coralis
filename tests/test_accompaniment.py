@@ -930,9 +930,10 @@ def test_introductions_that_do_not_sound_cut_off():
         assert {x["midi"] % 12 for x in last} <= {7, 11, 2, 5, 0}                     # the dominant (sus4, then 7)
         assert max(x["vel"] for x in intro if x["start"] < 4) < max(x["vel"] for x in intro if 8 <= x["start"] < 12)
         assert all("ch" in x for x in intro)
-        # the left hand calm, as the pianists play alone: one note a figure (half a 4/4 measure) or a chord, no eighths
+        # the left hand calm, as the pianists play alone: one note a figure (half a 4/4 measure), a step into
+        # the next chord on the last beat now and then; never eighths
         lh = sorted({x["start"] for x in intro if x.get("hand") == "lh"})
-        assert len(lh) <= 9 and all(abs(x - round(x)) < 1e-6 for x in lh)
+        assert len(lh) <= 12 and all(abs(x - round(x)) < 1e-6 for x in lh)
     assert accompany(data, intro_kind="nada")["accomp"]["intro_kind"] == "frase"
 
 
@@ -1214,6 +1215,40 @@ def test_like_a_pianist_calm_left_hand_and_the_tune_left_to_the_choir():
             and any(m["start"] <= n["start"] < m["start"] + m["length"] for m in sung)}
     firsts = {out["measures"][k]["start"] for k in out["stanzas"]}
     assert octs and all(t in firsts or any(m["start"] <= t < m["start"] + m["length"] for m in sung[3::4]) for t in octs)
+
+
+def test_ending_with_the_choir_the_piano_a_little_after():
+    """«coro» (as the pianists of 30 arrangements end): no new chords; the piano strikes the choir's last chord
+    with it, moves in eighths under it while it holds, and finishes one measure after with that chord rolled."""
+    out = accompany(_hymn(), "pianista", ending="coro", rit=False, colors=False)
+    assert out["accomp"]["ending"] == "coro"
+    coda = [m for m in out["measures"] if m.get("coda")]
+    assert len(coda) == 1
+    sung = [n for v in out["voices"] if v["id"] in ("soprano", "alto", "tenor", "bass") for n in v["notes"]]
+    lo = max(n["start"] for n in sung)
+    choir_end = max(n["start"] + n["dur"] for n in sung)
+    piano = out["voices"][-1]["notes"]
+    last_chord = {n["midi"] % 12 for n in sung if n["start"] == lo}
+    after = [n for n in piano if n["start"] >= lo - 1e-6]
+    assert {n["midi"] % 12 for n in after} <= last_chord | {(min(last_chord) + 0) % 12}   # only the choir's last chord
+    assert any(abs(n["start"] - lo) < 1e-6 for n in after)                                   # struck with the choir
+    assert any(abs(n["start"] - lo - 0.5) < 1e-6 for n in after)                             # moving under it
+    last_on = max(n["start"] for n in piano)
+    assert abs(last_on - coda[0]["start"]) < 1e-6 and coda[0]["start"] >= choir_end - 1e-6  # a little after
+    assert all(n.get("roll") is not None for n in piano if n["start"] == last_on)
+
+
+def test_like_a_pianist_the_fifth_not_played_ahead_of_the_next_bass():
+    """I → V: the fifth of I is the bass of V; the pianist does not play it ahead: the bass goes an octave."""
+    from omr_coral.accompaniment import style_pianist
+    d = _hymn()
+    segs = [{"start": 0.0, "end": 4.0, "root": 0, "quality": "M", "shape": (0, 4, 7), "bass": 48, "written": True},
+            {"start": 4.0, "end": 8.0, "root": 7, "quality": "M", "shape": (0, 4, 7), "bass": 43, "written": True},
+            {"start": 8.0, "end": 12.0, "root": 9, "quality": "m", "shape": (0, 3, 7), "bass": 45, "written": True}]
+    lh = sorted((n["start"], n["midi"]) for n in style_pianist(d, segs, melody=False) if n["hand"] == "lh" and n["start"] > 0)
+    at = dict(lh)
+    assert abs(at[2.0] - 48) == 12                  # C: C, then C an octave away (not G, the next bass)
+    assert (at[6.0] - at[4.0]) % 12 in (5, 7)       # G → A minor: G, then its fifth D as usual
 
 
 def _minor_hymn(final=(69, 64, 57, 45)):

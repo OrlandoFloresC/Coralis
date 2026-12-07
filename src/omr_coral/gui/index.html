@@ -608,6 +608,8 @@
         <div class="pt-tab" data-tab="sound">
         <details class="explain"><summary>¿Qué hay aquí?</summary><p>Aquí cambias <b>cómo toca el piano</b> en toda la pista: cómo empieza, la introducción, cómo termina, y pequeños detalles de pianista (el bajo que camina, rellenos, colores). Cada casilla y lista tiene su <span class="ibtn" style="pointer-events:none">i</span>: haz clic para saber qué hace. Lo que marques se oye al momento; si no te gusta, vuelve a desmarcarlo.</p></details>
         <div class="pl-controls">
+          <label title="Cómo toca el piano en toda la pista mientras canta el coro. «Como un pianista»: lo que hacen los pianistas de los arreglos para coro y piano: la mano izquierda tranquila (el bajo y la quinta, una nota cada medio compás) y la derecha con acordes sostenidos que dejan la melodía a los cantantes. «Arpegiado suave»: el acorde se despliega nota por nota. «Acordes largos»: acordes sostenidos (bueno con órgano). «Alternando»: el bajo solo al empezar el compás y la derecha alternando notas del acorde en corcheas. «Bajo marcado»: el bajo grave y corcheas que suben, para cantar fuerte. «Las 4 voces»: toca lo mismo que canta el coro, para ensayar. Solo unos compases distintos: pestaña «Un tramo»">Estilo del piano
+            <select id="ptStyle"></select></label>
           <label title="Qué tan fuerte o suave toca la pista en cada parte, como las marcas pp, p, mp, mf, f y ff de una partitura (pp = muy suave, ff = muy fuerte). «Natural»: la introducción suave para que la entrada no sea golpeada, la primera estrofa algo suave, las de en medio normales y la última fuerte; el final según cómo termina. «Oración»: todo suave. «Marcha o alabanza»: fuerte desde la primera nota, con el primer tiempo de cada compás un poco marcado. Cada estrofa, la entrada, el final y cualquier tramo se pueden cambiar a mano (pestañas «Estrofas e interludios» y «Un tramo»). Las marcas salen también en la partitura">Intensidad (dinámica)
             <select id="ptDyn"><option value="">Igual en toda la pista (como antes)</option>
               <option value="auto">Natural: entra suave, crece de estrofa en estrofa, la última fuerte</option>
@@ -635,8 +637,9 @@
               <option value="dominante">Sobre la dominante (el bajo repite la quinta, los acordes suben y crecen)</option>
               <option value="tonica">Sobre la tónica (el bajo queda en el tono, acordes tranquilos encima)</option>
               <option value="crece">Crece desde muy suave (acordes largos sobre la tónica, como en los arreglos de coro)</option></select></label>
-          <label title="Lo que toca el piano después de la última nota del coro. «Amén»: el cierre de los himnos (cuarto, cuarto menor, primera). «Acorde largo»: un solo acorde sostenido. «Repetir la última frase» o «Como en el principio»: el piano repite una frase y termina. Los demás son cierres más elaborados: pruébalos con «▶» y quédate con el que te guste">Cómo termina
+          <label title="Lo que toca el piano después de la última nota del coro. «Amén»: el cierre de los himnos (cuarto, cuarto menor, primera). «Con el coro»: como terminan los pianistas en los arreglos para coro y piano: sin acordes nuevos, el piano toca con el coro su último acorde, se mueve debajo mientras el coro lo sostiene y termina un compás después, con el acorde desplegado. «Acorde largo»: un solo acorde sostenido. «Repetir la última frase» o «Como en el principio»: el piano repite una frase y termina. Los demás son cierres más elaborados: pruébalos con «▶» y quédate con el que te guste">Cómo termina
             <select id="ptEnding"><option value="amen">Amén (cuarto, cuarto menor, primera)</option>
+              <option value="coro">Con el coro (el piano sigue bajo su último acorde y termina un poco después)</option>
               <option value="largo">Acorde largo</option><option value="frase">Repetir la última frase</option>
               <option value="inicio">Como en el principio (la introducción otra vez)</option>
               <option value="alto">Suave y en lo alto (el acorde sube y se apaga)</option>
@@ -3418,6 +3421,10 @@ function renderTrackTools() {
   $("ptColors").checked = a.colors !== false; $("ptSus").checked = a.sus !== false;
   $("ptMod").value = String(a.modulate || 0); show("ptModBox", n > 1);
   $("ptIntroKind").value = a.intro_kind || "frase"; $("ptDyn").value = a.dyn || "";
+  if (d.styles) {
+    $("ptStyle").innerHTML = Object.entries(d.styles).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join("");
+    $("ptStyle").value = (d.accomp && d.accomp.style) || a.style || "arpegio";
+  }
   $("ptModWay").value = ["sube", "directo", "vaiven"].includes(a.mod_way) ? a.mod_way : "baja"; show("ptModWayBox", n > 1 && !!a.modulate);
   $("ptMove").value = a.move === true ? "rapido" : (a.move || ""); show("ptMoveBox", n > 1);
   const ex = a.extras || [];
@@ -3963,6 +3970,12 @@ window.addEventListener("pywebviewready", async () => {
   $("ptRedo").addEventListener("click", () => trackUndo(true));
   try { $("ptMore").open = localStorage.getItem("coralis.ptMore") === "1"; } catch (e) { /* closed */ }
   $("ptMore").addEventListener("toggle", () => { try { localStorage.setItem("coralis.ptMore", $("ptMore").open ? "1" : "0"); } catch (e) { /* convenience */ } });
+  $("ptStyle").addEventListener("change", () => {
+    pl.accomp.style = $("ptStyle").value;
+    // these styles are a figure of their own: the stanza figures would cover them (as «✨ Recomendado» does)
+    if (["pianista", "alternando", "marcado", "himno"].includes(pl.accomp.style)) pl.accomp.figures = false;
+    regenTrack("✓ Estilo del piano: " + $("ptStyle").selectedOptions[0].textContent + ".");
+  });
   $("ptDyn").addEventListener("change", () => { pl.accomp.dyn = $("ptDyn").value; regenTrack(pl.accomp.dyn ? "✓ Intensidad: " + $("ptDyn").selectedOptions[0].textContent + ". Cada estrofa se cambia en «Estrofas e interludios»." : "✓ Intensidad igual en toda la pista."); });
   $("ptOpening").addEventListener("change", () => { pl.accomp.opening = $("ptOpening").value; regenTrack("✓ Comienzo cambiado."); });
   $("ptApply").addEventListener("click", applySection);

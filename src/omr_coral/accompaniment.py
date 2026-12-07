@@ -669,7 +669,9 @@ def style_pianist(data: dict, segs: list[dict], melody: bool = True, variant: in
     # where an octave goes: the first chord of every stanza and the last one
     firsts = {round(measures[k]["start"], 6) for k in (data.get("stanzas") or [0]) if k < len(measures)}
     lasts = {round(measures[k]["start"] + measures[k]["length"], 6) for k in _stanza_ends(measures)}
-    for s in segs:
+    alternating = repeats = 0
+    prev_bass = None
+    for j, s in enumerate(segs):
         pcs = chord_tones(s)
         b = _bass_for(s)
         while b > 52:
@@ -681,10 +683,31 @@ def style_pianist(data: dict, segs: list[dict], melody: bool = True, variant: in
         if variant != 3 and fifth_pc in pcs and fifth_pc != b % 12:
             alt = next((x for x in range(b - 7, b) if x % 12 == fifth_pc and x >= 36), None) or \
                   next((x for x in range(b + 1, b + 8) if x % 12 == fifth_pc), None)
+            nxt = segs[j + 1] if j + 1 < len(segs) and segs[j + 1]["start"] <= s["end"] + _EPS else None
+            if alt is not None and nxt is not None and _bass_for(nxt) % 12 == fifth_pc:
+                # the fifth is the next chord's bass (I → V): not played ahead of it; the bass an octave away
+                alt = b - 12 if b - 12 >= 33 else b + 12
+            elif alt is not None and len(_pieces(s, measures)) > 1:
+                # one chord in four that alternates goes root – octave instead of root – fifth (the pianists
+                # leap a fifth about three times as often as an octave: 32 % and 7-14 % of their bass moves)
+                alternating += 1
+                if alternating % 4 == 0:
+                    alt = b - 12 if b - 12 >= 33 else b + 12
         last = any(s["start"] < e - _EPS and s["end"] >= e - _EPS for e in lasts)
-        for i, (a, d, first) in enumerate(_pieces(s, measures)):
+        pieces = _pieces(s, measures)
+        if variant != 3 and prev_bass is not None and prev_bass == b:
+            # the bass would strike the same note again under a new chord: every other time an octave away
+            # (where the pianists' octave leaps are: chords change every beat or two in a hymn)
+            repeats += 1
+            if repeats % 2 == 0:
+                b = b - 12 if b - 12 >= 33 else b + 12
+        for i, (a, d, first) in enumerate(pieces):
             x = b if (i % 2 == 0 or alt is None) else alt
+            if i == 2 and variant != 3:   # a chord that lasts: its bass again once, an octave away (the pianists: 8 %; more
+                # than once bounced in the slow hymns' long chords)
+                x = b - 12 if b - 12 >= 33 else b + 12
             out.append(_note(a, d, x, 0.55 if first else 0.45, "lh"))
+            prev_bass = x
             octave = variant == 2 or (first and (round(a, 6) in firsts or last))
             if octave and x - 12 >= 33:
                 out.append(_note(a, d, x - 12, 0.45, "lh"))
@@ -2096,6 +2119,7 @@ def _chord_ending(choice: dict, data: dict, measures: list[dict], last: int, def
 
 
 ENDINGS = {"amen": "Amén (cuarto grado, cuarto menor, primera)", "largo": "Acorde largo",
+           "coro": "Con el coro (el piano sigue bajo su último acorde y termina un poco después)",
            "frase": "Repetir la última frase", "inicio": "Como en el principio (la introducción otra vez)",
            "alto": "Suave y en lo alto (el acorde sube y se apaga)",
            "prestado": "Con acordes prestados (♭VII → ♭VI → ♭VII → I)",
@@ -2303,9 +2327,13 @@ def _accompany(data: dict, style: str = "arpegio", intro: bool = True, interlude
         piano = _clear(piano, last["start"] + last["length"], float("inf")) + coda_notes
         measures[ends[-1] + 1:] = coda
     elif ends:   # the way it finishes, after the choir's last chord
-        coda_notes, coda = _ending(ending, full, segs, measures, ends[-1], key0, colors, ends[0], modulate)
         last = measures[ends[-1]]
-        piano = _clear(piano, last["start"] + last["length"], float("inf")) + coda_notes
+        lo = max((a for a, _z in sung if a < last["start"] + last["length"] - _EPS), default=last["start"])
+        coda_notes, coda = _ending(ending, full, segs, measures, ends[-1], key0, colors, ends[0], modulate,
+                                   sung_last=lo)
+        # «coro»: the piano plays from the choir's last chord on (it moves under it, then finishes)
+        cut = lo if ending == "coro" else last["start"] + last["length"]
+        piano = _clear(piano, cut, float("inf")) + coda_notes
         measures[ends[-1] + 1:] = coda   # (nothing is sung after the last stanza)
 
     out = copy.deepcopy(data)
@@ -3376,7 +3404,7 @@ def _inner(pcs: set[int], prev: list[int], top: int) -> list[int]:
 
 def _ending(kind: str, full: list[dict], segs: list[dict], measures: list[dict], last: int,
             default_key: int, colors: bool = False, first_end: int | None = None,
-            shift: int = 0) -> tuple[list[dict], list[dict]]:
+            shift: int = 0, sung_last: float | None = None) -> tuple[list[dict], list[dict]]:
     """The piano's last words after the choir's final chord, and the measures they take.
     «amen»: IV → iv → I (the plagal «Amen», warmed by the minor fourth); «largo»: the final chord again,
     broken from the bass up and left to ring; «frase»: the last phrase once more, then that chord;
@@ -3394,7 +3422,8 @@ def _ending(kind: str, full: list[dict], segs: list[dict], measures: list[dict],
     beat = beat_q(m["time"])
     t0 = m["start"] + m["length"]
     count = {"amen": 2, "largo": 1, "frase": 3, "inicio": 4, "alto": 2, "prestado": 3, "pedal": 4, "fuerte": 2,
-             "grande": 5, "apaga": 4, "vaiven": 3, "dominante": 4, "amen_largo": 3, "lejos": 3, "subida": 2}[kind]
+             "grande": 5, "apaga": 4, "vaiven": 3, "dominante": 4, "amen_largo": 3, "lejos": 3, "subida": 2,
+             "coro": 1}[kind]
     if kind == "prestado" and m["length"] <= 2 + _EPS:
         count = 4
     if kind in ("grande", "apaga", "vaiven", "dominante", "amen_largo", "lejos") and m["length"] <= 2 + _EPS:   # (one chord a measure)
@@ -3437,6 +3466,33 @@ def _ending(kind: str, full: list[dict], segs: list[dict], measures: list[dict],
         notes += chord(t0 + m["length"], ring, one, tonic, 0.5, roll=True)
     elif kind == "largo":
         notes += chord(t0, ring, one, tonic, 0.52, roll=True)
+    elif kind == "coro":   # as the pianists of 30 arrangements end (measured, 2026-12-07): no new chords; they
+        # strike the choir's last chord with it, keep moving under it while it holds (the chord broken in
+        # eighths, half a beat after), and finish about a measure after the choir, the chord rolled and let ring
+        lo = t0 - m["length"] if sung_last is None else min(sung_last, t0)
+        pcs = chord_tones(final_seg) if final_seg else one
+        root = final_seg["root"] if final_seg else tonic
+        held = t0 - lo
+        rh = _led(pcs, None, 55, 72)
+        prev = rh
+        if held >= 2 * beat - _EPS:   # under the choir's held chord, then the last measure alone
+            notes += [_note(lo, held, x, 0.44 if i == 0 else 0.38, "lh")
+                      for i, x in enumerate(sorted(_bass_octave(43 + (root - 43) % 12)))]
+            notes += [_note(lo, 0.5, x, 0.38, "rh") for x in rh]   # struck with the choir
+            run_from, run_to = lo + 0.5, t0
+        else:   # it hardly holds: the chord, and the run in the first half of the measure after
+            notes += [_note(lo, held, x, 0.44, "lh") for x in sorted(_bass_octave(43 + (root - 43) % 12))]
+            notes += [_note(lo, held, x, 0.38, "rh") for x in rh]
+            run_from, run_to = t0, t0 + max(beat, round(m["length"] / beat / 2) * beat)
+        steps = [x for x in range(min(rh), 88) if x % 12 in pcs]
+        n_run = int(round((run_to - run_from) / 0.5))
+        for i in range(n_run):   # rising, then turning down near the top, softer and softer
+            k = i if i < len(steps) else 2 * (len(steps) - 1) - i
+            x = steps[max(0, min(len(steps) - 1, k))]
+            vel = round(0.4 - 0.1 * i / max(1, n_run), 3)
+            notes.append(_note(run_from + i * 0.5, 0.5, x, vel, "rh" if x >= 60 else "lh"))
+        end = coda[-1]["start"] if run_to <= t0 + _EPS else run_to
+        notes += chord(end, ring, pcs, root, 0.42, roll=True)
     elif kind == "prestado":   # chords borrowed from the minor key, as two of the arrangements end:
         # (I) → ♭VII → ♭VI → ♭VII → I (in F: E♭ – D♭ – E♭ – F), the bass by whole steps, the last chord rolled.
         # Smooth, not a jolt: the key's note stays on top the whole time (♭VII with its ninth has it, ♭VI
@@ -4343,11 +4399,26 @@ def _own_intro(data: dict, variant: int, sus: bool, default_key: int) -> dict:
             or next((x for x in range(b + 1, b + 12) if x % 12 == fifth), None)
         if sg.get("bass_pc") != sg["root"] % 12:   # an inversion keeps its bass (the line it walks)
             alt = None
+        lh = []
         for k, (x, d, _first) in enumerate(_pieces(sg, bar_list)):
             n = b if k % 2 == 0 or alt is None else alt
-            out.append(_note(x, d, n, round((0.5 if k == 0 else 0.4) * g, 3), "lh"))
+            lh.append(_note(x, d, n, round((0.5 if k == 0 else 0.4) * g, 3), "lh"))
             if sg is segs[0] and k == 0 and n - 12 >= 33:
                 out.append(_note(x, d, n - 12, round(0.42 * g, 3), "lh"))
+        # into the next chord: on the last beat, a note of the scale a step from its bass (the pianists
+        # play 0.62 notes a beat alone, a little more than a bass at each half measure)
+        nxt = segs[segs.index(sg) + 1] if sg is not segs[-1] else None
+        if nxt is not None and not sg.get("cad") and lh and lh[-1]["dur"] >= 2 * beat - _EPS:
+            nb = 36 + (nxt["bass_pc"] - 36) % 12
+            if nb < 40:
+                nb += 12
+            here = lh[-1]["midi"]
+            side = [y for y in (nb - 2, nb - 1, nb + 1, nb + 2) if y in scale and y != here]
+            if side and abs(nb - here) > 2:
+                lead = min(side, key=lambda y: (abs(y - here), y))
+                lh[-1]["dur"] = round(lh[-1]["dur"] - beat, 6)
+                lh.append(_note(sg["end"] - beat, beat, lead, round(0.36 * g, 3), "lh"))
+        out += lh
     for n in out:
         n["ch"] = sorted(chord_tones(seg_at(n["start"])))
     piano = data["voices"][-1]["notes"]

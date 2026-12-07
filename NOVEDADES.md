@@ -6,6 +6,21 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.16.1 — diciembre de 2026
+
+- **«Estilo del piano» en el reproductor.** En «Ajustar esta pista» → «⚙ Más opciones» → «Cómo suena» hay una lista
+  para cambiar cómo toca el piano en toda la pista («Como un pianista», «Arpegiado suave», «Acordes largos»…). Antes
+  solo se elegía al crear la pista, y un himno que ya tenía pista se quedaba con su estilo.
+- **Final nuevo «Con el coro».** Así terminan los pianistas en los arreglos para coro y piano: sin acordes nuevos
+  al final, el piano toca con el coro su último acorde, se mueve debajo mientras el coro lo sostiene y termina un
+  compás después, con el acorde desplegado. Está en «Cómo termina».
+- **La introducción propia llega a cada acorde.** En el último tiempo de un acorde, la mano izquierda toca una nota
+  de paso hacia el bajo siguiente, como los pianistas cuando tocan solos.
+- **El bajo de «Como un pianista», más natural.** Si la quinta del acorde es el bajo del acorde siguiente (por
+  ejemplo, de I a V), ya no la toca antes de tiempo: salta a la octava. Cuando el bajo repetiría la misma nota bajo
+  otro acorde, a veces la toca una octava más abajo o más arriba, como hacen los pianistas. Medido en 45 arreglos
+  para coro y piano (el cancionero «Hosanna!» incluido).
+
 ## 0.16.0 — diciembre de 2026
 
 Pistas que suenan más como un pianista de verdad. Se midieron 30 arreglos para coro y piano. Bajo el coro, el
