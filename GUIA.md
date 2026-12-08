@@ -149,6 +149,19 @@ título, un compás de cuenta antes de cada estrofa, la letra escrita como en la
 - **Mostrar el pentagrama** de la voz, con la nota que suena marcada.
 - **La letra de las otras voces** cuando cantan otra cosa (por ejemplo, los hombres respondiendo).
 
+### Grabar lo que ves en Coralis (Mac)
+
+El botón **«⏺ Grabar»**, arriba a la derecha (está en todas las pantallas), graba en video **lo que ves en Coralis
+con el sonido que va saliendo**: por ejemplo, el himno sonando con la partitura y el compás marcado. Graba hasta que
+pulses **«⏹ Detener»**, así que puedes grabar solo un pedazo. El atajo es **⌘⇧R** (para empezar y para detener).
+
+- Solo se graba Coralis: otras ventanas (aunque estén encima) y los sonidos de otros programas no salen.
+- Se guarda como **mp4** en la carpeta del himno que tienes abierto (si no hay ninguno, en Documentos/Coralis/Grabaciones),
+  listo para WhatsApp. Al terminar aparece **«Abrir carpeta»**.
+- **La primera vez**, macOS pide permiso: en **Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla**,
+  activa Coralis, cierra Coralis y ábrelo otra vez.
+- Necesita macOS 15 o más nuevo. En Windows todavía no está.
+
 
 ## 6. Editar: corregir todo, compás por compás
 
@@ -312,6 +325,9 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
    y **sigue sonando desde el mismo compás**, sin volver al principio (si estaba en pausa, sigue en pausa ahí). Un
    **clic en un compás de la partitura** empieza a sonar desde ese compás (se apaga con «Clic = tocar desde ahí»).
    La partitura se agranda o achica con **− / +** o pellizcando el trackpad (Ctrl + rueda del ratón).
+   Con una pista, junto al zoom está **«Coro: 4 pentagramas / 2 pentagramas»**: con 2, el coro se ve como en el
+   himnario (Soprano y Alto juntos en clave de sol, Barítono y Bajo juntos en clave de fa) y ocupa menos, así que los
+   pentagramas de los instrumentos quedan más a la vista. Coralis lo recuerda y lo usa también al guardar.
 6. **Ajustar la pista** (recuadro «Ajustar esta pista»; cada cambio rehace la pista al momento y se guarda en la
    carpeta del himno, así que sigue igual cuando vuelves a abrir Coralis). **«⬇ Partitura (MusicXML)»** guarda la
    partitura del coro y el piano tal como está. Arriba, siempre a la vista, lo principal (**Estilo del piano**,
@@ -521,8 +537,12 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
      partitura, o elige «de la introducción» / «del final» junto a los números (sus compases se cuentan desde 1:
      «del compás 1 al 2 del final»). Cuántos compases dura el final y con qué acordes se elige en **Estrofas →
      Entrada y final**.
-7. **«⬇ Guardar…»**: el **audio mp3** de la pista, el **MIDI** o la **partitura** (MusicXML para MuseScore): solo el piano, o
-   **el coro con su letra y el piano**, para ver dónde entra cada voz (con la introducción, los interludios y el final), en el tono y la velocidad elegidos, en la carpeta del himno.
+7. **«⬇ Guardar…»**: el **audio mp3** de la pista, el **MIDI** o la **partitura** (MusicXML para MuseScore): **el coro en
+   4 pentagramas** (una voz en cada uno), **el coro en 2 pentagramas como el himnario**, o **solo la pista** (los
+   instrumentos y el piano, sin el coro). El coro va con su letra y sus ligaduras, para ver dónde entra cada voz (con la
+   introducción, los interludios y el final), en el tono y la velocidad elegidos, en la carpeta del himno. También
+   **PDF para imprimir**, con las mismas tres opciones; el nombre de cada instrumento y voz sale en todos los sistemas
+   (completo en el primero, corto en los demás: «S. A.», «Fl.», «Pno.»).
 
 La pista toca lo que leyó Coralis: si el himno tiene compases por revisar, corrígelos antes en «✎ Editar»
 (la ventana te avisa). Escucha la pista completa antes de usarla con el coro.

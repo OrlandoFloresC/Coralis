@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "omr-coral"
-version = "0.17.0"
+version = "0.18.0"
 description = "Optical music recognition pipeline with auto-correction for SATB choral scores (PDF/photo -> MusicXML)."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -22,6 +22,9 @@ dependencies = [
   "pywebview>=5.3",
   "certifi",
   "pyobjc-framework-Vision>=10; sys_platform == 'darwin'",  # Coralis' own reading of the lyrics
+  # recording Coralis' window with its sound («⏺ Grabar»)
+  "pyobjc-framework-ScreenCaptureKit>=10; sys_platform == 'darwin'",
+  "pyobjc-framework-AVFoundation>=10; sys_platform == 'darwin'",
   # the same on Windows: Windows.Media.Ocr
   "winrt-runtime>=3; sys_platform == 'win32'",
   "winrt-Windows.Media.Ocr>=3; sys_platform == 'win32'",

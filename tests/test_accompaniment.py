@@ -263,6 +263,30 @@ def test_score_with_choir():
     assert sung == ["Can", "te", "mos"]
 
 
+def test_score_with_choir_in_two_staves_keeps_the_slurs():
+    """As in the hymnal: soprano and alto in one treble staff (stems up / down), baritone and bass in one
+    bass staff; the words only once, on the soprano; the alto's slur is drawn while the soprano holds."""
+    data = _hymn()
+    sop, alto = data["voices"][0], data["voices"][1]
+    sop["words"] = [{"start": n["start"], "text": "la", "syl": "single"} for n in sop["notes"]]
+    first = alto["notes"][0]   # the alto moves under the soprano's held whole note: two halves under a slur
+    alto["notes"][0:1] = [dict(first, dur=2.0), dict(first, start=first["start"] + 2, dur=2.0, midi=65, slur=True)]
+    out = accompany(data, "arpegio")
+    score = to_score(out, "Prueba", choir=True, layout_="2")
+    parts = list(score.parts)
+    assert [p.partName for p in parts[:2]] == ["soprano y alto", "tenor y bass"]
+    upper = parts[0]
+    assert len(list(upper.recurse().getElementsByClass("Slur"))) == 1
+    assert {n.stemDirection for n in upper.recurse().notes} == {"up", "down"}
+    assert all(not n.lyrics for n in upper.recurse().notes if n.stemDirection == "down")
+    assert not any(n.lyrics for n in parts[1].recurse().notes)   # the men sing the same words: not twice
+    from omr_coral.model.export import short_name
+    assert short_name("Soprano y Alto") == "S. A." and short_name("Barítono y Bajo") == "Bar. B."
+    assert parts[-1].partAbbreviation == "Pno."   # the name on every system after the first
+    four = to_score(out, "Prueba", choir=True)
+    assert len(list(four.parts[1].recurse().getElementsByClass("Slur"))) == 1
+
+
 def test_more_tension_only_where_the_voices_allow_it():
     """C → F: the C gets its seventh (B♭, V7/IV); G → C: G7. A suspension or a secondary dominant
     that would rub against a sung note (E against F, C against D7's F♯…) is not added."""

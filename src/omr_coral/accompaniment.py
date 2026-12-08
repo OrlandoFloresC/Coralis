@@ -4694,25 +4694,34 @@ def _layers(notes: list[dict]) -> list[list[tuple]]:
     from fractions import Fraction
 
     groups: dict[tuple, list[int]] = {}
+    slurred: set[tuple] = set()   # chords under a slur, after its first note (a melisma of the choir)
     for n in notes:
         s = Fraction(n["start"]).limit_denominator(48)
         e = s + Fraction(n["dur"]).limit_denominator(48)
         groups.setdefault((s, e), []).append(n["midi"])
+        if n.get("slur"):
+            slurred.add((s, e))
     layers: list[list[tuple]] = []
     for (s, e), ps in sorted(groups.items(), key=lambda g: (g[0][0], -(g[0][1] - g[0][0]))):
+        item = (s, e, sorted(set(ps)), (s, e) in slurred)
         for lay in layers:
             if lay[-1][1] <= s:
-                lay.append((s, e, sorted(set(ps))))
+                lay.append(item)
                 break
         else:
-            layers.append([(s, e, sorted(set(ps)))])
+            layers.append([item])
     return layers
 
 
-def to_score(data: dict, title: str, semitones: int = 0, choir: bool = False):
+CHOIR_LAYOUTS = ("4", "2")   # the choir over the track: a staff per voice, or two staves as in the hymnal
+
+
+def to_score(data: dict, title: str, semitones: int = 0, choir: bool = False, layout_: str = "4"):
     """The piano part as a score of two staves (right hand / left hand), measure by measure as it
-    sounds, in the key it is played in. With `choir`, the four voices and their words above it, so the
-    singers see where they come in."""
+    sounds, in the key it is played in. With `choir`, the voices and their words above it, so the
+    singers see where they come in: a staff per voice (`layout_` "4"), or as in the hymnal ("2":
+    soprano and alto together in treble clef, baritone and bass together in bass clef), with the
+    slurs of their melismas."""
     from music21 import clef, layout, metadata, note, stream
 
     piano = next(v for v in data["voices"] if v["id"] == "piano")
@@ -4724,55 +4733,80 @@ def to_score(data: dict, title: str, semitones: int = 0, choir: bool = False):
     score.metadata.composer = "Pista de piano (Coralis)" if alone else "Pista (Coralis)"
     staves = []
     if choir:
-        for v in data["voices"]:
-            if v["id"] not in VOICES or not v["notes"]:
-                continue
-            mids = sorted(n["midi"] for n in v["notes"])
-            if v["id"] in ("soprano", "alto"):
-                c = clef.Treble8vbClef() if mids[len(mids) // 2] + semitones < 60 else clef.TrebleClef()
-            else:
-                c = clef.BassClef()
-            ps = stream.Part(id=v["id"])
-            ps.partName = v["name"]
-            staves.append((ps, _layers(v["notes"]), c, v.get("words") or []))
+        sing = {v["id"]: v for v in data["voices"] if v["id"] in VOICES and v["notes"]}
+
+        def upper_clef(notes):
+            mids = sorted(n["midi"] for n in notes)
+            return clef.Treble8vbClef() if mids[len(mids) // 2] + semitones < 60 else clef.TrebleClef()
+
+        if layout_ == "2" and sing:
+            for pair, c_of in ((("soprano", "alto"), upper_clef), (("tenor", "bass"), lambda ns: clef.BassClef())):
+                vs = [sing[x] for x in pair if x in sing]
+                if not vs:
+                    continue
+                ps = stream.Part(id="".join(x[0] for x in pair))
+                ps.partName = " y ".join(v["name"] for v in vs)
+                lays, stems, word_layers = [], [], set()
+                for i, v in enumerate(vs):
+                    own = _layers(v["notes"])
+                    if i == 0:
+                        word_layers |= set(range(len(lays), len(lays) + len(own)))
+                    lays += own
+                    stems += [("up" if i == 0 else "down") if len(vs) > 1 else None] * len(own)
+                # the words between the staves, on the upper voice; below the lower staff only when the
+                # men sing other words than the women (a reply of their own)
+                words = vs[0].get("words") or []
+                if pair[0] == "tenor" and "soprano" in sing and _same_words(words, sing["soprano"].get("words") or []):
+                    words = []
+                staves.append((ps, lays, c_of([n for v in vs for n in v["notes"]]), words,
+                               {"stems": stems, "word_layers": word_layers}))
+        else:
+            for v in sing.values():
+                c = upper_clef(v["notes"]) if v["id"] in ("soprano", "alto") else clef.BassClef()
+                ps = stream.Part(id=v["id"])
+                ps.partName = v["name"]
+                staves.append((ps, _layers(v["notes"]), c, v.get("words") or [], {}))
     sung = len(staves)
     groups = []
     # the instruments that join the track, above the piano (or organ)
     extra = {v["id"]: v for v in data["voices"] if v.get("inst") and v["id"] != "piano" and v["notes"]}
     if "flute" in extra:
         ps = stream.Part(id="flute"); ps.partName = "Flauta"
-        staves.append((ps, _layers(extra["flute"]["notes"]), clef.TrebleClef(), []))
+        staves.append((ps, _layers(extra["flute"]["notes"]), clef.TrebleClef(), [], {}))
     for x in ("oboe", "clarinet", "bassoon", "horn", "trumpet", "trombone", "tuba", "timpani"):
         if x in extra:
             ps = stream.Part(id=x); ps.partName = extra[x]["name"]
             mids = sorted(n["midi"] for n in extra[x]["notes"])
-            staves.append((ps, _layers(extra[x]["notes"]), clef.TrebleClef() if mids[len(mids) // 2] >= 57 else clef.BassClef(), []))
+            staves.append((ps, _layers(extra[x]["notes"]), clef.TrebleClef() if mids[len(mids) // 2] >= 57 else clef.BassClef(), [], {}))
     if "harp" in extra:
         up, down = stream.PartStaff(id="harp_up"), stream.PartStaff(id="harp_down")
         up.partName = down.partName = "Arpa"
         ns = extra["harp"]["notes"]
-        staves.append((up, _layers([n for n in ns if n["midi"] >= 60]), clef.TrebleClef(), []))
-        staves.append((down, _layers([n for n in ns if n["midi"] < 60]), clef.BassClef(), []))
+        staves.append((up, _layers([n for n in ns if n["midi"] >= 60]), clef.TrebleClef(), [], {}))
+        staves.append((down, _layers([n for n in ns if n["midi"] < 60]), clef.BassClef(), [], {}))
         groups.append(layout.StaffGroup([up, down], name="Arpa", symbol="brace"))
     if "strings" in extra:
         up, down = stream.PartStaff(id="str_up"), stream.PartStaff(id="str_down")
         up.partName = down.partName = "Cuerdas"
         ns = extra["strings"]["notes"]
-        staves.append((up, _layers([n for n in ns if hand(n) == "rh"]), clef.TrebleClef(), []))
-        staves.append((down, _layers([n for n in ns if hand(n) == "lh"]), clef.BassClef(), []))
+        staves.append((up, _layers([n for n in ns if hand(n) == "rh"]), clef.TrebleClef(), [], {}))
+        staves.append((down, _layers([n for n in ns if hand(n) == "lh"]), clef.BassClef(), [], {}))
         groups.append(layout.StaffGroup([up, down], name="Cuerdas", symbol="brace"))
     if "organ" in extra:
         ps = stream.Part(id="organ_pad"); ps.partName = "Órgano"
         ns = extra["organ"]["notes"]
         mids = sorted(n["midi"] for n in ns)
-        staves.append((ps, _layers(ns), clef.TrebleClef() if mids[len(mids) // 2] >= 60 else clef.BassClef(), []))
+        staves.append((ps, _layers(ns), clef.TrebleClef() if mids[len(mids) // 2] >= 60 else clef.BassClef(), [], {}))
     rh, lh = stream.PartStaff(id="rh"), stream.PartStaff(id="lh")
     lead = "Órgano" if piano.get("inst") == "organ" else "Piano"
     rh.partName = lh.partName = lead
-    staves.append((rh, _layers([n for n in piano["notes"] if hand(n) == "rh"]), clef.TrebleClef(), []))
-    staves.append((lh, _layers([n for n in piano["notes"] if hand(n) == "lh"]), clef.BassClef(), []))
-    for ps, lays, c, words in staves:
-        _write_staff(ps, lays, data, semitones, c, words)
+    staves.append((rh, _layers([n for n in piano["notes"] if hand(n) == "rh"]), clef.TrebleClef(), [], {}))
+    staves.append((lh, _layers([n for n in piano["notes"] if hand(n) == "lh"]), clef.BassClef(), [], {}))
+    for ps, lays, c, words, meta in staves:
+        _write_staff(ps, lays, data, semitones, c, words, **meta)
+        # the short name, on every system after the first (as printed scores do: «Fl.», «Pno.»)
+        from .model.export import short_name
+        ps.partAbbreviation = short_name(ps.partName or "")
         score.insert(0, ps)
     from music21 import expressions
     top = staves[0][0].getElementsByClass("Measure")
@@ -4799,18 +4833,34 @@ def to_score(data: dict, title: str, semitones: int = 0, choir: bool = False):
     return score
 
 
-def _write_staff(ps, lays: list[list[tuple]], data: dict, semitones: int, first_clef, words: list[dict]) -> None:
+def _same_words(a: list[dict], b: list[dict]) -> bool:
+    """The same words at the same moments (the men singing with the women)."""
+    def key_(ws):
+        return [(round(w["start"], 3), (w.get("text") or "").strip().lower()) for w in ws if w.get("text")]
+    return key_(a) == key_(b)
+
+
+def _write_staff(ps, lays: list[list[tuple]], data: dict, semitones: int, first_clef, words: list[dict],
+                 stems: list | None = None, word_layers: set | None = None) -> None:
     """One staff, measure by measure along the track: notes cut at the barlines with ties, the
-    words on the notes they start with."""
+    words on the notes they start with (only on the layers in `word_layers`, if given), the slurs of
+    the melismas, and each layer's stems (`stems`: "up", "down" or None) when two voices share it."""
     from fractions import Fraction
 
-    from music21 import chord, key, meter, note, stream, tie
+    from music21 import chord, key, meter, note, spanner, stream, tie
     from music21.stream.enums import ShowNumber
 
     from .model.transpose import key_after
 
     at = {Fraction(w["start"]).limit_denominator(48): w for w in words}
     last_time, last_key, last_num = None, None, None
+    prev_el: dict[int, object] = {}       # layer → its last note or chord written (a slur starts there)
+    slurs: dict[int, list] = {}           # layer → the notes of the slur being drawn
+
+    def close(li):
+        if len(slurs.get(li) or ()) >= 2:
+            ps.insert(0, spanner.Slur(slurs[li]))
+        slurs[li] = []
     total = len(data["measures"])
     for k, m in enumerate(data["measures"]):
         a = Fraction(m["start"]).limit_denominator(48)
@@ -4833,26 +4883,39 @@ def _write_staff(ps, lays: list[list[tuple]], data: dict, semitones: int, first_
             meas.insert(0, meter.TimeSignature(f"{m['time'][0]}/{m['time'][1]}"))
         if fifths != last_key:
             meas.insert(0, key.KeySignature(fifths))
-        used = [lay for lay in lays if any(e > a and s < z for s, e, _ in lay)] or [[]]
-        for li, lay in enumerate(used):
-            voice = stream.Voice(id=str(li + 1))
+        used = [(oi, lay) for oi, lay in enumerate(lays) if any(e > a and s < z for s, e, *_ in lay)] or [(0, [])]
+        for li, (oi, lay) in enumerate(used):
+            voice = stream.Voice(id=str((oi if stems else li) + 1))
+            stem = stems[oi] if stems and oi < len(stems) else None
             t = a
-            for s, e, ps_ in lay:
+            for s, e, ps_, slur in lay:
                 if e <= a or s >= z:
                     continue
                 s2, e2 = max(s, a), min(e, z)
                 if s2 > t:
                     r = note.Rest(quarterLength=float(s2 - t))
-                    if li:
+                    if li if not stems else stem == "down":
                         r.style.hideObjectOnPrint = True
                     voice.append(r)
+                    close(oi)              # a rest ends the melisma
+                    prev_el.pop(oi, None)
                 heads = [note.Note(_spelled(x + semitones, fifths)) for x in ps_]
                 el = chord.Chord(heads) if len(heads) > 1 else heads[0]
                 el.quarterLength = float(e2 - s2)
+                if stem:
+                    el.stemDirection = stem
                 more = e > z and k < total - 1   # the last chord rings on: no tie to nowhere
                 if s < a or more:
                     el.tie = tie.Tie("continue" if s < a and more else "stop" if s < a else "start")
-                w = at.get(s) if s >= a else None
+                if s >= a:   # (the rest of a note held over the barline neither starts nor ends a slur)
+                    if slur and oi in prev_el:
+                        if not slurs.get(oi):
+                            slurs[oi] = [prev_el[oi]]
+                        slurs[oi].append(el)
+                    elif not slur:
+                        close(oi)
+                    prev_el[oi] = el
+                w = at.get(s) if s >= a and (word_layers is None or oi in word_layers) else None
                 if w and w.get("text"):
                     ly = note.Lyric(text=w["text"], number=1)
                     ly.syllabic = w.get("syl") or "single"
@@ -4861,9 +4924,11 @@ def _write_staff(ps, lays: list[list[tuple]], data: dict, semitones: int, first_
                 t = e2
             if t < z:
                 r = note.Rest(quarterLength=float(z - t))
-                if li:
+                if li if not stems else stem == "down":
                     r.style.hideObjectOnPrint = True
                 voice.append(r)
+                close(oi)
+                prev_el.pop(oi, None)
             if len(used) == 1:
                 for el in voice.elements:
                     meas.append(el)
@@ -4873,6 +4938,8 @@ def _write_staff(ps, lays: list[list[tuple]], data: dict, semitones: int, first_
             meas.rightBarline = "final"
         ps.append(meas)
         last_time, last_key = tuple(m["time"]), fifths
+    for li in list(slurs):
+        close(li)
 
 
 # ---------------------------------------------------------------- the recommended way, hymn by hymn

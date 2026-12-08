@@ -10,6 +10,18 @@ from .score import VOICES, ChoralScore
 CLEFS = {"G": clef.TrebleClef, "F": clef.BassClef, "G8vb": clef.Treble8vbClef, "C": clef.AltoClef}
 
 
+_SHORT = {"soprano": "S.", "alto": "A.", "contralto": "A.", "tenor": "T.", "barítono": "Bar.", "bajo": "B.",
+          "primer tenor": "T. 1", "segundo tenor": "T. 2", "flauta": "Fl.", "oboe": "Ob.", "clarinete": "Cl.",
+          "fagot": "Fg.", "cornos": "Cor.", "trompetas": "Tpt.", "trombones": "Tbn.", "tuba": "Tba.",
+          "timbales": "Timb.", "arpa": "Arp.", "cuerdas": "Cdas.", "órgano": "Órg.", "piano": "Pno."}
+
+
+def short_name(name: str) -> str:
+    """«Soprano y Alto» → «S. A.», «Flauta» → «Fl.»; a name not in the list: its first letters."""
+    parts = [p.strip() for p in name.split(" y ") if p.strip()]
+    return " ".join(_SHORT.get(p.lower(), p if len(p) <= 4 else p[:3] + ".") for p in parts)
+
+
 def to_music21(cs: ChoralScore, cfg: dict, indices: list[int] | None = None) -> stream.Score:
     parts_cfg = cfg["output"]["parts"]
     chosen = [cs.measures[i] for i in indices] if indices is not None else cs.measures
@@ -19,6 +31,7 @@ def to_music21(cs: ChoralScore, cfg: dict, indices: list[int] | None = None) -> 
     for v in VOICES:
         part = stream.Part(id=v)
         part.partName = parts_cfg[v]["name"]
+        part.partAbbreviation = short_name(part.partName)   # on every system after the first
         prev_time = prev_key = None
         slur: list = []          # the notes of the slur being drawn
         last_note = None

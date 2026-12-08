@@ -6,6 +6,24 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.18.0 — diciembre de 2026
+
+- **«⏺ Grabar»: graba lo que ves en Coralis con su sonido (Mac).** Un botón arriba a la derecha, en todas las
+  pantallas (atajo ⌘⇧R): graba la ventana de Coralis tal como la ves, con el sonido que va saliendo, hasta que pulses
+  «⏹ Detener». Solo sale Coralis (ni otras ventanas ni otros sonidos). Se guarda como mp4 en la carpeta del himno,
+  listo para WhatsApp. La primera vez macOS pide el permiso de «Grabación de pantalla». En Windows todavía no está.
+- **Las ligaduras del coro ya salen en la partitura de la pista.** Antes, al guardar la partitura de «Crear pista»
+  (o al verla mientras suena), las ligaduras de las voces (por ejemplo, la contralto que liga dos notas mientras la
+  soprano sostiene) no aparecían. Ahora se dibujan.
+- **El coro en 2 pentagramas, como el himnario.** En la partitura de la pista puedes elegir el coro en 4 pentagramas
+  (una voz en cada uno) o en 2: Soprano y Alto juntos en clave de sol y Barítono y Bajo juntos en clave de fa. Ocupa
+  menos y deja más a la vista los instrumentos. Se elige junto al zoom de la partitura y en «⬇ Guardar…», donde
+  también puedes guardar solo la pista, sin el coro.
+- **El nombre de cada instrumento y voz en todos los sistemas.** Antes solo salía en el primero; ahora los demás llevan
+  el nombre corto («S. A.», «Bar. B.», «Fl.», «Pno.»…), como en las partituras impresas. También en la partitura del himno.
+- **La pista en PDF para imprimir.** «⬇ Guardar… → PDF para imprimir» ya funciona con la pista: con el coro en 4 o en
+  2 pentagramas, o solo la pista.
+
 ## 0.17.0 — diciembre de 2026
 
 - **«Ajustar esta pista», más ordenado.** Arriba una sola lista, **«Manera de tocar»** (✨ Recomendado, Culto tranquilo,

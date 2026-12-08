@@ -1,5 +1,5 @@
 ; Windows installer of Coralis (Inno Setup 6).
-;   iscc /DAppVersion=0.17.0 packaging\coralis.iss   ->   Coralis-0.17.0-Windows.exe
+;   iscc /DAppVersion=0.18.0 packaging\coralis.iss   ->   Coralis-0.18.0-Windows.exe
 ; Packs dist\Coralis (made by PyInstaller). Audiveris and homr are not inside: Coralis downloads
 ; them on its first run. Installs for the current user only: no administrator rights needed.
 

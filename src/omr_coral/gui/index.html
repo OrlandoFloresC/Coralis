@@ -334,6 +334,14 @@
   details.explain > summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 2px 0; }
   details.explain p, details.explain li { font-size: 14px; line-height: 1.5; margin: 6px 0; }
   details.explain ul { margin: 4px 0; padding-left: 20px; }
+  /* «⏺ Grabar»: always at hand, top right, on every screen */
+  #recBar { position: fixed; top: 10px; right: 14px; z-index: 50; display: flex; align-items: center; gap: 8px; }
+  #recBar .btn { padding: 4px 12px; font-size: 13px; }
+  #recBar.on .btn { background: #c62828; border-color: #c62828; color: #fff; }
+  #recMsg { background: var(--card, #fff); border-radius: 8px; padding: 2px 8px; max-width: 360px; }
+  #recMsg:empty { display: none; }
+  body.wide header { padding-right: 120px; }
+  header { padding-right: 110px; }
 </style>
 </head>
 <body>
@@ -349,6 +357,11 @@
     <button class="btn" id="learnBtn" style="flex:none" onclick="openLearn()"
       title="Aprende música, dirección coral y ejercicios de vocalización">🎓 Aprende</button>
   </header>
+  <div id="recBar">
+    <button class="btn" type="button" id="recBtn" onclick="toggleRecording()"
+      title="Graba en video lo que ves en Coralis, con el sonido que va saliendo (por ejemplo, el himno sonando con la partitura), hasta que pulses «Detener». Solo se graba Coralis: ni otras ventanas ni otros sonidos. Se guarda como mp4 en la carpeta del himno (o en Documentos/Coralis/Grabaciones), listo para WhatsApp. Atajo: ⌘⇧R para empezar y detener.">⏺ Grabar</button>
+    <span id="recMsg" class="hint"></span>
+  </div>
 
   <!-- 0. first run: download the score readers -->
   <section class="card hidden" id="setup">
@@ -579,7 +592,7 @@
       <div id="plTrack" class="hidden">
         <div class="row" style="justify-content:space-between;align-items:center">
           <b>Ajustar esta pista</b>
-          <button class="btn" type="button" id="ptSaveXml" title="Las 4 voces con su letra y el piano, para MuseScore">⬇ Partitura (MusicXML)</button>
+          <button class="btn" type="button" id="ptSaveXml" title="El coro con su letra y la pista, para MuseScore (en 4 o en 2 pentagramas, como esté elegido en la partitura)">⬇ Partitura (MusicXML)</button>
         </div>
         <p class="hint" style="margin:2px 0 6px">Cada cambio rehace la pista (y su partitura) y se guarda en la carpeta del himno.</p>
         <div class="pl-controls" id="ptPlans">
@@ -785,6 +798,8 @@
           <button class="btn" type="button" id="svOut" title="Más pequeña">−</button>
           <span class="hint" id="svZoomTxt" style="min-width:44px;text-align:center">100 %</span>
           <button class="btn" type="button" id="svIn" title="Más grande">+</button>
+          <label id="svChoirBox" class="hidden" title="Cómo se ve el coro encima de la pista. «4 pentagramas»: una voz en cada uno. «2 pentagramas»: como el himnario, Soprano y Alto juntos en clave de sol y Barítono y Bajo juntos en clave de fa (ocupa menos y deja más a la vista los instrumentos). Lo mismo se usa al guardar la partitura.">Coro
+            <select id="svChoir"><option value="4">4 pentagramas</option><option value="2">2 pentagramas</option></select></label>
           <label title="Haz clic en un compás de la partitura y empieza a sonar desde ahí (sin esto, solo se va a ese compás)"><input type="checkbox" id="plClickPlay" checked> Clic = tocar desde ahí</label>
         </span>
       </div>
@@ -1087,6 +1102,42 @@ function setLyrics(l) {
   $("lyricsName").textContent = l ? l.name : "";
   $("clearLyrics").classList.toggle("hidden", !l);
 }
+
+// ---- «⏺ Grabar»: what the window shows, with its sound (Mac)
+let rec = null;   // {t0, timer} while recording
+function recHymn() {   // the hymn on screen (to save into its folder), if any
+  if (typeof pl !== "undefined" && pl && !$("player").classList.contains("hidden")) return {run: pl.run_dir, title: pl.data && pl.data.title};
+  if (typeof le !== "undefined" && le && le.run_dir && !$("lynotes").classList.contains("hidden")) return {run: le.run_dir, title: $("leTitle").textContent};
+  return {run: null, title: null};
+}
+async function toggleRecording() {
+  const btn = $("recBtn"), msg = $("recMsg");
+  btn.disabled = true;
+  try {
+    if (!rec) {
+      const h = recHymn();
+      msg.textContent = "Preparando…";
+      const r = await pywebview.api.screen_record_start(h.run, h.title);
+      if (!r || !r.ok) { msg.textContent = (r && r.error) || "No se pudo grabar."; setTimeout(() => { if (!rec) msg.textContent = ""; }, 15000); return; }
+      rec = {t0: Date.now()};
+      $("recBar").classList.add("on"); btn.textContent = "⏹ Detener";
+      const tick = () => { const s = Math.round((Date.now() - rec.t0) / 1000); msg.textContent = `Grabando ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+      tick(); rec.timer = setInterval(tick, 500);
+    } else {
+      clearInterval(rec.timer); rec = null;
+      $("recBar").classList.remove("on"); btn.textContent = "⏺ Grabar";
+      msg.textContent = "Guardando…";
+      const r = await pywebview.api.screen_record_stop();
+      if (!r || !r.ok) { msg.textContent = (r && r.error) || "No se guardó."; return; }
+      msg.innerHTML = `✓ Guardado: <b>${esc(r.path.split(/[\\/]/).pop())}</b>
+        <button class="btn" style="padding:1px 8px" onclick='pywebview.api.open_folder(${esc(JSON.stringify(r.folder))})'>Abrir carpeta</button>`;
+      setTimeout(() => { if (!rec) msg.textContent = ""; }, 20000);
+    }
+  } finally { btn.disabled = false; }
+}
+document.addEventListener("keydown", (ev) => {
+  if ((ev.metaKey || ev.ctrlKey) && ev.shiftKey && ev.code === "KeyR") { ev.preventDefault(); toggleRecording(); }
+});
 
 function show(id, on) {
   $(id).classList.toggle("hidden", !on);
@@ -2377,6 +2428,10 @@ async function setShift(s) {
   if (sv) loadScoreView();   // the score in the new tone
 }
 // ---------------------------------------------------------------- the whole score while it plays
+// the choir over the track's score: a staff per voice ("4") or two as in the hymnal ("2"), remembered
+function choirStaves() {
+  try { return localStorage.getItem("coralis.choirStaves") === "2" ? "2" : "4"; } catch (e) { return "4"; }
+}
 let sv = null;   // {meas: [g.measure], index: Map(id → k), ev: [{Q, on, off}], i, q, k, rect}
 async function loadScoreView() {
   const on = $("plShowScore").checked;
@@ -2385,7 +2440,8 @@ async function loadScoreView() {
   if (!on || !pl) { sv = null; $("plScoreView").innerHTML = ""; return; }
   const token = {}; pl.scoreToken = token;
   $("plScoreMsg").textContent = "Dibujando la partitura…";
-  const r = pl.accomp ? await pywebview.api.accomp_score_pages(pl.run_dir, pl.accomp, pl.shift)
+  show("svChoirBox", !!pl.accomp);
+  const r = pl.accomp ? await pywebview.api.accomp_score_pages(pl.run_dir, pl.accomp, pl.shift, choirStaves())
                       : await pywebview.api.score_pages(pl.run_dir, null, pl.shift);
   if (pl.scoreToken !== token) return;   // something newer was asked meanwhile
   if (!r || !r.ok) { $("plScoreMsg").textContent = (r && r.error) || "No se pudo dibujar la partitura."; return; }
@@ -2459,13 +2515,14 @@ async function svgPageJpeg(svg) {   // an A4 page drawn at 300 dpi
     return d.slice(d.indexOf("base64,") + 7);
   } finally { URL.revokeObjectURL(url); }
 }
-async function savePdf() {
+async function savePdf(choir = "4") {   // (with a track: the choir in 4 or 2 staves, or "0" without it)
   if (!pl) return;
   const msg = (t) => { $("plLoad").textContent = t; };
   $("plSave").disabled = true; msg("Preparando el PDF…");
   let tok = null;
   try {
-    const r = await pywebview.api.score_pages(pl.run_dir, pl.solo, pl.shift);
+    const r = pl.accomp ? await pywebview.api.accomp_score_pages(pl.run_dir, pl.accomp, pl.shift, choir)
+                        : await pywebview.api.score_pages(pl.run_dir, pl.solo, pl.shift);
     if (!r || !r.ok) { msg((r && r.error) || "No se pudo dibujar la partitura."); return; }
     tok = await pywebview.api.pdf_begin(pl.run_dir);
     for (const [i, page] of r.pages.entries()) {
@@ -3224,18 +3281,22 @@ function openSaveDialog() {
   $("saveDlg").showModal();
 }
 function fillWho() {
-  for (const o of $("svWhat").options) o.hidden = !!pl.accomp && !["audio", "midi", "xml"].includes(o.value);
+  for (const o of $("svWhat").options) o.hidden = !!pl.accomp && !["audio", "midi", "xml", "pdf"].includes(o.value);
   if (pl.accomp && $("svWhat").selectedOptions[0].hidden) $("svWhat").value = "audio";
   if (pl.accomp) {
     const what = $("svWhat").value;
-    const opts = what === "xml" ? [["choir", "El coro con su letra y el piano (para saber dónde entrar)"], ["piano", "Solo la parte del piano (dos pentagramas)"]]
+    const opts = what === "xml" || what === "pdf" ? [["choir", "El coro en 4 pentagramas (una voz en cada uno) y la pista"],
+                                   ["choir2", "El coro en 2 pentagramas, como el himnario (Soprano y Alto en sol, Barítono y Bajo en fa) y la pista"],
+                                   ["piano", "Solo la pista, sin el coro (los instrumentos y el piano)"]]
       : [["now", `Como suena ahora${pl.data.voices.some((v) => v.id !== "piano" && voiceLevel(v.id) > 0) ? " (con voces de guía)" : ""}`],
          ["solo:piano", "Solo el piano"]];
     $("svWho").innerHTML = opts.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
+    if (what === "xml" || what === "pdf") $("svWho").value = choirStaves() === "2" ? "choir2" : "choir";
     $("svHint").textContent = {
       audio: "Un mp3 de la pista, con el tono y la velocidad de ahora. Se guarda en la carpeta del himno.",
-      xml: "Para abrirla en MuseScore: el piano (mano derecha y mano izquierda), con las 4 voces y la letra encima si quieres, en el tono elegido. Incluye la introducción, los interludios y el final.",
+      xml: "Para abrirla en MuseScore: la pista (piano e instrumentos) con el coro y su letra encima, en 4 pentagramas o en 2 como el himnario, o sin el coro; con sus ligaduras, en el tono elegido. Incluye la introducción, los interludios y el final.",
       midi: "El piano (y las voces de guía que suenen) en el tono y la velocidad elegidos.",
+      pdf: "Para imprimir: la partitura de la pista en hojas A4, con el nombre de cada instrumento y voz en cada sistema, en el tono elegido.",
     }[what];
     $("svGo").textContent = "Guardar";
     return;
@@ -3278,14 +3339,16 @@ async function runSave(what, who) {
     else openVideoDialog({voices: null, mode: mode === "all" ? "all" : null}, mode === "all" ? "Video de las 4 voces por igual" : `Video ${nowText() === "las 4 voces" ? "de las 4 voces" : "con " + nowText()}`);
     return;
   }
+  if (pl.accomp && what === "pdf") { await savePdf(who === "choir2" ? "2" : who === "piano" ? "0" : "4"); return; }
   if (pl.accomp && what !== "audio") {
     const mix = {};
     pl.data.voices.forEach((x) => { mix[x.id] = who === "solo:piano" ? (x.id === "piano" ? 1 : 0) : voiceLevel(x.id); });
     $("plSave").disabled = true; $("plLoad").textContent = what === "midi" ? "Guardando el MIDI…" : "Guardando la partitura…";
     try {
-      const kind = what === "xml" && who === "choir" ? "xmlchoir" : what;
+      const kind = what === "xml" && who === "choir" ? "xmlchoir" : what === "xml" && who === "choir2" ? "xmlchoir2" : what;
       const r = await pywebview.api.accomp_export(pl.run_dir, pl.accomp, kind, pl.shift, tempoValue(), mix);
-      savedNote(r, what === "midi" ? "MIDI" : kind === "xmlchoir" ? "MusicXML del coro y el piano" : "MusicXML del piano");
+      savedNote(r, what === "midi" ? "MIDI" : kind === "xmlchoir" ? "MusicXML del coro (4 pentagramas) y la pista"
+        : kind === "xmlchoir2" ? "MusicXML del coro (2 pentagramas) y la pista" : "MusicXML de la pista");
     } finally { $("plSave").disabled = false; }
     return;
   }
@@ -4084,6 +4147,7 @@ async function checkUpdate() {
 }
 
 window.addEventListener("pywebviewready", async () => {
+  pywebview.api.screen_record_supported().then((ok) => { if (!ok) $("recBar").style.display = "none"; });
   $("setupRetry").addEventListener("click", runSetup);
   const missing = await pywebview.api.setup_needed();
   if (missing.length) { show("home", false); show("setup", true); runSetup(); }
@@ -4183,7 +4247,12 @@ window.addEventListener("pywebviewready", async () => {
   $("ptA").addEventListener("input", markRange); $("ptB").addEventListener("input", markRange);
   $("ptPart").addEventListener("change", () => { ptSay(""); markRange(); });
   for (const id of ["ptTex", "ptChar", "ptSecVar", "ptSecDyn"]) $(id).addEventListener("change", () => { ptSay(""); updateApply(); });
-  $("ptSaveXml").addEventListener("click", () => runSave("xml", "choir"));
+  $("ptSaveXml").addEventListener("click", () => runSave("xml", choirStaves() === "2" ? "choir2" : "choir"));
+  $("svChoir").value = choirStaves();
+  $("svChoir").addEventListener("change", () => {
+    try { localStorage.setItem("coralis.choirStaves", $("svChoir").value); } catch (e) { /* only a convenience */ }
+    loadScoreView();
+  });
   $("lyBack").addEventListener("click", closeLyrics);
   $("lyNotes").addEventListener("click", () => { const r = ly.run_dir; ly = null; openLyricNotes(r); });
   $("leBack").addEventListener("click", closeLyricNotes);

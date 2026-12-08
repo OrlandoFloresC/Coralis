@@ -368,6 +368,8 @@ class Api:
                         notes[-1]["dur"] += float(e.duration)  # one sound across the tie
                     else:
                         notes.append({"start": start, "dur": float(e.duration), "midi": e.midi})
+                        if e.slur_cont:   # under a slur, after its first note (the track's score draws it)
+                            notes[-1]["slur"] = True
                     if 1 in e.lyrics:
                         words[v].append({"start": start, "text": e.lyrics[1][0], "syl": e.lyrics[1][1]})
             t += length
@@ -818,16 +820,19 @@ class Api:
         (run / TRACK_VERSIONS).write_text(json.dumps(vs, ensure_ascii=False), encoding="utf-8")
         return {"ok": True}
 
-    def accomp_score_pages(self, run_dir: str, opts: dict, semitones: int = 0) -> dict:
+    def accomp_score_pages(self, run_dir: str, opts: dict, semitones: int = 0, choir_layout: str = "4") -> dict:
         """The track's score (the choir with its words over the piano) drawn as pages to follow while
-        it plays, measure by measure as the player has them."""
+        it plays, measure by measure as the player has them. `choir_layout`: "4" a staff per voice,
+        "2" as in the hymnal (soprano and alto in treble clef, baritone and bass in bass clef)."""
         from ..accompaniment import to_score
 
         data = self.accomp_playback(run_dir, opts)
         if not data.get("ok"):
             return data
         semitones = max(-12, min(12, int(semitones or 0)))
-        score = to_score(data, f"{data['title']} (coro y piano)", semitones, choir=True)
+        lay = str(choir_layout)   # "0": the track alone, without the choir
+        score = to_score(data, f"{data['title']} ({'coro y piano' if lay != '0' else 'pista'})", semitones,
+                         choir=lay != "0", layout_="2" if lay == "2" else "4")
         return self._pages(score, f"{data['title']} - pista {data['accomp']['short']}")
 
     def accomp_export(self, run_dir: str, opts: dict, kind: str, semitones: int = 0,
@@ -848,10 +853,10 @@ class Api:
             dest = _free_name(run, stem, "mid")
             dest.write_bytes(to_midi(data, mix or {"piano": 1.0}, tempo or data.get("tempo") or 80, semitones))
         else:
-            choir = kind == "xmlchoir"
+            choir = kind in ("xmlchoir", "xmlchoir2")   # the choir in 4 staves, or in 2 as in the hymnal
             dest = _free_name(run, f"{stem} (partitura{' con el coro' if choir else ''})", "musicxml")
             to_score(data, f"{data['title']} ({'coro y piano' if choir else 'pista de piano'})", semitones,
-                     choir).write("musicxml", fp=str(dest))
+                     choir, "2" if kind == "xmlchoir2" else "4").write("musicxml", fp=str(dest))
         return {"ok": True, "path": str(dest), "folder": str(dest.parent)}
 
     def score_pages(self, run_dir: str, voice: str | None = None, semitones: int = 0) -> dict:
@@ -1078,6 +1083,54 @@ class Api:
         if token in getattr(self, "_videos", set()):
             self._videos.discard(token)
             Path(token).unlink(missing_ok=True)
+
+    # ------------------------------------------------------------------ recording what the window shows («⏺ Grabar»)
+    def screen_record_start(self, run_dir: str | None, title: str | None = None) -> dict:
+        """Start recording Coralis' window as the user sees it, with its sound, until screen_record_stop.
+        Into the open hymn's folder, or Documentos/Coralis/Grabaciones."""
+        from . import recorder
+
+        if not recorder.supported():
+            return {"ok": False, "error": "Grabar la pantalla dentro de Coralis por ahora solo funciona en Mac "
+                                          "(macOS 15 o más nuevo)."}
+        if not recorder.has_permission():
+            recorder.ask_permission()
+            return {"ok": False, "permission": True,
+                    "error": "macOS necesita tu permiso para grabar. En Ajustes del Sistema → Privacidad y seguridad → "
+                             "Grabación de pantalla, activa Coralis; luego cierra Coralis y ábrelo otra vez."}
+        folder = Path(run_dir) if run_dir and Path(run_dir).is_dir() else work_dir() / "Grabaciones"
+        folder.mkdir(parents=True, exist_ok=True)
+        dest = _free_name(folder, f"Grabación - {title or 'Coralis'} {datetime.now():%Y-%m-%d %H.%M}", "mp4")
+        self._rec = getattr(self, "_rec", None) or recorder.WindowRecorder()
+        try:
+            self._rec.start(str(dest))
+        except Exception as e:  # noqa: BLE001  (say what happened, never leave it half started)
+            traceback.print_exc()
+            self._rec = None
+            return {"ok": False, "error": str(e)}
+        return {"ok": True, "path": str(dest)}
+
+    def screen_record_stop(self) -> dict:
+        rec = getattr(self, "_rec", None)
+        if rec is None or not rec.recording:
+            return {"ok": False, "error": "No se estaba grabando."}
+        try:
+            path = Path(rec.stop())
+        except Exception as e:  # noqa: BLE001
+            traceback.print_exc()
+            return {"ok": False, "error": str(e)}
+        finally:
+            self._rec = None
+        if not path.exists() or path.stat().st_size == 0:
+            return {"ok": False, "error": "La grabación quedó vacía."}
+        return {"ok": True, "path": str(path), "folder": str(path.parent)}
+
+    def screen_record_supported(self) -> bool:
+        from . import recorder
+        return recorder.supported()
+
+    def open_folder(self, folder: str) -> None:
+        _open_path(Path(folder))
 
     def save_audio(self, run_dir: str, name: str, data_b64: str) -> dict:
         """Save the mp3 the window rendered, in the hymn's folder."""
@@ -1363,6 +1416,16 @@ def main() -> int:
         width=880, height=760, min_size=(560, 600),
     )
     api._window = window
+
+    def on_closing():   # closing Coralis while recording: the video is finished and kept, not left broken
+        rec = getattr(api, "_rec", None)
+        if rec is not None and rec.recording:
+            try:
+                api.screen_record_stop()
+            except Exception:  # noqa: BLE001
+                traceback.print_exc()
+
+    window.events.closing += on_closing
 
     def on_drop(e):
         files = e.get("dataTransfer", {}).get("files", [])
