@@ -28,6 +28,9 @@
   .le-tools { position: sticky; top: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
               background: var(--card); }
   .le-tools h3 { margin: 0 0 6px; font-size: 15px; }
+  .le-tools details.le-sub { border-bottom: 1px solid var(--line); }
+  .le-tools details.le-sub > summary { cursor: pointer; padding: 7px 0; }
+  .le-tools .le-sub-body { padding: 0 0 8px; }
   .le-tools .row2 { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
   .le-tools .row2 button { min-width: 34px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line);
                            background: transparent; color: inherit; cursor: pointer; font-size: 15px; }
@@ -128,6 +131,7 @@
   .histbar .seg button { border: 0; background: transparent; padding: 6px 10px; font: inherit; font-size: 13px; cursor: pointer; color: inherit; }
   .histbar .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .histbar .seg small { opacity: .7; font-weight: 400; }
+  .histbar select { padding: 5px 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px; }
   .histbar input[type=search] { flex: 1; min-width: 140px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line, #ccc); font: inherit; font-size: 13px; background: transparent; color: inherit; }
   .star { border: 0; background: transparent; font-size: 20px; line-height: 1; cursor: pointer; color: #b8b8b8; padding: 0 4px 0 0; }
   .star.on { color: #e3a400; }
@@ -141,22 +145,28 @@
   ul.hist { list-style: none; margin: 0; padding: 0; }
   #plTrack { margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line, #ddd); border-radius: 10px; }
   #plTrack h4 { margin: 10px 0 2px; font-size: .9em; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
-  .pt-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); margin: 6px 0 4px; }
-  .pt-tabs button { border: 1px solid transparent; border-bottom: 0; background: transparent; color: inherit; font: inherit;
-                    font-size: 14px; padding: 6px 12px; border-radius: 8px 8px 0 0; cursor: pointer; opacity: .75; }
-  .pt-tabs button.on { border-color: var(--line); background: var(--card); opacity: 1; font-weight: 600; margin-bottom: -1px; }
+  #ptSecs, .pt-secs { margin-top: 8px; border-top: 1px solid var(--line); }
+  #acMain label, #plSecs label { max-width: 100%; }
+  details.pt-sec { border-bottom: 1px solid var(--line); }
+  details.pt-sec > summary { cursor: pointer; padding: 9px 2px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  details.pt-sec > summary b { font-weight: 600; }
+  details.pt-sec[open] > summary { padding-bottom: 4px; }
+  .pt-sum { opacity: .6; font-size: .9em; }
+  .pt-sec-body { padding: 0 2px 10px 18px; }
   .pt-group { margin: 8px 0 2px; }
   .pt-group > b { display: block; font-size: 0.85em; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 6px; }
   .pt-inst { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
   .pt-inst > label:first-child { min-width: 140px; font-weight: 600; }
   .pt-inst input[type=text] { width: 200px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; }
-  #ptBetween .pt-row, #ptEnds .pt-row, #ptStanzas .pt-row, #ptSections .pt-row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 4px 0; }
+  #ptBetween .pt-row, #ptEntry .pt-row, #ptFinal .pt-row, #ptStanzas .pt-row, #ptSections .pt-row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; padding: 4px 0; }
   #ptSections .pt-row { border-top: 1px dashed var(--line, #ddd); }
   #ptSections .pt-row .pt-what { flex: 1; cursor: pointer; }
   #plScoreView rect.sv-sel { fill: #2a6fdb; fill-opacity: .14; }
   ul.hist li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 0;
     border-top: 1px solid var(--line); }
   ul.hist li > .row { flex-basis: 100%; }
+  #plSideRow label { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  #plSideRow select { flex: 1 1 200px; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
   ul.hist li:first-child { border-top: none; }
   ul.hist .t { flex: 1; min-width: 0; }
   ul.hist .t b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -188,6 +198,12 @@
   .warnbox a { color: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
   .pl-controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-top: 12px; }
   .pl-controls label { display: flex; align-items: center; gap: 6px; }
+  #plTrack { min-width: 0; overflow-wrap: anywhere; }
+  #plTrack .pl-controls label { max-width: 100%; min-width: 0; }
+  #plTrack select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+  #ptMain label, #ptPlans label { flex: 1 1 100%; white-space: nowrap; }   /* one per line, the list fills the rest of the line */
+  #ptMain select, #ptPlans select { flex: 1 1 auto; width: 0; }
+  #ptPlans label { font-weight: 600; }
   .pl-controls input[type=number] { width: 64px; padding: 5px 6px; border-radius: 8px; border: 1px solid var(--line);
                                     background: transparent; color: inherit; }
   .pl-big { font-size: 18px; min-width: 120px; }
@@ -364,6 +380,9 @@
     </div>
     <ul class="files" id="files"></ul>
 
+    <div class="pt-secs" style="margin-top:12px">
+    <details class="pt-sec" data-sec="home_opt"><summary><b>✎ Opcional: nombre y letra</b><span class="pt-sum" id="homeSum_opt"></span></summary>
+    <div class="pt-sec-body">
     <label for="title">Nombre del himno <span class="hint">(opcional: si lo dejas vacío, se lee de la partitura)</span></label>
     <input type="text" id="title" placeholder="Por ejemplo: Sublime gracia">
 
@@ -373,6 +392,7 @@
       <span id="lyricsName" class="hint"></span>
       <button class="icon-btn hidden" id="clearLyrics" title="Quitar">✕</button>
     </div>
+    </div></details></div>
 
     <div class="go"><button class="btn primary" id="go" disabled>Convertir</button></div>
   </section>
@@ -392,11 +412,12 @@
   <section class="card home-right">
     <h2>Himnos convertidos <a class="link" id="openDir" style="float:right">Abrir carpeta</a></h2>
     <div class="histbar">
-      <div class="seg" role="tablist">
-        <button type="button" data-hf="all" onclick="setHistFilter('all')">Todos <small id="hfAll"></small></button>
-        <button type="button" data-hf="fav" onclick="setHistFilter('fav')">★ Favoritos <small id="hfFav"></small></button>
-        <button type="button" data-hf="att" onclick="setHistFilter('att')" title="Los que tienen más compases por revisar, primero">Necesitan atención <small id="hfAtt"></small></button>
-      </div>
+      <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0" title="«Necesitan atención»: los que tienen más compases por revisar, primero">Ver
+        <select id="histFilter" onchange="setHistFilter(this.value)">
+          <option value="all" id="hfAll">Todos</option>
+          <option value="fav" id="hfFav">★ Favoritos</option>
+          <option value="att" id="hfAtt">Necesitan atención</option>
+        </select></label>
       <input type="search" id="histSearch" placeholder="Buscar por nombre…" oninput="renderHistory()">
     </div>
     <ul class="hist" id="hist"><li class="empty">Todavía no has convertido ninguno.</li></ul>
@@ -459,10 +480,12 @@
     <section class="card">
       <div class="row" style="justify-content:space-between">
         <h2 style="margin:0">Editar · <span id="leTitle"></span></h2>
-        <span><button class="btn" id="leSigns" title="Repeticiones, casillas, segno, coda, silencios de varios compases">𝄋 Signos</button>
-          <button class="btn" id="leText">Letra como texto</button>
-          <button class="btn" id="leNames" title="Cómo se llaman las voces en este himno (p. ej. Primer tenor)">Nombres de las voces</button>
-          <button class="btn" type="button" onclick="$('keysDlg').showModal()" title="Las teclas para escribir la letra y corregir notas">⌨ Atajos</button>
+        <span><details class="menu"><summary class="btn">🧰 Más herramientas ▾</summary><div class="menu-list" style="left:auto;right:0">
+            <button id="leSigns" title="Repeticiones, casillas, segno, coda, silencios de varios compases">𝄋 Signos de todo el himno</button>
+            <button id="leText" title="Toda la letra en párrafos, para corregir palabras de corrido">📝 Letra como texto</button>
+            <button id="leNames" title="Cómo se llaman las voces en este himno (p. ej. Primer tenor)">👥 Nombres de las voces</button>
+            <button type="button" onclick="$('keysDlg').showModal()" title="Las teclas para escribir la letra y corregir notas">⌨ Atajos del teclado</button>
+          </div></details>
           <button class="btn" id="leBack">← Volver</button></span>
       </div>
       <div class="le-top" style="margin-top:10px">
@@ -473,6 +496,8 @@
         <b id="lePos">Compás 1</b><span id="leSignsNow" style="margin-left:6px"></span>
         <button class="btn" id="leNext">Siguiente ▶</button>
         <label>Ir al compás <input id="leGo" style="width:64px;padding:5px 6px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit"></label>
+      </div>
+      <div class="le-top" style="margin-top:8px">
         <span id="leDoubt" class="pill warn hidden">compás dudoso</span>
         <button class="btn" id="lePrevDoubt" title="Compás dudoso anterior">◀ dudoso</button>
         <button class="btn" id="leNextDoubt" title="Siguiente compás dudoso">dudoso ▶</button>
@@ -519,21 +544,33 @@
         <button class="btn primary pl-big" id="plPlay" disabled>▶ Reproducir</button>
         <button class="btn" id="plStop" disabled>⏹ Detener</button>
         <label>Desde el compás <input type="number" id="plFrom" min="1" value="1"></label>
-        <label title="Cuántos tiempos por minuto (el número que marca el director). Más bajo = más lento. Escribe el número y pulsa Intro, o usa − y +. Para ensayar una parte difícil, bájala; el audio que guardes sale con esta velocidad">Velocidad <b id="plTempoTxt"></b>
+      </div>
+      <div class="pt-secs" id="plSecs">
+      <details class="pt-sec" data-sec="sound"><summary><b>🎚 Velocidad, tono y metrónomo</b><span class="pt-sum" id="plSum_sound"></span></summary>
+      <div class="pt-sec-body">
+        <div class="pl-controls">
+          <label title="Cuántos tiempos por minuto (el número que marca el director). Más bajo = más lento. Escribe el número y pulsa Intro, o usa − y +. Para ensayar una parte difícil, bájala; el audio que guardes sale con esta velocidad">Velocidad <b id="plTempoTxt"></b>
           <button class="btn" type="button" id="plSlower" title="Más lento (−1)">−</button>
           <input type="number" id="plTempo" min="20" max="240" step="1" value="80" style="width:70px"
                  title="Escribe el número y pulsa Intro">
           <button class="btn" type="button" id="plFaster" title="Más rápido (+1)">+</button></label>
-        <label title="Un clic en cada tiempo, para no apurarse ni atrasarse. Se puede quitar mientras suena"><input type="checkbox" id="plClick" checked> Metrónomo</label>
-        <label title="Antes de empezar suena un compás solo de clics (1, 2, 3…), para que todos entren juntos"><input type="checkbox" id="plCount" checked> Un compás de entrada</label>
-      </div>
-      <div class="pl-controls">
-        <label title="Sube o baja todo el himno de medio en medio tono, si queda muy agudo o muy grave para tu coro. Cambia el sonido y también lo que guardes: audio, video, partitura y MIDI">Tono
+          <label title="Sube o baja todo el himno de medio en medio tono, si queda muy agudo o muy grave para tu coro. Cambia el sonido y también lo que guardes: audio, video, partitura y MIDI">Tono
           <button class="btn" type="button" id="plDown" title="Medio tono más bajo">−</button>
           <b id="plKeyTxt" style="min-width:150px;display:inline-block;text-align:center">original</b>
           <button class="btn" type="button" id="plUp" title="Medio tono más alto">+</button></label>
-        <label title="Repite ese tramo sin parar, para ensayarlo"><input type="checkbox" id="plLoop"> Repetir del compás
+        </div>
+        <div class="pl-controls">
+          <label title="Un clic en cada tiempo, para no apurarse ni atrasarse. Se puede quitar mientras suena"><input type="checkbox" id="plClick" checked> Metrónomo</label>
+          <label title="Antes de empezar suena un compás solo de clics (1, 2, 3…), para que todos entren juntos"><input type="checkbox" id="plCount" checked> Un compás de entrada</label>
+        </div>
+      </div></details>
+      <details class="pt-sec" data-sec="loop"><summary><b>🔁 Repetir un tramo para ensayarlo</b><span class="pt-sum" id="plSum_loop"></span></summary>
+      <div class="pt-sec-body">
+        <div class="pl-controls">
+          <label title="Repite ese tramo sin parar, para ensayarlo"><input type="checkbox" id="plLoop"> Repetir del compás
           <input type="number" id="plLoopA" min="1" value="1"> al <input type="number" id="plLoopB" min="1" value="4"></label>
+        </div>
+      </div></details>
       </div>
       <div class="pl-controls">
         <button class="btn primary" id="plSave" disabled data-info="Guarda en la carpeta del himno (Documentos/Coralis): el audio en mp3, un video con la letra, la partitura en PDF o MusicXML (para MuseScore) o un MIDI. De las 4 voces o de una sola, con el tono y la velocidad que tienes ahora. Ideal para mandar a cada voz su parte por WhatsApp." title="Audio, video, PDF, partitura o MIDI: de las 4 voces o de una, con el tono y la velocidad de ahora">⬇ Guardar…</button>
@@ -546,45 +583,94 @@
         </div>
         <p class="hint" style="margin:2px 0 6px">Cada cambio rehace la pista (y su partitura) y se guarda en la carpeta del himno.</p>
         <div class="pl-controls" id="ptPlans">
-          <span class="hint">Para empezar:</span>
-          <button class="btn" type="button" data-rec="1" title="Coralis mira este himno (compás, movimiento de la melodía, estrofas, armonía y de qué habla la letra) y elige con reglas cómo acompañarlo; el aviso dice por qué. Los instrumentos que tengas se quedan">✨ Recomendado</button>
-          <button class="btn" type="button" data-plan="tranquilo" title="Suave y sencillo: entra en pianísimo, introducción propia, el piano solo (sin otros instrumentos) con el acorde desplegado en negras, tranquilo; rellenos y colores discretos, el Amén al final. Para un himno de oración o de comunión">🕊 Culto tranquilo</button>
-          <button class="btn" type="button" data-plan="alabanza" title="Fuerte desde la entrada, con el primer tiempo marcado; el piano solo, con figuras que cambian de estrofa en estrofa (ligera, con pulso, llena), el bajo amplio y acordes fuertes al final. Para himnos de alabanza o de marcha">🎺 Alabanza o marcha</button>
-          <button class="btn" type="button" data-plan="ensayo" title="Para aprender las voces: el piano toca también la melodía, las 4 voces suenan suaves como guía, sin otros instrumentos, sin adornos ni cambios de velocidad">🎓 Ensayo de voces</button>
-          <button class="btn" type="button" data-plan="orquesta" title="Piano con cuerdas, flauta, oboe, clarinete, cornos y arpa que entran poco a poco; la melodía de la introducción pasa de un instrumento a otro, contracanto en la última estrofa, cadencias como en los arreglos y el Amén grande al final. Para volver al piano solo, elige otro plan">🎻 Con orquesta</button>
+          <label title="Una manera completa de tocar, con un clic. «Recomendado»: Coralis mira este himno (compás, movimiento de la melodía, estrofas, armonía y de qué habla la letra) y elige con reglas cómo acompañarlo; el aviso dice por qué. Los instrumentos que tengas se quedan «Culto tranquilo»: Suave y sencillo: entra en pianísimo, introducción propia, el piano solo (sin otros instrumentos) con el acorde desplegado en negras, tranquilo; rellenos y colores discretos, el Amén al final. Para un himno de oración o de comunión «Alabanza o marcha»: Fuerte desde la entrada, con el primer tiempo marcado; el piano solo, con figuras que cambian de estrofa en estrofa (ligera, con pulso, llena), el bajo amplio y acordes fuertes al final. Para himnos de alabanza o de marcha «Ensayo de voces»: Para aprender las voces: el piano toca también la melodía, las 4 voces suenan suaves como guía, sin otros instrumentos, sin adornos ni cambios de velocidad «Con orquesta»: Piano con cuerdas, flauta, oboe, clarinete, cornos y arpa que entran poco a poco; la melodía de la introducción pasa de un instrumento a otro, contracanto en la última estrofa, cadencias como en los arreglos y el Amén grande al final. Para volver al piano solo, elige otro plan «A mi manera»: sale sola cuando cambias algo por tu cuenta; lo que ajustes se queda.">Manera de tocar
+            <select id="ptPlan"><option value="rec">✨ Recomendado para este himno</option><option value="tranquilo">🕊 Culto tranquilo</option><option value="alabanza">🎺 Alabanza o marcha</option><option value="ensayo">🎓 Ensayo de voces</option><option value="orquesta">🎻 Con orquesta</option><option value="custom">✎ A mi manera (lo que fuiste ajustando)</option></select></label>
         </div>
-        <div class="pl-controls">
-          <button class="btn" type="button" id="ptUndo" disabled title="Volver a como estaba la pista antes del último cambio (⌘Z)">↶ Deshacer</button>
-          <button class="btn" type="button" id="ptRedo" disabled title="Volver a hacer el cambio que deshiciste (⌘⇧Z)">↷ Rehacer</button>
-          <span class="hint">Escuchar:</span>
-          <button class="btn" type="button" data-listen="intro" title="Toca desde el principio: el comienzo y la introducción">▶ La introducción</button>
-          <button class="btn" type="button" data-listen="between" title="Toca desde el final de una estrofa, para oír el interludio y la entrada de la siguiente (cada clic va al siguiente)">▶ Entre estrofas</button>
-          <button class="btn" type="button" data-listen="final" title="Toca los últimos compases del coro y el final de la pista">▶ El final</button>
-        </div>
-        <details id="ptMore"><summary class="btn" style="display:inline-block;margin:4px 0">⚙ Más opciones</summary>
-        <div class="pt-tabs" id="ptTabs">
-          <button type="button" data-tab="sound">Cómo suena</button>
-          <button type="button" data-tab="inst">Instrumentos</button>
-          <button type="button" data-tab="stanzas">Estrofas e interludios</button>
-          <button type="button" data-tab="section">Un tramo</button>
-          <button type="button" data-tab="versions">Versiones</button>
-        </div>
-        <div class="pt-tab" data-tab="versions">
-        <details class="explain"><summary>¿Qué hay aquí?</summary><p>Una <b>versión</b> es una foto de la pista: guarda sus notas y la mezcla con un nombre («Domingo», «Con orquesta»). Aunque cambies algo o actualices Coralis, esa versión suena siempre igual. Para volver a la pista que estás ajustando, elige «La pista actual».</p></details>
-        <div class="pl-controls">
-          <label title="Una versión suena siempre igual: guarda la pista tal cual (sus notas y la mezcla), aunque Coralis cambie">Escuchar
-            <select id="ptVer"></select></label>
-          <button class="btn" type="button" id="ptVerDel" title="Borrar esta versión (los audios ya guardados no se borran)">🗑 Borrar</button>
-          <input type="text" id="ptVerName" maxlength="60" placeholder="Nombre (p. ej. Domingo)" style="width:180px">
-          <button class="btn" type="button" id="ptVerSave" title="Guardar la pista como suena ahora, con este nombre">💾 Guardar como versión</button>
-        </div>
-        <p class="hint" id="ptVerNote" style="margin:0 0 6px"></p>
-        </div>
-        <div class="pt-tab" data-tab="inst">
-        <details class="explain"><summary>¿Qué hay aquí?</summary><p>Aquí eliges <b>con qué instrumentos</b> suena la pista. El principal (piano u órgano) lleva los acordes; los otros se suman encima: cuerdas, flauta, metales… En «Dónde» decides si entra donde el programa crea conveniente, en toda la pista o solo en los compases que escribas. El volumen de cada instrumento se cambia abajo, en la lista de voces.</p></details>
-        <div class="pl-controls">
+        <div class="pl-controls" id="ptMain">
+          <label title="Cómo toca el piano en toda la pista mientras canta el coro. «Como un pianista»: lo que hacen los pianistas de los arreglos para coro y piano: la mano izquierda tranquila (el bajo y la quinta, una nota cada medio compás) y la derecha con acordes sostenidos que dejan la melodía a los cantantes. «Arpegiado suave»: el acorde se despliega nota por nota. «Acordes largos»: acordes sostenidos (bueno con órgano). «Alternando»: el bajo solo al empezar el compás y la derecha alternando notas del acorde en corcheas. «Bajo marcado»: el bajo grave y corcheas que suben, para cantar fuerte. «Alabanza moderna»: como los arreglos de alabanza de hoy (Revive, Hosanna): la derecha toca el acorde con ritmo (negra y dos corcheas) y el bajo va en octavas; se mueve más que «Como un pianista». «Las 4 voces»: toca lo mismo que canta el coro, para ensayar. Solo unos compases distintos: «Cambiar solo unos compases»">Estilo del piano
+            <select id="ptStyle"></select></label>
+          <label title="Qué tan fuerte o suave toca la pista en cada parte, como las marcas pp, p, mp, mf, f y ff de una partitura (pp = muy suave, ff = muy fuerte). «Natural»: la introducción suave para que la entrada no sea golpeada, la primera estrofa algo suave, las de en medio normales y la última fuerte; el final según cómo termina. «Oración»: todo suave. «Marcha o alabanza»: fuerte desde la primera nota, con el primer tiempo de cada compás un poco marcado. Cada estrofa, la entrada, el final y cualquier tramo se pueden cambiar a mano (secciones «Estrofas, interludios…» y «Cambiar solo unos compases»). Las marcas salen también en la partitura">Intensidad (dinámica)
+            <select id="ptDyn"><option value="">Igual en toda la pista (como antes)</option>
+              <option value="auto">Natural: entra suave, crece de estrofa en estrofa, la última fuerte</option>
+              <option value="suave">Oración: todo suave (pp – p – mp)</option>
+              <option value="marcha">Marcha o alabanza: fuerte desde la entrada, la última muy fuerte</option></select></label>
           <label title="El instrumento que lleva la pista. El órgano sostiene los acordes (no los arpegia) y el bajo va al pedal">Instrumento principal
             <select id="ptLead"><option value="piano">Piano</option><option value="organ">Órgano</option></select></label>
+        </div>
+        <div class="pl-controls">
+          <button class="btn" type="button" id="ptUndo" disabled title="Deshacer: volver a como estaba la pista antes del último cambio (⌘Z)">↶</button>
+          <button class="btn" type="button" id="ptRedo" disabled title="Rehacer: volver a hacer el cambio que deshiciste (⌘⇧Z)">↷</button>
+          <label title="Toca solo una parte de la pista: «La introducción» (el comienzo), «Entre estrofas» (el final de una estrofa, el interludio y la entrada de la siguiente; cada vez que lo eliges va al siguiente interludio) o «El final» (los últimos compases del coro y el final de la pista)">Escuchar solo
+            <select id="ptListen"><option value="">elige una parte…</option><option value="intro">▶ La introducción</option><option value="between">▶ Entre estrofas</option><option value="final">▶ El final</option></select></label>
+        </div>
+        <div id="ptSecs">
+        <details class="pt-sec" data-sec="intro"><summary><b>🎬 Comienzo e introducción</b><span class="pt-sum" id="ptSum_intro"></span></summary>
+        <div class="pt-sec-body">
+        <div class="pl-controls">
+          <label id="ptIntroKindBox" title="«Propia»: cuatro compases suaves con sus propios acordes y el comienzo de la melodía del himno encima (repetido, luego subido o bajado un grado donde suena mejor, y cortado la tercera vez), que termina en la segunda suspendida y resuelta, más lento, para que entre el coro. Así empiezan los arreglos con acompañamiento: no como una estrofa cortada. «La primera frase»: empieza donde empieza el himno y termina con la preparación. «La última frase»: como antes. Con «Variante» cambia el plan de acordes de la propia">Introducción
+            <select id="ptIntroKind"><option value="propia">Propia, con el motivo del himno (como en los arreglos)</option>
+              <option value="primera">La primera frase (termina pidiendo la entrada)</option>
+              <option value="frase">La última frase de la estrofa</option></select></label>
+          <label title="Lo primero que se oye, antes de la introducción o en sus primeros compases. «Suave»: el primer acorde desplegado y el piano crece poco a poco. «Con un acorde antes»: un compás con el acorde del tono, para dar el tono al coro. «Directo»: la introducción empieza sin más. «Con el bajo que baja»: unos acordes tranquilos con el bajo bajando por grados. «Sobre la dominante» y «Sobre la tónica»: el bajo se queda en una nota mientras los acordes cambian encima. «Crece desde muy suave»: seis compases de acordes largos sobre la tónica (primera y cuarta), que empiezan en pianísimo y crecen poco a poco hasta la segunda, que pide la entrada">Cómo empieza
+            <select id="ptOpening"><option value="suave">Suave (crece poco a poco)</option>
+              <option value="acorde">Con un acorde antes</option><option value="directo">Directo</option>
+              <option value="bajo">Con el bajo que baja (antes de la introducción)</option>
+              <option value="dominante">Sobre la dominante (el bajo repite la quinta, los acordes suben y crecen)</option>
+              <option value="tonica">Sobre la tónica (el bajo queda en el tono, acordes tranquilos encima)</option>
+              <option value="crece">Crece desde muy suave (acordes largos sobre la tónica, como en los arreglos de coro)</option></select></label>
+        </div>
+        <div id="ptEntry"></div>
+        </div></details>
+        <details class="pt-sec" data-sec="final"><summary><b>🏁 Final</b><span class="pt-sum" id="ptSum_final"></span></summary>
+        <div class="pt-sec-body">
+        <div class="pl-controls">
+          <label title="Lo que toca el piano después de la última nota del coro. «Amén»: el cierre de los himnos (cuarto, cuarto menor, primera). «Con el coro»: como terminan los pianistas en los arreglos para coro y piano: sin acordes nuevos, el piano toca con el coro su último acorde, se mueve debajo mientras el coro lo sostiene y termina un compás después, con el acorde desplegado. «Acorde largo»: un solo acorde sostenido. «Repetir la última frase» o «Como en el principio»: el piano repite una frase y termina. Los demás son cierres más elaborados: pruébalos con «▶» y quédate con el que te guste">Cómo termina
+            <select id="ptEnding"><option value="amen">Amén (cuarto, cuarto menor, primera)</option>
+              <option value="coro">Con el coro (el piano sigue bajo su último acorde y termina un poco después)</option>
+              <option value="largo">Acorde largo</option><option value="frase">Repetir la última frase</option>
+              <option value="inicio">Como en el principio (la introducción otra vez)</option>
+              <option value="alto">Suave y en lo alto (el acorde sube y se apaga)</option>
+              <option value="prestado">Con acordes prestados (en Fa: mi♭ – re♭ – mi♭ – fa)</option>
+              <option value="pedal">Sobre pedal (el bajo queda en el tono; arriba primera y tercera)</option>
+              <option value="fuerte">Fuerte (acordes repetidos con acentos, para himnos de alabanza)</option>
+              <option value="grande">Amén grande (el bajo baja bajo la tónica, lleno y fuerte)</option>
+              <option value="apaga">Se apaga (dos acordes que se mecen, cada vez más suave)</option>
+              <option value="vaiven">Se ensancha (segunda y primera dos veces, la voz de arriba sube, más lento)</option>
+              <option value="dominante">Sobre la dominante (el bajo en la quinta, acordes encima, y al final la primera)</option>
+              <option value="amen_largo">Amén largo (el cuarto sostenido con una figura arriba, luego la primera)</option>
+              <option value="lejos">Lejano (el bajo muy grave, los acordes muy agudos, se apaga)</option>
+              <option value="subida">Sube al acorde final (corcheas que suben a la primera sostenida)</option></select></label>
+          <label title="Más lento al final de la introducción y de cada interludio (vuelve a tempo cuando entra el coro) y en los últimos compases antes del acorde final"><input type="checkbox" id="ptRit"> Rit. (más lento al final)</label>
+        </div>
+        <div id="ptFinal"></div>
+        </div></details>
+        <details class="pt-sec" data-sec="stanzas"><summary><b>📜 Estrofas, interludios y última estrofa</b><span class="pt-sum" id="ptSum_stanzas"></span></summary>
+        <div class="pt-sec-body">
+        <details class="explain"><summary>¿Qué hay aquí?</summary><p><b>Entrada y final</b>: cuántos compases toca el piano antes de que entre el coro y después de la última nota, y con qué acordes (si los dejas en «Automático», se usan la introducción y el final que elegiste en sus secciones). <b>Estrofas</b>: elige qué tan fuerte va cada una (Intensidad) o desmarca una para que el coro la cante sin piano (a capela). <b>Interludio</b>: lo que toca el piano entre una estrofa y otra; para cada paso eliges cuántos <b>compases</b> dura (1 a 8) y qué <b>acordes</b> toca. Si el himno está escrito de corrido y el programa no encontró dónde empieza cada estrofa, escribe el número de compás en «Otra estrofa empieza en el compás».</p></details>
+        <h4 style="margin:6px 0 2px">Estrofas</h4><div id="ptStanzas"></div>
+        <div class="pl-controls">
+          <label title="Como hacen los pianistas en algunos arreglos (9 de 40 medidos): el piano calla una frase entera y el coro la canta solo, a capela; el piano termina antes con su acorde sostenido y vuelve suave al acabar la frase. «La primera frase del himno»: el coro empieza solo, después de la introducción. «La primera frase de la última estrofa»: un momento íntimo antes del final. «La última frase»: el coro termina solo y el piano entra para el final. Para una estrofa entera sin piano, desmarca «Con piano» en esa estrofa; para otros compases, «Cambiar solo unos compases → Sin piano»">Una frase a capela
+            <select id="ptAcap"><option value="">No</option><option value="primera">La primera frase del himno</option>
+              <option value="ultima">La primera frase de la última estrofa</option><option value="final">La última frase, antes del final</option></select></label>
+        </div>
+        <div class="pl-controls"><label title="El piano toca entre una estrofa y la siguiente (repite la última frase o hace unos acordes) y prepara la entrada del coro. Abajo eliges cuántos compases dura cada interludio y qué acordes lleva"><input type="checkbox" id="ptInter" onchange="setInterludes(this.checked)"> Interludio entre estrofas</label></div>
+        <div id="ptBetweenBox"><h4>Compases entre estrofas</h4><div id="ptBetween"></div></div>
+        <div class="pl-controls">
+          <label id="ptModBox" title="La última estrofa más aguda; el interludio de antes lleva al tono nuevo. Apagado si van a cantar con una pista que ya existe">Última estrofa
+            <select id="ptMod"><option value="0">En el mismo tono</option><option value="1">Medio tono más alta</option>
+              <option value="2">Un tono más alta</option><option value="3">Una tercera menor más alta (como en los himnarios grandes)</option></select></label>
+          <label id="ptModWayBox" title="Cómo llega el interludio al tono nuevo. «El bajo baja»: la primera del tono viejo y luego la preparación del nuevo, con el bajo bajando por grados. «El bajo sube»: la segunda del tono viejo suspendida y el bajo sube de medio en medio tono hasta la segunda del tono nuevo (en Do a Re♭: sol7sus – la♭7sus – la♭7 – re♭). «Directo»: tras la última nota de la estrofa, un tiempo de la primera y enseguida la segunda del tono nuevo, sin rodeos (como en los arreglos de coro: re → si♭7 → mi♭)">Cómo llega
+            <select id="ptModWay"><option value="baja">El bajo baja</option><option value="sube">El bajo sube por semitonos</option><option value="directo">Directo (la segunda del tono nuevo justo después)</option><option value="vaiven">Vaivén sobre la segunda (la del tono viejo y luego la del nuevo)</option></select></label>
+          <label id="ptMoveBox" title="«Más movimiento»: la última estrofa un poco más rápida (8 %), el coro y la pista toman impulso. «Más ancho»: un poco más lenta (8 %) y solemne, como en los himnarios después de subir de tono. Se oye al escuchar y sale en el audio, el MIDI y la partitura">Tempo de la última estrofa
+            <select id="ptMove"><option value="">Igual</option><option value="rapido">Más movimiento (un poco más rápida)</option>
+              <option value="ancho">Más ancho (un poco más lenta)</option></select></label>
+        </div>
+        </div></details>
+        <details class="pt-sec" data-sec="inst"><summary><b>🎻 Instrumentos</b><span class="pt-sum" id="ptSum_inst"></span></summary>
+        <div class="pt-sec-body">
+        <details class="explain"><summary>¿Qué hay aquí?</summary><p>Aquí eliges <b>con qué instrumentos</b> suena la pista. El principal (piano u órgano) lleva los acordes; los otros se suman encima: cuerdas, flauta, metales… En «Dónde» decides si entra donde el programa crea conveniente, en toda la pista o solo en los compases que escribas. El volumen de cada instrumento se cambia abajo, en la lista de voces.</p></details>
+        <div class="pl-controls">
+          
           <label title="Cuerdas, flauta u órgano suave que acompañan al instrumento principal"><input type="checkbox" id="ptOthers"> Agregar otros instrumentos</label>
         </div>
         <div id="ptOthersBox">
@@ -604,94 +690,51 @@
             <label id="ptPartsBox" title="Cada instrumento toca su parte como en los arreglos orquestales de himnos: los bajos (fagot, tuba y chelos) comparten un mismo ritmo (♩. ♪ y una blanca en 4/4; ♩ ♪ en 6/8) en vez de notas largas; las respuestas al final de las frases pasan de la flauta al oboe y al clarinete, por turnos; y las trompetas y los trombones callan en la primera mitad de la última estrofa y entran en la segunda, con el ritmo del coro, para el momento más fuerte"><input type="checkbox" id="ptParts"> Partes como en los arreglos (ritmo en los bajos, respuestas, metales al final)</label>
           </div>
         </div>
-        </div>
-        <div class="pt-tab" data-tab="sound">
-        <details class="explain"><summary>¿Qué hay aquí?</summary><p>Aquí cambias <b>cómo toca el piano</b> en toda la pista: cómo empieza, la introducción, cómo termina, y pequeños detalles de pianista (el bajo que camina, rellenos, colores). Cada casilla y lista tiene su <span class="ibtn" style="pointer-events:none">i</span>: haz clic para saber qué hace. Lo que marques se oye al momento; si no te gusta, vuelve a desmarcarlo.</p></details>
+        </div></details>
+        <details class="pt-sec" data-sec="piano"><summary><b>🎹 Detalles del pianista</b><span class="pt-sum" id="ptSum_piano"></span></summary>
+        <div class="pt-sec-body">
         <div class="pl-controls">
-          <label title="Cómo toca el piano en toda la pista mientras canta el coro. «Como un pianista»: lo que hacen los pianistas de los arreglos para coro y piano: la mano izquierda tranquila (el bajo y la quinta, una nota cada medio compás) y la derecha con acordes sostenidos que dejan la melodía a los cantantes. «Arpegiado suave»: el acorde se despliega nota por nota. «Acordes largos»: acordes sostenidos (bueno con órgano). «Alternando»: el bajo solo al empezar el compás y la derecha alternando notas del acorde en corcheas. «Bajo marcado»: el bajo grave y corcheas que suben, para cantar fuerte. «Las 4 voces»: toca lo mismo que canta el coro, para ensayar. Solo unos compases distintos: pestaña «Un tramo»">Estilo del piano
-            <select id="ptStyle"></select></label>
-          <label title="Qué tan fuerte o suave toca la pista en cada parte, como las marcas pp, p, mp, mf, f y ff de una partitura (pp = muy suave, ff = muy fuerte). «Natural»: la introducción suave para que la entrada no sea golpeada, la primera estrofa algo suave, las de en medio normales y la última fuerte; el final según cómo termina. «Oración»: todo suave. «Marcha o alabanza»: fuerte desde la primera nota, con el primer tiempo de cada compás un poco marcado. Cada estrofa, la entrada, el final y cualquier tramo se pueden cambiar a mano (pestañas «Estrofas e interludios» y «Un tramo»). Las marcas salen también en la partitura">Intensidad (dinámica)
-            <select id="ptDyn"><option value="">Igual en toda la pista (como antes)</option>
-              <option value="auto">Natural: entra suave, crece de estrofa en estrofa, la última fuerte</option>
-              <option value="suave">Oración: todo suave (pp – p – mp)</option>
-              <option value="marcha">Marcha o alabanza: fuerte desde la entrada, la última muy fuerte</option></select></label>
-        </div>
-        <div class="pl-controls">
-          <label id="ptMelodyBox" title="Mientras canta el coro, el piano toca acordes. Con esto, también la melodía, como guía (en la introducción y los interludios siempre la toca)"><input type="checkbox" id="ptMelody"> El piano también toca la melodía</label>
-          <label title="Las voces del coro, suaves, para guiar a quien ensaya (también se cambian con el volumen de cada voz, abajo)">Voces de guía
-            <select id="ptGuide"><option value="none">Ninguna</option><option value="melody">La melodía, suave</option>
-              <option value="all">Las 4 voces, suaves</option></select></label>
-        </div>
-        <div class="pl-controls">
-          <label title="La misma armonía tocada de otra manera: otra figura en el arpegio, la mano derecha más aguda o el bajo que camina. Cambia toda la pista; para cambiar solo unos compases usa la pestaña «Un tramo»">Variante
+          <label title="La misma armonía tocada de otra manera: otra figura en el arpegio, la mano derecha más aguda o el bajo que camina. Cambia toda la pista; para cambiar solo unos compases usa «Cambiar solo unos compases»">Variante
             <select id="ptVariant"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
           <button class="btn" type="button" id="ptNext" title="Probar la siguiente variante">↻ Otra variante</button>
-          <label id="ptIntroKindBox" title="«Propia»: cuatro compases suaves con sus propios acordes y el comienzo de la melodía del himno encima (repetido, luego subido o bajado un grado donde suena mejor, y cortado la tercera vez), que termina en la segunda suspendida y resuelta, más lento, para que entre el coro. Así empiezan los arreglos con acompañamiento: no como una estrofa cortada. «La primera frase»: empieza donde empieza el himno y termina con la preparación. «La última frase»: como antes. Con «Variante» cambia el plan de acordes de la propia">Introducción
-            <select id="ptIntroKind"><option value="propia">Propia, con el motivo del himno (como en los arreglos)</option>
-              <option value="primera">La primera frase (termina pidiendo la entrada)</option>
-              <option value="frase">La última frase de la estrofa</option></select></label>
-          <label title="Lo primero que se oye, antes de la introducción o en sus primeros compases. «Suave»: el primer acorde desplegado y el piano crece poco a poco. «Con un acorde antes»: un compás con el acorde del tono, para dar el tono al coro. «Directo»: la introducción empieza sin más. «Con el bajo que baja»: unos acordes tranquilos con el bajo bajando por grados. «Sobre la dominante» y «Sobre la tónica»: el bajo se queda en una nota mientras los acordes cambian encima. «Crece desde muy suave»: seis compases de acordes largos sobre la tónica (primera y cuarta), que empiezan en pianísimo y crecen poco a poco hasta la segunda, que pide la entrada">Cómo empieza
-            <select id="ptOpening"><option value="suave">Suave (crece poco a poco)</option>
-              <option value="acorde">Con un acorde antes</option><option value="directo">Directo</option>
-              <option value="bajo">Con el bajo que baja (antes de la introducción)</option>
-              <option value="dominante">Sobre la dominante (el bajo repite la quinta, los acordes suben y crecen)</option>
-              <option value="tonica">Sobre la tónica (el bajo queda en el tono, acordes tranquilos encima)</option>
-              <option value="crece">Crece desde muy suave (acordes largos sobre la tónica, como en los arreglos de coro)</option></select></label>
-          <label title="Lo que toca el piano después de la última nota del coro. «Amén»: el cierre de los himnos (cuarto, cuarto menor, primera). «Con el coro»: como terminan los pianistas en los arreglos para coro y piano: sin acordes nuevos, el piano toca con el coro su último acorde, se mueve debajo mientras el coro lo sostiene y termina un compás después, con el acorde desplegado. «Acorde largo»: un solo acorde sostenido. «Repetir la última frase» o «Como en el principio»: el piano repite una frase y termina. Los demás son cierres más elaborados: pruébalos con «▶» y quédate con el que te guste">Cómo termina
-            <select id="ptEnding"><option value="amen">Amén (cuarto, cuarto menor, primera)</option>
-              <option value="coro">Con el coro (el piano sigue bajo su último acorde y termina un poco después)</option>
-              <option value="largo">Acorde largo</option><option value="frase">Repetir la última frase</option>
-              <option value="inicio">Como en el principio (la introducción otra vez)</option>
-              <option value="alto">Suave y en lo alto (el acorde sube y se apaga)</option>
-              <option value="prestado">Con acordes prestados (en Fa: mi♭ – re♭ – mi♭ – fa)</option>
-              <option value="pedal">Sobre pedal (el bajo queda en el tono; arriba primera y tercera)</option>
-              <option value="fuerte">Fuerte (acordes repetidos con acentos, para himnos de alabanza)</option>
-              <option value="grande">Amén grande (el bajo baja bajo la tónica, lleno y fuerte)</option>
-              <option value="apaga">Se apaga (dos acordes que se mecen, cada vez más suave)</option>
-              <option value="vaiven">Se ensancha (segunda y primera dos veces, la voz de arriba sube, más lento)</option>
-              <option value="dominante">Sobre la dominante (el bajo en la quinta, acordes encima, y al final la primera)</option>
-              <option value="amen_largo">Amén largo (el cuarto sostenido con una figura arriba, luego la primera)</option>
-              <option value="lejos">Lejano (el bajo muy grave, los acordes muy agudos, se apaga)</option>
-              <option value="subida">Sube al acorde final (corcheas que suben a la primera sostenida)</option></select></label>
-          <label id="ptModBox" title="La última estrofa más aguda; el interludio de antes lleva al tono nuevo. Apagado si van a cantar con una pista que ya existe">Última estrofa
-            <select id="ptMod"><option value="0">En el mismo tono</option><option value="1">Medio tono más alta</option>
-              <option value="2">Un tono más alta</option><option value="3">Una tercera menor más alta (como en los himnarios grandes)</option></select></label>
-          <label id="ptModWayBox" title="Cómo llega el interludio al tono nuevo. «El bajo baja»: la primera del tono viejo y luego la preparación del nuevo, con el bajo bajando por grados. «El bajo sube»: la segunda del tono viejo suspendida y el bajo sube de medio en medio tono hasta la segunda del tono nuevo (en Do a Re♭: sol7sus – la♭7sus – la♭7 – re♭). «Directo»: tras la última nota de la estrofa, un tiempo de la primera y enseguida la segunda del tono nuevo, sin rodeos (como en los arreglos de coro: re → si♭7 → mi♭)">Cómo llega
-            <select id="ptModWay"><option value="baja">El bajo baja</option><option value="sube">El bajo sube por semitonos</option><option value="directo">Directo (la segunda del tono nuevo justo después)</option><option value="vaiven">Vaivén sobre la segunda (la del tono viejo y luego la del nuevo)</option></select></label>
-          <label id="ptMoveBox" title="«Más movimiento»: la última estrofa un poco más rápida (8 %), el coro y la pista toman impulso. «Más ancho»: un poco más lenta (8 %) y solemne, como en los himnarios después de subir de tono. Se oye al escuchar y sale en el audio, el MIDI y la partitura">Tempo de la última estrofa
-            <select id="ptMove"><option value="">Igual</option><option value="rapido">Más movimiento (un poco más rápida)</option>
-              <option value="ancho">Más ancho (un poco más lenta)</option></select></label>
         </div>
-        <div class="pl-controls">
-          <label id="ptWideBox" title="La mano izquierda despliega el acorde en más de una octava (bajo grave, quinta, octava y décima), con el bajo sonando debajo, como en los arreglos de coro y piano"><input type="checkbox" id="ptWide"> Mano izquierda en arpegio amplio</label>
+        <div class="pt-group"><b>El bajo</b><div class="pl-controls">
           <label title="Donde el piano toca solo (introducción, interludios, final), el bajo va por grados con acordes invertidos, como lo hace un pianista"><input type="checkbox" id="ptWalk"> El bajo camina</label>
+          <label title="Antes de cada estrofa, el bajo sube por grados hasta la nota con la que entra el coro, bajo su preparación: en Si♭, fa – sol – la → si♭ bajo la segunda (V7). Solo donde el coro entra en la primera, la segunda o la tercera"><input type="checkbox" id="ptClimb"> El bajo sube hacia la estrofa</label>
+          <label id="ptWideBox" title="La mano izquierda despliega el acorde en más de una octava (bajo grave, quinta, octava y décima), con el bajo sonando debajo, como en los arreglos de coro y piano"><input type="checkbox" id="ptWide"> Mano izquierda en arpegio amplio</label>
+        </div></div>
+        <div class="pt-group"><b>Los acordes</b><div class="pl-controls">
+          <label title="Séptima mayor en la tercera (IV), séptima en ii y vi, solo donde no choca con lo que canta el coro; y una novena arriba del acorde final"><input type="checkbox" id="ptColors"> Colores (séptimas, novena al final)</label>
+          <label title="Donde el piano une una parte con otra (introducción, interludios, entradas, final y el último acorde de cada estrofa), los acordes llevan la novena añadida: así comparten notas y el cambio se oye suave. Nunca choca con lo que canta el coro"><input type="checkbox" id="ptSeconds"> Novena añadida en las transiciones</label>
+          <label title="Antes de que entre el coro, la segunda primero suspendida (V7sus4) y luego resuelta (V7)"><input type="checkbox" id="ptSus"> Suspensión antes de entrar (sus4 → V)</label>
+          <label title="En las cadencias (cuando la segunda vuelve a la primera al final de una frase), el piano toca primero el acorde de la primera con el bajo de la segunda y luego la segunda con séptima: I6/4 → V7 → I (en Do: Do/Sol – Sol7 – Do), como en los arreglos de coro. También justo antes de que entre el coro (en vez de la suspensión), en los acordes que eliges entre estrofas y en el final elegido por acordes. En el coro, solo donde no choca con lo que canta el coro"><input type="checkbox" id="ptCad64"> Cadencia con la primera sobre el bajo de la segunda (I6/4)</label>
+          <label title="Donde un acorde dura y el coro lo permite. «Algunos»: la dominante del acorde siguiente antes de llegar a él, el disminuido de paso, la suspensión antes de la cadencia, la tercera sobre el mismo bajo. «Más»: además el aumentado antes de volver a la primera (V → V+ → I), la suspensión antes de una dominante secundaria y la sus2 antes de un acorde menor">Acordes de paso
+            <select id="ptPassing"><option value="0">No</option><option value="1">Algunos</option><option value="2">Más</option></select></label>
+        </div></div>
+        <div class="pt-group"><b>El movimiento</b><div class="pl-controls">
           <label title="La primera estrofa suave y sencilla; la última más llena (acordes repetidos, bajo en octavas)"><input type="checkbox" id="ptGrow"> Crece de estrofa en estrofa</label>
           <label id="ptFiguresBox" title="Mientras canta el coro, el piano cambia de figura en cada estrofa, como en los arreglos de coro y piano: la primera ligera (el bajo, la quinta y la décima en la mano izquierda, la derecha solo el acorde); las de en medio con pulso (la derecha en corcheas: la nota de arriba en el tiempo y las de en medio entre tiempos; en 6/8 el acorde desplegado una y otra vez); la última llena (acordes en cada tiempo y el bajo en octavas con puntillo). Cambia según el compás (4/4, 3/4, 6/8). Reemplaza «Crece de estrofa en estrofa»"><input type="checkbox" id="ptFigures"> Figuras del pianista por estrofa</label>
           <label title="Donde el coro sostiene una nota o calla al final de una frase, el piano toca unas notas que llevan a la frase siguiente. «En corcheas»: una corrida corta. «Tranquilos (en negras)»: dos o tres pasos tranquilos, como en los arreglos de himnos lentos">Rellenos al final de las frases
             <select id="ptFills"><option value="no">No</option><option value="si">En corcheas</option><option value="negras">Tranquilos (en negras)</option></select></label>
-          <label title="Más lento al final de la introducción y de cada interludio (vuelve a tempo cuando entra el coro) y en los últimos compases antes del acorde final"><input type="checkbox" id="ptRit"> Rit. (más lento al final)</label>
-          <label title="Séptima mayor en la tercera (IV), séptima en ii y vi, solo donde no choca con lo que canta el coro; y una novena arriba del acorde final"><input type="checkbox" id="ptColors"> Colores (séptimas, novena al final)</label>
-          <label title="Donde el piano une una parte con otra (introducción, interludios, entradas, final y el último acorde de cada estrofa), los acordes llevan la novena añadida: así comparten notas y el cambio se oye suave. Nunca choca con lo que canta el coro"><input type="checkbox" id="ptSeconds"> Novena añadida en las transiciones</label>
-          <label title="Antes de cada estrofa, el bajo sube por grados hasta la nota con la que entra el coro, bajo su preparación: en Si♭, fa – sol – la → si♭ bajo la segunda (V7). Solo donde el coro entra en la primera, la segunda o la tercera"><input type="checkbox" id="ptClimb"> El bajo sube hacia la estrofa</label>
-          <label title="Antes de que entre el coro, la segunda primero suspendida (V7sus4) y luego resuelta (V7)"><input type="checkbox" id="ptSus"> Suspensión antes de entrar (sus4 → V)</label>
+        </div></div>
+        <div class="pt-group"><b>Con el coro</b><div class="pl-controls">
           <label title="Mientras canta el coro, el piano no le estorba, como lo escribe un arreglista: una nota del piano que roza a medio tono con lo que canta el coro se corta (o no se toca), y los acordes de la mano derecha que suben por encima de la melodía bajan una octava, para que la melodía se oiga arriba. Encendido en «Recomendado» y en los planes"><input type="checkbox" id="ptClean"> El piano no estorba al coro (sin roces, la melodía arriba)</label>
-          <label title="En las cadencias (cuando la segunda vuelve a la primera al final de una frase), el piano toca primero el acorde de la primera con el bajo de la segunda y luego la segunda con séptima: I6/4 → V7 → I (en Do: Do/Sol – Sol7 – Do), como en los arreglos de coro. También justo antes de que entre el coro (en vez de la suspensión), en los acordes que eliges entre estrofas y en el final elegido por acordes. En el coro, solo donde no choca con lo que canta el coro"><input type="checkbox" id="ptCad64"> Cadencia con la primera sobre el bajo de la segunda (I6/4)</label>
+          <label id="ptMelodyBox" title="Mientras canta el coro, el piano toca acordes. Con esto, también la melodía, como guía (en la introducción y los interludios siempre la toca)"><input type="checkbox" id="ptMelody"> El piano también toca la melodía</label>
+          <label title="Las voces del coro, suaves, para guiar a quien ensaya (también se cambian con el volumen de cada voz, abajo)">Voces de guía
+            <select id="ptGuide"><option value="none">Ninguna</option><option value="melody">La melodía, suave</option>
+              <option value="all">Las 4 voces, suaves</option></select></label>
+        </div></div>
+        </div></details>
+        <details class="pt-sec" data-sec="tone"><summary><b>🎼 Tono del himno</b><span class="pt-sum" id="ptSum_tone"></span></summary>
+        <div class="pt-sec-body">
+        <div class="pl-controls">
           <label title="Si el himno está en tono menor (por ejemplo, termina en la menor con la armadura de Do), el piano lo acompaña en menor: la segunda mayor con la sensible para las cadencias (Mi7 → la menor), el cuarto grado menor, y la introducción, la preparación, los interludios y los finales en menor. «Automático» lo decide por el último acorde del himno y por cómo empieza">Tono del himno
             <select id="ptMode"><option value="auto">Automático</option><option value="mayor">Mayor</option><option value="menor">Menor</option></select></label>
           <label id="ptPicardyBox" title="En un himno en tono menor, el último acorde del piano en mayor (la «tercera de picardía»), como terminan muchas piezas en menor: la pieza triste termina con luz. Si el himno ya está escrito así, el piano lo sigue solo"><input type="checkbox" id="ptPicardy"> Último acorde en mayor (tercera de picardía)</label>
-          <label title="Donde un acorde dura y el coro lo permite. «Algunos»: la dominante del acorde siguiente antes de llegar a él, el disminuido de paso, la suspensión antes de la cadencia, la tercera sobre el mismo bajo. «Más»: además el aumentado antes de volver a la primera (V → V+ → I), la suspensión antes de una dominante secundaria y la sus2 antes de un acorde menor">Acordes de paso
-            <select id="ptPassing"><option value="0">No</option><option value="1">Algunos</option><option value="2">Más</option></select></label>
         </div>
-        </div>
-        <div class="pt-tab" data-tab="stanzas">
-        <details class="explain"><summary>¿Qué hay aquí?</summary><p><b>Entrada y final</b>: cuántos compases toca el piano antes de que entre el coro y después de la última nota, y con qué acordes (si los dejas en «Automático», se usan la introducción y el final de «Cómo suena»). <b>Estrofas</b>: elige qué tan fuerte va cada una (Intensidad) o desmarca una para que el coro la cante sin piano (a capela). <b>Interludio</b>: lo que toca el piano entre una estrofa y otra; para cada paso eliges cuántos <b>compases</b> dura (1 a 8) y qué <b>acordes</b> toca. Si el himno está escrito de corrido y el programa no encontró dónde empieza cada estrofa, escribe el número de compás en «Otra estrofa empieza en el compás».</p></details>
-        <h4 style="margin:6px 0 2px">Estrofas</h4><div id="ptStanzas"></div>
-        <h4 style="margin:6px 0 2px">Entrada y final</h4>
-        <div id="ptEnds"></div>
-        <div class="pl-controls"><label title="El piano toca entre una estrofa y la siguiente (repite la última frase o hace unos acordes) y prepara la entrada del coro. Abajo eliges cuántos compases dura cada interludio y qué acordes lleva"><input type="checkbox" id="ptInter" onchange="setInterludes(this.checked)"> Interludio entre estrofas</label></div>
-        <div id="ptBetweenBox"><h4>Compases entre estrofas</h4><div id="ptBetween"></div></div>
-        </div>
-        <div class="pt-tab" data-tab="section">
+        </div></details>
+        <details class="pt-sec" data-sec="section"><summary><b>✂ Cambiar solo unos compases</b><span class="pt-sum" id="ptSum_section"></span></summary>
+        <div class="pt-sec-body">
         <details class="explain"><summary>¿Qué hay aquí?</summary><p>Un <b>tramo</b> son unos compases seguidos (por ejemplo del 9 al 16). Aquí cambias solo esos: que el piano calle, que toque más suave o con más tensión, o de otra manera. Elige los compases (o haz clic en la partitura), cómo se toca, y pulsa «Aplicar a este tramo». También sirve para la <b>introducción</b> y el <b>final</b> que toca la pista sola: elige «de la introducción» o «del final» (sus compases se cuentan desde 1) o haz clic en ellos en la partitura. Los tramos cambiados aparecen abajo; con ✕ vuelven a ser como el resto.</p></details>
         <div class="pl-controls">
           <label title="Escribe el primer y el último compás del tramo que quieres cambiar, o usa «Elegir en la partitura». En el himno son los números de la partitura; en la introducción y el final que agrega la pista se cuentan desde 1 (el 1.º compás del final, el 2.º…). Luego elige cómo se toca ese tramo y pulsa «Aplicar a este tramo»: el resto de la pista no cambia">Del compás <input type="number" id="ptA" min="1" style="width:64px"> al
@@ -708,8 +751,20 @@
         </div>
         <p class="hint" id="ptMsg" style="margin:4px 0 0"></p>
         <div id="ptSections"></div>
+        </div></details>
+        <details class="pt-sec" data-sec="versions"><summary><b>💾 Versiones guardadas</b><span class="pt-sum" id="ptSum_versions"></span></summary>
+        <div class="pt-sec-body">
+        <details class="explain"><summary>¿Qué hay aquí?</summary><p>Una <b>versión</b> es una foto de la pista: guarda sus notas y la mezcla con un nombre («Domingo», «Con orquesta»). Aunque cambies algo o actualices Coralis, esa versión suena siempre igual. Para volver a la pista que estás ajustando, elige «La pista actual».</p></details>
+        <div class="pl-controls">
+          <label title="Una versión suena siempre igual: guarda la pista tal cual (sus notas y la mezcla), aunque Coralis cambie">Escuchar
+            <select id="ptVer"></select></label>
+          <button class="btn" type="button" id="ptVerDel" title="Borrar esta versión (los audios ya guardados no se borran)">🗑 Borrar</button>
+          <input type="text" id="ptVerName" maxlength="60" placeholder="Nombre (p. ej. Domingo)" style="width:180px">
+          <button class="btn" type="button" id="ptVerSave" title="Guardar la pista como suena ahora, con este nombre">💾 Guardar como versión</button>
         </div>
-        </details>
+        <p class="hint" id="ptVerNote" style="margin:0 0 6px"></p>
+        </div></details>
+        </div>
       </div>
       <div class="pl-bar" id="plBar" title="Haz clic para ir a ese punto"><div></div></div>
       <div class="row" style="justify-content:space-between;margin-top:6px">
@@ -741,9 +796,9 @@
       <p class="hint" style="margin:0">«Destacar» deja tu voz fuerte y las demás suaves; «Sola» se oye solo esa voz.
         La letra de arriba es la de la voz destacada. Con audífonos, «Lado» pone cada voz a la izquierda o a la derecha.
         Para guardar audio, video, PDF, partitura o MIDI de una voz o de todas: «⬇ Guardar…» (arriba).</p>
-      <div class="row" style="margin-top:8px;gap:8px">
-        <button class="btn" type="button" id="plSplit" title="La voz destacada a la izquierda y las demás a la derecha (con audífonos)">🎧 Mi voz a la izquierda, las demás a la derecha</button>
-        <button class="btn" type="button" id="plCenter">Todas al centro</button>
+      <div class="pl-controls" id="plSideRow" style="margin-top:8px">
+        <label title="Con audífonos: «Todas al centro» (como siempre) o «Mi voz a la izquierda»: la voz destacada en un oído y las demás en el otro, para oír bien la tuya">🎧 Lado
+          <select id="plSide"><option value="center">Todas al centro</option><option value="split">Mi voz a la izquierda, las demás a la derecha</option></select></label>
       </div>
       <div class="pl-voices" id="plVoices"></div>
       <p class="hint" style="margin:12px 0 0;font-size:12px">Sonido de piano: Salamander Grand Piano de Alexander Holm
@@ -766,13 +821,13 @@
       <details class="explain"><summary>¿Cómo funciona? (léelo la primera vez)</summary><ul>
         <li>Elige cómo suena y haz clic en un himno de la lista: se abre el reproductor con la pista.</li>
         <li>Lo que elijas aquí es el punto de partida. Para cambiar algo (los compases entre estrofas, el final, los
-          instrumentos, unos compases sueltos…) abre el recuadro <b>«Ajustar esta pista»</b> del reproductor: tiene pestañas
+          instrumentos, unos compases sueltos…) abre el recuadro <b>«Ajustar esta pista»</b> del reproductor: arriba lo principal y abajo una sección por tema (se abren con un clic),
           y cada cambio se oye al momento y se guarda para ese himno.</li>
         <li>Los nombres raros (I, V7, sus4…) son la manera en que los músicos llaman a los acordes: no hace falta
           saberlos. Junto a cada opción hay una <span class="ibtn" style="pointer-events:none">i</span>; haz clic y te dice qué hace.</li>
         <li>Para guardar el audio, el MIDI o la partitura del piano: «⬇ Guardar…» en el reproductor.</li></ul></details>
-      <div class="pl-controls">
-        <label title="«Recomendado»: Coralis mira cada himno (su compás, cuánto se mueve la melodía, cuántas estrofas tiene, qué tan rica es su armonía y de qué habla la letra: alabanza u oración) y elige con reglas cómo acompañarlo; al abrir la pista te dice por qué. Siempre lo mismo para el mismo himno, nunca al azar. Después puedes cambiar lo que quieras. Un himno que ya tiene pista se queda como lo dejaste (para volver a la recomendada: «✨ Recomendado» en el reproductor). «Arpegiado suave»: el acorde se despliega nota por nota, lo más común para acompañar un himno. «Acordes largos»: acordes sostenidos, tranquilos (bueno con órgano). «Alternando»: la mano izquierda toca el bajo sola al empezar el compás y la derecha entra después, alternando en corcheas una nota grave del acorde y dos notas arriba (como en los arreglos de coro, bajo un solo o un unísono). «Bajo marcado»: el bajo grave sostenido y encima corcheas que suben por el acorde, con la derecha en cada tiempo (para cuando el coro canta fuerte). «Como un pianista»: lo que hacen los pianistas de los arreglos para coro y piano: la mano izquierda tranquila (un bajo en los tiempos fuertes, fundamental y quinta), la derecha con acordes sostenidos que dejan la melodía a los cantantes. «Las 4 voces»: el piano toca exactamente lo que canta el coro, para aprender las voces; no es para acompañar en el culto">Cómo suena
+      <div class="pl-controls" id="acMain">
+        <label title="«Recomendado»: Coralis mira cada himno (su compás, cuánto se mueve la melodía, cuántas estrofas tiene, qué tan rica es su armonía y de qué habla la letra: alabanza u oración) y elige con reglas cómo acompañarlo; al abrir la pista te dice por qué. Siempre lo mismo para el mismo himno, nunca al azar. Después puedes cambiar lo que quieras. Un himno que ya tiene pista se queda como lo dejaste (para volver a la recomendada: «✨ Recomendado» en el reproductor). «Arpegiado suave»: el acorde se despliega nota por nota, lo más común para acompañar un himno. «Acordes largos»: acordes sostenidos, tranquilos (bueno con órgano). «Alternando»: la mano izquierda toca el bajo sola al empezar el compás y la derecha entra después, alternando en corcheas una nota grave del acorde y dos notas arriba (como en los arreglos de coro, bajo un solo o un unísono). «Bajo marcado»: el bajo grave sostenido y encima corcheas que suben por el acorde, con la derecha en cada tiempo (para cuando el coro canta fuerte). «Como un pianista»: lo que hacen los pianistas de los arreglos para coro y piano: la mano izquierda tranquila (un bajo en los tiempos fuertes, fundamental y quinta), la derecha con acordes sostenidos que dejan la melodía a los cantantes. «Alabanza moderna»: más movido, como los arreglos de alabanza de hoy: la derecha toca el acorde con ritmo y el bajo va en octavas. «Las 4 voces»: el piano toca exactamente lo que canta el coro, para aprender las voces; no es para acompañar en el culto">Cómo suena
           <select id="acStyle">
             <option value="auto">✨ Recomendado (Coralis lo elige para cada himno)</option>
             <option value="arpegio">Arpegiado suave</option>
@@ -780,14 +835,8 @@
             <option value="alternando">Alternando (bajo y acorde por turnos)</option>
             <option value="marcado">Bajo marcado (bajo grave y corcheas que suben, para cantar fuerte)</option>
             <option value="pianista">Como un pianista (bajo tranquilo, acordes que no doblan la melodía)</option>
+            <option value="moderno">Alabanza moderna (más movido: acordes con ritmo, bajo en octavas)</option>
             <option value="himno">Las 4 voces (para ensayar: toca lo mismo que canta el coro)</option>
-          </select></label>
-        <label title="Mientras canta el coro, el piano toca acordes. Con esto, también la melodía, como guía (en la introducción y los interludios siempre la toca)"><input type="checkbox" id="acMelody"> El piano también toca la melodía</label>
-        <label title="Además del piano, se oyen suaves las voces del coro (con el sonido de piano), para que quien ensaya no se pierda. En el culto, elige «Ninguna»">Voces de guía
-          <select id="acGuide">
-            <option value="none">Ninguna (solo el piano)</option>
-            <option value="melody">La melodía, suave</option>
-            <option value="all">Las 4 voces, suaves</option>
           </select></label>
         <label title="Al abrir un himno que ya tiene pista, «Como la dejé» respeta los instrumentos que le pusiste; lo demás los cambia (y se guarda)">Instrumentos
           <select id="acInst">
@@ -805,24 +854,43 @@
             <option value="piano+strings+harp+flute+oboe+clarinet+bassoon+horn+trumpet+trombone+tuba+timpani">Piano y orquesta completa</option>
           </select></label>
       </div>
-      <div class="pl-controls">
-        <label title="Unos compases del piano solo antes de que entre el coro, para dar el tono y el tiempo. «Cuál» elige qué toca"><input type="checkbox" id="acIntro" checked> Introducción</label>
-        <label title="«Propia»: cuatro compases suaves con sus propios acordes y el comienzo de la melodía del himno encima, que termina en la segunda (sus4 → V) para que entre el coro, como en los arreglos. «La primera frase»: empieza donde empieza el himno y termina con la preparación. «La última frase»: como antes">Cuál
+      <div class="pt-secs" id="acSecs">
+      <details class="pt-sec" data-sec="intro"><summary><b>🎬 Introducción e interludios</b><span class="pt-sum" id="acSum_intro"></span></summary>
+      <div class="pt-sec-body">
+        <div class="pl-controls">
+          <label title="Unos compases del piano solo antes de que entre el coro, para dar el tono y el tiempo. «Cuál» elige qué toca"><input type="checkbox" id="acIntro" checked> Introducción</label>
+          <label title="«Propia»: cuatro compases suaves con sus propios acordes y el comienzo de la melodía del himno encima, que termina en la segunda (sus4 → V) para que entre el coro, como en los arreglos. «La primera frase»: empieza donde empieza el himno y termina con la preparación. «La última frase»: como antes">Cuál
           <select id="acIntroKind"><option value="propia">Propia, con el motivo del himno (como en los arreglos)</option>
               <option value="primera">La primera frase (termina pidiendo la entrada)</option>
               <option value="frase">La última frase de la estrofa</option></select></label>
-        <label title="El piano toca entre una estrofa y la siguiente para que el coro respire y vuelva a entrar a tiempo. Después de crear la pista lo puedes cambiar estrofa por estrofa en «Ajustar esta pista → Estrofas e interludios»"><input type="checkbox" id="acInter" checked onchange="$('acGap').disabled = !this.checked"> Interludio entre estrofas</label>
-        <label title="Cuántos compases toca el piano entre estrofas. 1: sostiene el último acorde y prepara la entrada. Más: repite la última frase de la estrofa y luego da la entrada. Después lo puedes cambiar para cada estrofa en «Ajustar esta pista → Estrofas e interludios»">Compases entre estrofas
+        </div>
+        <div class="pl-controls">
+          <label title="El piano toca entre una estrofa y la siguiente para que el coro respire y vuelva a entrar a tiempo. Después de crear la pista lo puedes cambiar estrofa por estrofa en «Ajustar esta pista → Estrofas e interludios»"><input type="checkbox" id="acInter" checked onchange="$('acGap').disabled = !this.checked"> Interludio entre estrofas</label>
+          <label title="Cuántos compases toca el piano entre estrofas. 1: sostiene el último acorde y prepara la entrada. Más: repite la última frase de la estrofa y luego da la entrada. Después lo puedes cambiar para cada estrofa en «Ajustar esta pista → Estrofas e interludios»">Compases entre estrofas
           <select id="acGap"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
-      </div>
-      <div class="pl-controls">
-        <label title="Qué tan fuerte o suave toca la pista en cada parte, como las marcas pp, p, mp, mf, f y ff de una partitura (pp = muy suave, ff = muy fuerte). «Natural»: la introducción suave para que la entrada no sea golpeada, la primera estrofa algo suave, las de en medio normales y la última fuerte; el final según cómo termina. «Oración»: todo suave. «Marcha o alabanza»: fuerte desde la primera nota, con el primer tiempo de cada compás un poco marcado. Cada estrofa, la entrada, el final y cualquier tramo se pueden cambiar a mano (pestañas «Estrofas e interludios» y «Un tramo»). Las marcas salen también en la partitura">Intensidad
+          <label title="Antes de que entre el coro (después de la introducción y de cada interludio), el piano toca la preparación de segunda y la segunda: en Do, Re7 → Sol7"><input type="checkbox" id="acPrep" checked> Preparación de segunda antes de entrar</label>
+        </div>
+      </div></details>
+      <details class="pt-sec" data-sec="more"><summary><b>🎹 Intensidad y guía para el coro</b><span class="pt-sum" id="acSum_more"></span></summary>
+      <div class="pt-sec-body">
+        <div class="pl-controls">
+          <label title="Qué tan fuerte o suave toca la pista en cada parte, como las marcas pp, p, mp, mf, f y ff de una partitura (pp = muy suave, ff = muy fuerte). «Natural»: la introducción suave para que la entrada no sea golpeada, la primera estrofa algo suave, las de en medio normales y la última fuerte; el final según cómo termina. «Oración»: todo suave. «Marcha o alabanza»: fuerte desde la primera nota, con el primer tiempo de cada compás un poco marcado. Cada estrofa, la entrada, el final y cualquier tramo se pueden cambiar a mano (secciones «Estrofas, interludios…» y «Cambiar solo unos compases»). Las marcas salen también en la partitura">Intensidad
           <select id="acDyn"><option value="">Igual en toda la pista (como antes)</option>
               <option value="auto">Natural: entra suave, crece de estrofa en estrofa, la última fuerte</option>
               <option value="suave">Oración: todo suave (pp – p – mp)</option>
               <option value="marcha">Marcha o alabanza: fuerte desde la entrada, la última muy fuerte</option></select></label>
-        <label title="Antes de que entre el coro (después de la introducción y de cada interludio), el piano toca la preparación de segunda y la segunda: en Do, Re7 → Sol7"><input type="checkbox" id="acPrep" checked> Preparación de segunda antes de entrar</label>
-        <label title="Si el himno cambia de tonalidad y el coro descansa antes del tono nuevo, el piano lo prepara (en el tono nuevo: preparación de segunda → segunda)"><input type="checkbox" id="acKeyPrep" checked> Preparar los cambios de tonalidad</label>
+          <label title="Si el himno cambia de tonalidad y el coro descansa antes del tono nuevo, el piano lo prepara (en el tono nuevo: preparación de segunda → segunda)"><input type="checkbox" id="acKeyPrep" checked> Preparar los cambios de tonalidad</label>
+        </div>
+        <div class="pl-controls">
+          <label title="Mientras canta el coro, el piano toca acordes. Con esto, también la melodía, como guía (en la introducción y los interludios siempre la toca)"><input type="checkbox" id="acMelody"> El piano también toca la melodía</label>
+          <label title="Además del piano, se oyen suaves las voces del coro (con el sonido de piano), para que quien ensaya no se pierda. En el culto, elige «Ninguna»">Voces de guía
+          <select id="acGuide">
+            <option value="none">Ninguna (solo el piano)</option>
+            <option value="melody">La melodía, suave</option>
+            <option value="all">Las 4 voces, suaves</option>
+          </select></label>
+        </div>
+      </div></details>
       </div>
       <div class="histbar" style="margin-top:12px">
         <input type="search" id="acSearch" placeholder="Buscar por nombre…" oninput="renderAccomp()">
@@ -1127,10 +1195,10 @@ async function loadHistory() {
 }
 function renderHistory() {
   const ul = $("hist");
-  for (const b of document.querySelectorAll(".histbar [data-hf]")) b.classList.toggle("on", b.dataset.hf === histFilter);
-  $("hfAll").textContent = histItems.length ? `(${histItems.length})` : "";
-  $("hfFav").textContent = `(${histItems.filter((r) => r.favorite).length})`;
-  $("hfAtt").textContent = `(${histItems.filter((r) => attention(r) > 0).length})`;
+  $("histFilter").value = histFilter;
+  $("hfAll").textContent = `Todos (${histItems.length})`;
+  $("hfFav").textContent = `★ Favoritos (${histItems.filter((r) => r.favorite).length})`;
+  $("hfAtt").textContent = `Necesitan atención (${histItems.filter((r) => attention(r) > 0).length})`;
   if (!histItems.length) { ul.innerHTML = `<li class="empty">Todavía no has convertido ninguno.</li>`; return; }
   const q = ($("histSearch").value || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   let rows = histItems.map((r, i) => [r, i]);
@@ -1486,13 +1554,14 @@ function measureTools() {
   const times = TIMES.includes(time) ? TIMES : [time, ...TIMES];
   const clip = le.clip ? `<button onclick="lePaste(null)" title="Pone aquí las 4 voces del compás ${esc(le.clip.label)}">📋 Pegar las 4 voces (c. ${esc(le.clip.label)})</button>
       <button onclick="lePaste('${v}')">📋 Pegar solo ${esc(le.data.voice_names[v])}</button>` : "";
-  return `<details class="le-mtools" ${le.mtOpen ? "open" : ""} ontoggle="le.mtOpen = this.open" style="margin-top:14px;border-top:1px solid var(--line);padding-top:8px">
-    <summary style="cursor:pointer"><b>Compás ${esc(m.label)}</b> <span class="hint">agregar, borrar, cifra, armadura, copiar</span></summary>
-    <div class="row2"><button onclick="leMeasureOp('insert', 0)" title="Un compás de silencios antes de este">＋ Compás antes</button>
-      <button onclick="leMeasureOp('insert', 1)" title="Un compás de silencios después de este">＋ Compás después</button></div>
-    <div class="row2"><button onclick="leMeasureOp('delete', 0)" title="Quita este compás de la partitura (se puede deshacer)">🗑 Borrar este compás</button></div>
-    ${last ? `<div class="row2"><button onclick="leMeasureUndo()" title="Deshace el último compás agregado o borrado">↶ Deshacer: ${last.op === "insert" ? "compás agregado" : "compás borrado"}</button></div>` : ""}
-    <p class="hint" style="margin:2px 0 8px">Agregar o borrar un compás rehace la partitura (unos segundos); tus otras correcciones siguen en sus compases.</p>
+  const mk = marksOf(m), chips = Object.entries(SIGN_WORDS).filter(([f]) => mk[f]).map(([, w]) => w);
+  if (mk.jump) chips.push(mk.jump);
+  if (mk.volta) chips.push(`casilla ${mk.volta}${mk.volta_to ? "-" + mk.volta_to : ""}`);
+  if (mk.multirest) chips.push(`${mk.multirest} compases de silencio`);
+  return `<div class="le-mtools" style="margin-top:14px;border-top:1px solid var(--line);padding-top:8px">
+    <b>Compás ${esc(m.label)}</b>
+    ${leSub("signs", "𝄋 Signos", chips.join(", ") || "ninguno", signTools(m))}
+    ${leSub("sig", "Cifra y armadura", `${time} · ${keyName(m.key).replace(/ \(.*/, "")}${sig ? " (cambiada)" : ""}`, `
     <label class="hint">Cifra de compás</label>
     <select id="leTime">${times.map((t) => `<option ${t === time ? "selected" : ""}>${t}</option>`).join("")}</select>
     <label class="hint">Armadura</label>
@@ -1502,10 +1571,16 @@ function measureTools() {
     <div class="row2"><button onclick="leSignature()">Aplicar cifra y armadura</button>
       ${sig ? `<button onclick="leSignatureReset()" title="Quita tu cambio: vuelve a lo que leyó el programa">Volver a lo leído</button>` : ""}</div>
     <p class="hint" style="margin:2px 0 8px">Sin «solo este compás», el cambio va desde aquí hasta donde el programa leyó otra cifra o armadura.
-      Con otra armadura, las notas sin alteración propia se ajustan a ella.</p>
-    <div class="row2"><button onclick="leCopy()" title="Copia las notas de las 4 voces de este compás">⧉ Copiar este compás</button>${clip}</div>
-    ${signTools(m)}
-  </details>`;
+      Con otra armadura, las notas sin alteración propia se ajustan a ella.</p>`)}
+    ${leSub("copy", "⧉ Copiar y pegar", le.clip ? `copiado el c. ${esc(le.clip.label)}` : "", `
+    <div class="row2"><button onclick="leCopy()" title="Copia las notas de las 4 voces de este compás">⧉ Copiar este compás</button>${clip}</div>`)}
+    ${leSub("add", "＋ Agregar o borrar compases", last ? "se puede deshacer" : "", `
+    <div class="row2"><button onclick="leMeasureOp('insert', 0)" title="Un compás de silencios antes de este">＋ Compás antes</button>
+      <button onclick="leMeasureOp('insert', 1)" title="Un compás de silencios después de este">＋ Compás después</button></div>
+    <div class="row2"><button onclick="leMeasureOp('delete', 0)" title="Quita este compás de la partitura (se puede deshacer)">🗑 Borrar este compás</button></div>
+    ${last ? `<div class="row2"><button onclick="leMeasureUndo()" title="Deshace el último compás agregado o borrado">↶ Deshacer: ${last.op === "insert" ? "compás agregado" : "compás borrado"}</button></div>` : ""}
+    <p class="hint" style="margin:2px 0 8px">Agregar o borrar un compás rehace la partitura (unos segundos); tus otras correcciones siguen en sus compases.</p>`)}
+  </div>`;
 }
 async function leMeasureOp(op, after) {
   const m = le.data.measures[le.k];
@@ -1546,14 +1621,23 @@ async function leSignatureReset() {
 }
 // --- the signs of a measure (the same as in «𝄋 Signos»), saved with the rest of the editor
 function marksOf(m) { return Object.assign({}, m.marks || {}, le.marks[m.index] || {}); }
+const SIGN_WORDS = {repeat_start: "𝄆", repeat_end: "𝄇", segno: "𝄋 segno", coda: "⊕ coda", to_coda: "→ coda", fine: "Fine"};
+let leSubs = (() => { try { return JSON.parse(localStorage.getItem("coralis.leSubs") || "[]"); } catch (e) { return []; } })();
+function leSub(key, title, sum, body) {   // a part of the «Compás n» panel that opens with a click (remembered)
+  return `<details class="le-sub" ${leSubs.includes(key) ? "open" : ""} ontoggle="leSubToggle('${key}', this.open)">
+    <summary><b>${title}</b> <span class="pt-sum">${sum}</span></summary><div class="le-sub-body">${body}</div></details>`;
+}
+function leSubToggle(key, open) {
+  leSubs = leSubs.filter((k) => k !== key).concat(open ? [key] : []);
+  try { localStorage.setItem("coralis.leSubs", JSON.stringify(leSubs)); } catch (e) { /* convenience */ }
+}
 function signTools(m) {
   const mk = marksOf(m);
   const box = (f, label, hint) => `<label class="hint" style="display:flex;gap:6px;align-items:center;margin:3px 0;color:var(--ink)" title="${hint}">
       <input type="checkbox" ${mk[f] ? "checked" : ""} onchange="leMark('${f}', this.checked)"> ${label}</label>`;
   const num = (f, min, max) => `<input type="number" min="${min}" max="${max}" placeholder="—" value="${mk[f] == null ? "" : mk[f]}"
       style="width:56px" onchange="leMark('${f}', this.value ? parseInt(this.value, 10) : null)">`;
-  return `<h3 style="margin:12px 0 4px">Signos de este compás</h3>
-    ${box("repeat_start", "𝄆 Empieza la repetición", "Barra de repetición al principio del compás")}
+  return `${box("repeat_start", "𝄆 Empieza la repetición", "Barra de repetición al principio del compás")}
     ${box("repeat_end", "𝄇 Termina la repetición", "Barra de repetición al final del compás")}
     ${box("segno", "𝄋 Segno", "Al principio de este compás")}
     ${box("coda", "⊕ Coda", "Aquí empieza la coda")}
@@ -1565,7 +1649,7 @@ function signTools(m) {
     <label class="hint" style="display:block;margin-top:6px">Casilla ${num("volta", 1, 50)}.ª vez, hasta la ${num("volta_to", 2, 50)}.ª
       <span title="Solo si dice p. ej. «1.-6.»">(«1.-6.»)</span></label>
     <label class="hint" style="display:block;margin-top:6px">Silencio de varios compases ${num("multirest", 2, 200)}</label>
-    <p class="hint" style="margin:4px 0 0">Para ver los signos de todo el himno: «𝄋 Signos» (arriba).</p>`;
+    <p class="hint" style="margin:4px 0 0">Para ver los signos de todo el himno: «🧰 Más herramientas → 𝄋 Signos de todo el himno».</p>`;
 }
 function leMark(field, value) {
   const m = le.data.measures[le.k];
@@ -2183,7 +2267,7 @@ async function openPlayer(runDir, accomp = null) {
   pl.beatQ = b.q;
   $("plTempo").value = Math.round(data.tempo || (b.q === 1.5 ? 60 : 80));  // a printed ♩= mark, if read
   tempoText();
-  pl.vol = {}; pl.pan = {}; pl.solo = null; pl.hl = null; pl.shift = 0;
+  pl.vol = {}; pl.pan = {}; pl.solo = null; pl.hl = null; pl.shift = 0; if ($("plSide")) $("plSide").value = "center";
   data.voices.forEach((v) => { pl.vol[v.id] = 0.8; pl.pan[v.id] = 0; });
   if (accomp) data.voices.forEach((v) => {   // the piano loud; the sung voices only as a guide, if asked
     pl.vol[v.id] = v.id === "piano" ? 0.9 : v.inst ? 0.75 : accomp.guide === "all" ? 0.35 : accomp.guide === "melody" && v.id === "soprano" ? 0.45 : 0;
@@ -3246,7 +3330,7 @@ async function saveScoreAtTone() {
 }
 function splitSides(on) {   // the highlighted voice to the left, the others to the right (headphones)
   if (!pl) return;
-  if (on && !pl.hl) { $("plLoad").textContent = "Primero pulsa «Destacar» en tu voz."; return; }
+  if (on && !pl.hl) { $("plLoad").textContent = "Primero pulsa «Destacar» en tu voz."; $("plSide").value = "center"; return; }
   pl.data.voices.forEach((v) => { pl.pan[v.id] = !on ? 0 : v.id === pl.hl ? -1 : 1; });
   applyGains(); renderVoices();
 }
@@ -3321,11 +3405,6 @@ async function deleteVersion() {
   await pywebview.api.accomp_delete_version(pl.run_dir, name);
   await openVersion("");
 }
-function ptTab(tab) {   // the track panel's tabs (the one chosen is remembered)
-  document.querySelectorAll("#ptTabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
-  document.querySelectorAll("#plTrack .pt-tab").forEach((d) => d.classList.toggle("hidden", d.dataset.tab !== tab));
-  try { localStorage.setItem("coralis.ptTab", tab); } catch (e) { /* only a convenience */ }
-}
 const CHOIR = ["soprano", "alto", "tenor", "bass"];
 function guideOf() {   // the guide voices as the mix has them now
   if (!pl.vol) return pl.accomp.guide || "none";   // (the player is still opening)
@@ -3333,7 +3412,7 @@ function guideOf() {   // the guide voices as the mix has them now
   return !on.length ? "none" : on.length === 1 && on[0] === "soprano" ? "melody" : on.length === 4 ? "all" : "";
 }
 function takeTrackOpts(accomp, data) {   // what the track was made with, to show it and change it
-  for (const k of ["variant", "ending", "mute", "acapella", "opening", "sections", "between", "walk", "grow", "fills", "rit", "colors", "sus", "modulate", "starts", "lead", "extras", "passing", "descant", "stagger", "melody", "wide", "climb", "seconds", "where", "move", "mod_way", "intro_kind", "entry", "final", "dyn", "dyn_stanzas", "relay", "figures", "parts", "cad64", "clean", "mode", "picardy"]) accomp[k] = data.accomp[k];
+  for (const k of ["variant", "ending", "mute", "acapella", "opening", "sections", "between", "walk", "grow", "fills", "rit", "colors", "sus", "modulate", "starts", "lead", "extras", "passing", "descant", "stagger", "melody", "wide", "climb", "seconds", "where", "move", "mod_way", "intro_kind", "entry", "final", "dyn", "dyn_stanzas", "relay", "figures", "parts", "cad64", "clean", "mode", "picardy", "acapella_phrase"]) accomp[k] = data.accomp[k];
   delete accomp.save; delete accomp.pick_inst;
   if (data.accomp.version) accomp.version = data.accomp.version; else delete accomp.version;
 }
@@ -3397,19 +3476,73 @@ function markNames() {   // the set of names in the boxes now is shaded
 function markChoices() {
   if (!pl || !pl.accomp) return;
   const a = pl.accomp;
-  document.querySelectorAll("#ptPlans [data-rec]").forEach((b) => {
-    b.classList.toggle("on", !!pl.rec && !a.version && Object.entries(pl.rec).every(([k, v]) => k === "style" || sameOpt(a[k], v)));
-  });
-  document.querySelectorAll("#ptPlans [data-plan]").forEach((b) => {
-    const p = PLANS[b.dataset.plan];
-    const on = !!p && !a.version && Object.entries(Object.assign({}, PLAN_BASE, p.set)).every(([k, v]) => k === "style" || sameOpt(a[k], v)) && (!p.guide || guideOf() === p.guide);
-    b.classList.toggle("on", on);
-  });
+  let now = "custom";
+  if (!a.version && pl.rec && Object.entries(pl.rec).every(([k, v]) => k === "style" || sameOpt(a[k], v))) now = "rec";
+  else if (!a.version) for (const [key, p] of Object.entries(PLANS)) {
+    if (Object.entries(Object.assign({}, PLAN_BASE, p.set)).every(([k, v]) => k === "style" || sameOpt(a[k], v)) && (!p.guide || guideOf() === p.guide)) { now = key; break; }
+  }
+  if ($("ptPlan")) $("ptPlan").value = now;
   document.querySelectorAll("#ptPresets [data-set]").forEach((b) => {
     const set = b.dataset.set.split(",").filter((x) => !(x === "organ" && a.lead === "organ"));
     b.classList.toggle("on", !a.version && sameOpt(a.extras, set));
   });
 }
+function plSummaries() {   // «Escuchar» and «Crear pista»: in grey next to each section, what is chosen
+  const put = (id, parts) => { const el = $(id); if (el) el.textContent = parts.filter(Boolean).join(" · "); };
+  const opt = (id) => { const el = $(id), o = el && el.selectedOptions && el.selectedOptions[0];
+    return o ? o.textContent.split(/\s[(:—–]|[(:]/)[0].trim().replace(/\.$/, "") : ""; };
+  if ($("plTempo")) put("plSum_sound", ["♩ = " + $("plTempo").value, "tono " + ($("plKeyTxt").textContent || "original").trim(),
+    $("plClick") && $("plClick").closest("label").offsetParent ? ($("plClick").checked ? "metrónomo" : "sin metrónomo") : "",
+    $("plCount") && $("plCount").closest("label").offsetParent && $("plCount").checked ? "compás de entrada" : ""]);
+  if ($("plLoop")) put("plSum_loop", [$("plLoop").checked ? `del compás ${$("plLoopA").value} al ${$("plLoopB").value}` : "apagado"]);
+  if ($("title")) put("homeSum_opt", [$("title").value.trim() ? "«" + $("title").value.trim() + "»" : "nombre: de la partitura",
+    $("lyricsName").textContent ? "letra: " + $("lyricsName").textContent : "letra: la que lea Coralis"]);
+  if ($("acIntro")) put("acSum_intro", [$("acIntro").checked ? opt("acIntroKind") : "sin introducción",
+    $("acInter").checked ? `${$("acGap").value || 1} compás${+$("acGap").value > 1 ? "es" : ""} entre estrofas` : "sin interludio",
+    $("acPrep").checked ? "preparación de segunda" : ""]);
+  if ($("acDyn")) put("acSum_more", [opt("acDyn"), $("acMelody").checked ? "con la melodía" : "", opt("acGuide") && $("acGuide").value !== "none" ? "guía: " + opt("acGuide").toLowerCase() : ""]);
+}
+
+function ptSections() {   // the track panel's sections: the ones left open stay open next time
+  let open = [];
+  try { open = JSON.parse(localStorage.getItem("coralis.ptSecs") || "[]"); } catch (e) { /* none */ }
+  document.querySelectorAll("details.pt-sec").forEach((d) => {
+    d.open = open.includes(d.dataset.sec);
+    d.addEventListener("toggle", () => {
+      const now = [...document.querySelectorAll("details.pt-sec")].filter((x) => x.open).map((x) => x.dataset.sec);
+      try { localStorage.setItem("coralis.ptSecs", JSON.stringify(now)); } catch (e) { /* convenience */ }
+    });
+  });
+}
+
+function ptSummaries() {   // in grey next to each section's title: what is chosen in it now
+  const a = pl.accomp || {}, d = pl.data || {}, n = (d.stanzas || []).length;
+  const opt = (id) => { const el = $(id), o = el && el.selectedOptions && el.selectedOptions[0];
+    return o ? o.textContent.split(/\s[(:—–]|[(:]/)[0].trim().replace(/\.$/, "") : ""; };
+  const vis = (id) => { const el = $(id); return el && !el.classList.contains("hidden"); };
+  const on = (id) => $(id) && $(id).checked;
+  const put = (k, parts) => { const el = $("ptSum_" + k); if (el) el.textContent = parts.filter(Boolean).join(" · "); };
+  const en = a.entry || {}, fi = a.final || {};
+  put("intro", [vis("ptIntroKindBox") ? opt("ptIntroKind") : "", opt("ptOpening"),
+    (en.measures || en.chords) ? "entrada a medida" : ""]);
+  put("final", [(fi.measures || fi.chords) ? "final a medida" : opt("ptEnding"), on("ptRit") ? "rit." : ""]);
+  const gaps = (d.accomp && d.accomp.interludes) || 0;
+  put("stanzas", [n > 1 ? `${n} estrofas` : "1 estrofa", n > 1 ? (on("ptInter") ? (gaps ? "con interludio" : "") : "sin interludio") : "",
+    n > 1 && +a.modulate ? "la última más alta" : "", a.acapella_phrase ? "una frase a capela" : ""]);
+  const ex = a.extras || [];
+  put("inst", [ex.length ? `${ex.length} instrumento${ex.length > 1 ? "s" : ""} más` : "solo el " + ((a.lead || "piano") === "organ" ? "órgano" : "piano")]);
+  const det = [["ptWalk", "el bajo camina"], ["ptClimb", "el bajo sube"], ["ptWide", "arpegio amplio"], ["ptColors", "colores"],
+    ["ptSeconds", "novena"], ["ptSus", "sus4"], ["ptCad64", "I6/4"], ["ptGrow", "crece"], ["ptFigures", "figuras"],
+    ["ptClean", "no estorba al coro"], ["ptMelody", "con la melodía"]].filter(([id]) => on(id) && vis(id + "Box") !== false).map(([, w]) => w);
+  if ($("ptPassing") && +$("ptPassing").value) det.push("acordes de paso");
+  put("piano", ["variante " + ($("ptVariant") ? $("ptVariant").value : 1), det.slice(0, 4).join(", ") + (det.length > 4 ? "…" : "")]);
+  put("tone", [opt("ptMode"), vis("ptPicardyBox") && on("ptPicardy") ? "termina en mayor" : ""]);
+  const ns = (a.sections || []).length;
+  put("section", [ns ? `${ns} tramo${ns > 1 ? "s" : ""} cambiado${ns > 1 ? "s" : ""}` : "ninguno"]);
+  const nv = $("ptVer") ? $("ptVer").options.length - 1 : 0;
+  put("versions", [nv > 0 ? `${nv} guardada${nv > 1 ? "s" : ""}` : "ninguna"]);
+}
+
 function renderTrackTools() {
   markChoices();
   const a = pl.accomp, d = pl.data, n = (d.stanzas || []).length;
@@ -3420,6 +3553,7 @@ function renderTrackTools() {
   $("ptPicardy").checked = !!a.picardy; show("ptPicardyBox", !!(d.accomp && d.accomp.minor) || a.mode === "menor");
   $("ptColors").checked = a.colors !== false; $("ptSus").checked = a.sus !== false;
   $("ptMod").value = String(a.modulate || 0); show("ptModBox", n > 1);
+  $("ptAcap").value = a.acapella_phrase || "";
   $("ptIntroKind").value = a.intro_kind || "frase"; $("ptDyn").value = a.dyn || "";
   if (d.styles) {
     $("ptStyle").innerHTML = Object.entries(d.styles).map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join("");
@@ -3450,7 +3584,7 @@ function renderTrackTools() {
   const lvOpts = (v) => `<option value="">Automático</option>` + Object.entries(lv).map(([k, t]) => `<option value="${k}" ${k === v ? "selected" : ""}>${esc(t)}</option>`).join("");
   $("ptStanzas").innerHTML = Array.from({length: Math.max(1, n)}, (_, i) => `<div class="pt-row"><b>Estrofa ${i + 1}</b>`
     + (n > 1 ? `<label title="Desmarcada: esta estrofa sin ${leadName} (${ex.length ? "los demás instrumentos siguen" : "a capela"}); antes de callar, el ${leadName} termina con su acorde sostenido y más suave"><input type="checkbox" ${a.acapella.includes(i + 1) ? "" : "checked"} onchange="toggleAcapella(${i + 1}, !this.checked)"> Con ${leadName}</label>` : "")
-    + `<label title="Qué tan fuerte toca la pista en esta estrofa. «Automático»: lo que diga «Intensidad» en «Cómo suena». El interludio de antes crece o baja hasta esta intensidad">Intensidad <select onchange="setStanzaDyn(${i + 1}, this.value)">${lvOpts(ds[String(i + 1)] || "")}</select></label></div>`).join("");
+    + `<label title="Qué tan fuerte toca la pista en esta estrofa. «Automático»: lo que diga «Intensidad», arriba. El interludio de antes crece o baja hasta esta intensidad">Intensidad <select onchange="setStanzaDyn(${i + 1}, this.value)">${lvOpts(ds[String(i + 1)] || "")}</select></label></div>`).join("");
   // the entry (before stanza 1) and the final: chosen by measures and chords, or as «Cómo suena» says
   const en = a.entry || {}, fi = a.final || {};
   const sel = (what, key, value, auto, progs) => `<select onchange="setEnds('${what}', '${key}', this.value)">`
@@ -3458,15 +3592,15 @@ function renderTrackTools() {
       `<option value="${k}" ${+k === (value || 0) ? "selected" : ""}>${key === "chords" ? `${k} acorde${k > 1 ? "s" : ""}: ${t}` : t}</option>`).join("") + `</select>`;
   const dsel = (what, v) => `<select onchange="setEnds('${what}', 'dyn', this.value)">${lvOpts(v || "")}</select>`;
   const nums = Object.fromEntries(Array.from({length: 8}, (_, k) => [k + 1, String(k + 1)]));
-  $("ptEnds").innerHTML = `<div class="pt-row"><b>Entrada (antes de la estrofa 1)</b>
-      <label title="Cuántos compases toca el piano solo antes de que entre el coro. «Automático»: la introducción que elegiste en «Cómo suena»">Compases ${sel("entry", "measures", en.measures, "Automático (la introducción de «Cómo suena»)", nums)}</label>
+  $("ptEntry").innerHTML = `<div class="pt-row"><b>Entrada exacta (antes de la estrofa 1)</b>
+      <label title="Cuántos compases toca el piano solo antes de que entre el coro. «Automático»: la introducción que elegiste arriba">Compases ${sel("entry", "measures", en.measures, "Automático (la introducción elegida arriba)", nums)}</label>
       <label title="Qué acordes toca en esos compases; el último es la segunda (V7), que pide la entrada del coro. «Automático»: tantos como quepan">Acordes ${sel("entry", "chords", en.chords, "Automático", PROGS)}</label>
-      <label title="Qué tan fuerte entra la pista: pp o p para una entrada suave, f o ff para una marcha. «Automático»: lo que diga «Intensidad» en «Cómo suena»">Intensidad ${dsel("entry", en.dyn)}</label></div>
-    <div class="pt-row"><b>Final (después de la última nota)</b>
-      <label title="Cuántos compases toca el piano después del último acorde del coro. «Automático»: el final que elegiste en «Cómo suena → Cómo termina»">Compases ${sel("final", "measures", fi.measures, "Automático (el de «Cómo termina»)", nums)}</label>
+      <label title="Qué tan fuerte entra la pista: pp o p para una entrada suave, f o ff para una marcha. «Automático»: lo que diga «Intensidad», arriba">Intensidad ${dsel("entry", en.dyn)}</label></div>`;
+  $("ptFinal").innerHTML = `<div class="pt-row"><b>Final exacto (después de la última nota)</b>
+      <label title="Cuántos compases toca el piano después del último acorde del coro. «Automático»: lo que elegiste arriba en «Cómo termina»">Compases ${sel("final", "measures", fi.measures, "Automático (el de «Cómo termina»)", nums)}</label>
       <label title="Qué acordes toca; siempre termina en la primera (I), sostenida. «Automático»: tantos como quepan">Acordes ${sel("final", "chords", fi.chords, "Automático", FINALS)}</label>
-      <label title="Qué tan fuerte termina: si es más suave que la última estrofa, baja poco a poco hasta el último acorde (dim. al final); si es más fuerte, entra así de una vez. «Automático»: lo que diga «Intensidad» en «Cómo suena»">Intensidad ${dsel("final", fi.dyn)}</label></div>`
-    + ((en.measures || en.chords || fi.measures || fi.chords) ? `<p class="hint" style="margin:2px 0">Lo que elijas aquí reemplaza ${[en.measures || en.chords ? "la introducción" : "", fi.measures || fi.chords ? "el final" : ""].filter(Boolean).join(" y ")} de «Cómo suena». Vuelve a «Automático» para usarlo otra vez.</p>` : "");
+      <label title="Qué tan fuerte termina: si es más suave que la última estrofa, baja poco a poco hasta el último acorde (dim. al final); si es más fuerte, entra así de una vez. «Automático»: lo que diga «Intensidad», arriba">Intensidad ${dsel("final", fi.dyn)}</label></div>`
+    + ((en.measures || en.chords || fi.measures || fi.chords) ? `<p class="hint" style="margin:2px 0">Lo que elijas aquí reemplaza ${[en.measures || en.chords ? "la introducción" : "", fi.measures || fi.chords ? "el final" : ""].filter(Boolean).join(" y ")} que elegiste arriba. Vuelve a «Automático» para usarlo otra vez.</p>` : "");
   // between stanzas: how many measures, how many chords
   const gaps = d.accomp.interludes || 0, on = d.accomp.interludes_on !== undefined ? d.accomp.interludes_on : a.interludes !== false;
   a.interludes = on; $("ptInter").checked = on;
@@ -3507,6 +3641,7 @@ function renderTrackTools() {
   $("ptSections").innerHTML = rows.join("");
   updateApply();
   markRange();
+  ptSummaries();
 }
 // where each stanza starts (hymn measure numbers): found by the program, or set here
 function setStarts(list, msg) {
@@ -3536,7 +3671,7 @@ function setEnds(what, key, value) {
   pl.accomp[what] = c;
   const name = what === "entry" ? "La entrada" : "El final";
   if (key === "dyn") { regenTrack(value ? `✓ ${name}: ${value}.` : `✓ ${name}: intensidad automática.`); return; }
-  regenTrack(!c.measures && !c.chords ? `✓ ${name}: automático, como en «Cómo suena».`
+  regenTrack(!c.measures && !c.chords ? `✓ ${name}: automático, como lo elegiste arriba.`
     : `✓ ${name}: ${c.measures ? c.measures + " compás(es)" : "los compases que hagan falta"}${c.chords ? `, ${c.chords} acorde(s): ${(what === "entry" ? PROGS : FINALS)[c.chords]}` : ""}.`);
 }
 function setStanzaDyn(i, v) {
@@ -3770,7 +3905,7 @@ function listenTo(what) {   // «Escuchar: ▶ …»: go to that part and play i
   } else if (what === "between") {
     const gaps = [];
     ms.forEach((m, i) => { if ((m.interlude || m.silent) && !m.intro && !m.coda && i > 0 && !(ms[i - 1].interlude || ms[i - 1].silent)) gaps.push(i); });
-    if (!gaps.length) { $("plLoad").textContent = "Esta pista no tiene interludios entre estrofas («⚙ Más opciones → Estrofas e interludios»)."; return; }
+    if (!gaps.length) { $("plLoad").textContent = "Esta pista no tiene interludios entre estrofas (sección «Estrofas e interludios»)."; return; }
     pl.betweenAt = ((pl.betweenAt == null ? -1 : pl.betweenAt) + 1) % gaps.length;
     k = Math.max(0, gaps[pl.betweenAt] - 1);
     $("plLoad").textContent = `▶ Entre la estrofa ${pl.betweenAt + 1} y la ${pl.betweenAt + 2}` + (gaps.length > 1 ? " (otro clic: el siguiente)." : ".");
@@ -3964,16 +4099,20 @@ window.addEventListener("pywebviewready", async () => {
   $("ptNext").addEventListener("click", () => { pl.accomp.variant = (pl.accomp.variant || 1) % 3 + 1; regenTrack(`✓ Variante ${pl.accomp.variant}.`); });
   $("ptEnding").addEventListener("change", () => { pl.accomp.ending = $("ptEnding").value; regenTrack("✓ Final cambiado."); });
   $("ptRelay").addEventListener("change", () => { pl.accomp.relay = $("ptRelay").checked; regenTrack(pl.accomp.relay ? "✓ La melodía de la introducción pasa de un instrumento a otro." : "✓ La melodía de la introducción la toca un solo instrumento."); });
-  $("ptPlans").addEventListener("click", (ev) => { const b = ev.target.closest("[data-plan]"); if (b) applyPlan(b.dataset.plan); if (ev.target.closest("[data-rec]")) applyRecommended(); });
-  document.querySelectorAll("[data-listen]").forEach((b) => b.addEventListener("click", () => listenTo(b.dataset.listen)));
+  $("ptPlan").addEventListener("change", () => {
+    const v = $("ptPlan").value;
+    if (v === "rec") applyRecommended(); else if (PLANS[v]) applyPlan(v); else markChoices();   // «A mi manera»: nothing to apply
+  });
+  $("ptListen").addEventListener("change", () => { const v = $("ptListen").value; $("ptListen").value = ""; if (v) listenTo(v); });
   $("ptUndo").addEventListener("click", () => trackUndo(false));
   $("ptRedo").addEventListener("click", () => trackUndo(true));
-  try { $("ptMore").open = localStorage.getItem("coralis.ptMore") === "1"; } catch (e) { /* closed */ }
-  $("ptMore").addEventListener("toggle", () => { try { localStorage.setItem("coralis.ptMore", $("ptMore").open ? "1" : "0"); } catch (e) { /* convenience */ } });
+  ptSections();
+  ["click", "change", "input", "keyup"].forEach((ev) => document.addEventListener(ev, () => setTimeout(plSummaries, 60), true));
+  setTimeout(plSummaries, 300);
   $("ptStyle").addEventListener("change", () => {
     pl.accomp.style = $("ptStyle").value;
     // these styles are a figure of their own: the stanza figures would cover them (as «✨ Recomendado» does)
-    if (["pianista", "alternando", "marcado", "himno"].includes(pl.accomp.style)) pl.accomp.figures = false;
+    if (["pianista", "moderno", "alternando", "marcado", "himno"].includes(pl.accomp.style)) pl.accomp.figures = false;
     regenTrack("✓ Estilo del piano: " + $("ptStyle").selectedOptions[0].textContent + ".");
   });
   $("ptDyn").addEventListener("change", () => { pl.accomp.dyn = $("ptDyn").value; regenTrack(pl.accomp.dyn ? "✓ Intensidad: " + $("ptDyn").selectedOptions[0].textContent + ". Cada estrofa se cambia en «Estrofas e interludios»." : "✓ Intensidad igual en toda la pista."); });
@@ -4002,8 +4141,6 @@ window.addEventListener("pywebviewready", async () => {
     pl.accomp.extras = set;
     regenTrack(`✓ ${b.textContent}: ${set.map(instName).join(", ")}. Ajusta cada uno abajo o su volumen en la lista de voces.`);
   }));
-  document.querySelectorAll("#ptTabs button").forEach((b) => b.addEventListener("click", () => ptTab(b.dataset.tab)));
-  ptTab(localStorage.getItem("coralis.ptTab") || "sound");
   $("ptDescant").addEventListener("change", () => { pl.accomp.descant = $("ptDescant").checked; regenTrack(pl.accomp.descant ? "✓ Contracanto en la última estrofa." : "✓ Sin contracanto."); });
   $("ptStagger").addEventListener("change", () => { pl.accomp.stagger = $("ptStagger").checked; regenTrack(pl.accomp.stagger ? "✓ Las cuerdas y el órgano entran en la segunda estrofa." : "✓ Los instrumentos tocan desde el principio."); });
   $("ptSeconds").addEventListener("change", () => { pl.accomp.seconds = $("ptSeconds").checked; regenTrack(pl.accomp.seconds ? (d) => `✓ Novena añadida en ${d.accomp.seconds_added || 0} acordes de las transiciones.` : "✓ Sin novena añadida en las transiciones."); });
@@ -4028,6 +4165,12 @@ window.addEventListener("pywebviewready", async () => {
   $("ptMod").addEventListener("change", () => { pl.accomp.modulate = +$("ptMod").value; regenTrack(pl.accomp.modulate ? "✓ La última estrofa sube " + (pl.accomp.modulate === 1 ? "medio tono." : pl.accomp.modulate === 3 ? "una tercera menor." : "un tono.") : "✓ La última estrofa en el mismo tono."); });
   $("ptSus").addEventListener("change", () => { pl.accomp.sus = $("ptSus").checked; regenTrack(pl.accomp.sus ? "✓ La segunda suspendida antes de que entre el coro." : "✓ Sin suspensión antes de entrar."); });
   $("ptFills").addEventListener("change", () => { const v = $("ptFills").value; pl.accomp.fills = v === "negras" ? "negras" : v === "si"; regenTrack(v === "negras" ? "✓ Rellenos tranquilos, en negras, al final de las frases." : v === "si" ? "✓ Con rellenos al final de las frases." : "✓ Sin rellenos."); });
+  $("ptAcap").addEventListener("change", () => {
+    pl.accomp.acapella_phrase = $("ptAcap").value;
+    regenTrack((d) => !pl.accomp.acapella_phrase ? "✓ Sin frase a capela: el piano toca todo."
+      : d.accomp.acapella_measures ? `✓ El coro canta solo, sin piano, del compás ${d.accomp.acapella_measures[0]} al ${d.accomp.acapella_measures[1]}.`
+      : "No encontré esa frase en este himno (no hay una nota larga que la cierre): el piano toca todo.");
+  });
   $("ptMode").addEventListener("change", () => { pl.accomp.mode = $("ptMode").value; regenTrack((d) => d.accomp.minor ? "✓ Acompañado en tono menor (la segunda mayor para las cadencias, el cuarto menor)." : "✓ Acompañado en tono mayor."); });
   $("ptPicardy").addEventListener("change", () => { pl.accomp.picardy = $("ptPicardy").checked; regenTrack(pl.accomp.picardy ? "✓ El último acorde en mayor (tercera de picardía)." : "✓ El último acorde en menor."); });
   $("ptRit").addEventListener("change", () => { pl.accomp.rit = $("ptRit").checked; regenTrack(pl.accomp.rit ? "✓ Más lento al final de la introducción, de cada interludio y antes del acorde final." : "✓ Sin rit.: siempre a la misma velocidad."); });
@@ -4067,7 +4210,18 @@ window.addEventListener("pywebviewready", async () => {
   $("plStop").addEventListener("click", stopPlay);
   $("plSave").addEventListener("click", openSaveDialog);
   // an open «Abrir ▾» menu closes when clicking anywhere else
-  document.addEventListener("click", (e) => document.querySelectorAll("details.menu[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; }));
+  document.addEventListener("toggle", (e) => {   // a menu that opens near the edge moves just enough to stay in its card
+    const d = e.target;
+    if (!d.matches || !d.matches("details.menu") || !d.open) return;
+    const m = d.querySelector(".menu-list");
+    if (!m) return;
+    m.style.transform = "";
+    const box = (d.closest("section.card") || document.body).getBoundingClientRect(), r = m.getBoundingClientRect();
+    const dx = r.right > box.right - 8 ? box.right - 8 - r.right : r.left < box.left + 8 ? box.left + 8 - r.left : 0;
+    if (dx) m.style.transform = `translateX(${Math.round(dx)}px)`;
+  }, true);
+  document.addEventListener("click", (e) => document.querySelectorAll("details.menu[open]").forEach((d) => {
+    if (!d.contains(e.target) || e.target.closest(".menu-list button")) d.open = false; }));
   $("svWhat").addEventListener("change", fillWho);
   $("saveDlg").addEventListener("close", () => { if ($("saveDlg").returnValue === "ok") runSave($("svWhat").value, $("svWho").value); });
   $("vidDlg").addEventListener("close", () => { if ($("vidDlg").returnValue === "ok") startVideoFromDialog(); });
@@ -4117,8 +4271,7 @@ window.addEventListener("pywebviewready", async () => {
     if (!pl.playing && $("plClickPlay").checked) play();   // a click on a measure plays from there
   });
 
-  $("plSplit").addEventListener("click", () => splitSides(true));
-  $("plCenter").addEventListener("click", () => splitSides(false));
+  $("plSide").addEventListener("change", () => splitSides($("plSide").value === "split"));
   $("plFaster").addEventListener("click", () => setTempo(tempoValue() + 1));
   $("plClick").addEventListener("change", () => {
     if (pl && pl.live) pl.live.clicks.gain.setTargetAtTime($("plClick").checked ? 1 : 0, pl.ctx.currentTime, 0.01);

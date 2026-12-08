@@ -32,6 +32,21 @@ INPUT_EXTS = IMAGE_EXTS | {".pdf"}
 HERE = Path(__file__).resolve().parent
 
 
+def _free_port(first: int = 42001, tries: int = 20) -> int:
+    """The window's page is served on a fixed local port (what the window remembers belongs to that address). If
+    another Coralis already has it (the installed app and the one run from the code, both open), this window took
+    the OTHER one's page: an old screen. So the first free port from 42001 on (each one keeps its own memories)."""
+    import socket
+    for port in range(first, first + tries):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind(("127.0.0.1", port))
+                return port
+            except OSError:
+                continue
+    return 0   # pywebview picks one
+
+
 def _web_storage() -> Path:
     """Where the window keeps what it remembers (filters, options) between sessions."""
     if sys.platform == "win32":
@@ -83,7 +98,7 @@ FAVORITE = "favorito.txt"   # ★ in the list of hymns
 OWN = "propio.json"
 TRACK = "pista.json"   # the track as the user left it for this hymn
 TRACK_VERSIONS = "pista_versiones.json"   # versions of the track saved by name (settings, mix and notes)
-TRACK_KEYS = ("variant", "ending", "mute", "acapella", "opening", "sections", "between", "walk", "grow", "fills", "rit", "colors", "sus", "modulate", "starts", "lead", "extras", "passing", "descant", "stagger", "melody", "wide", "climb", "seconds", "where", "move", "mod_way", "intro_kind", "interludes", "entry", "final", "dyn", "dyn_stanzas", "relay", "figures", "parts", "cad64", "clean", "mode", "picardy")   # a hymn the user wrote by hand (MuseScore / MusicXML), not read by Coralis
+TRACK_KEYS = ("variant", "ending", "mute", "acapella", "opening", "sections", "between", "walk", "grow", "fills", "rit", "colors", "sus", "modulate", "starts", "lead", "extras", "passing", "descant", "stagger", "melody", "wide", "climb", "seconds", "where", "move", "mod_way", "intro_kind", "interludes", "entry", "final", "dyn", "dyn_stanzas", "relay", "figures", "parts", "cad64", "clean", "mode", "picardy", "acapella_phrase")   # a hymn the user wrote by hand (MuseScore / MusicXML), not read by Coralis
 
 
 class Api:
@@ -734,7 +749,8 @@ class Api:
                         climb=bool(opts.get("climb", False)), figures=bool(opts.get("figures", False)), parts=bool(opts.get("parts", False)), cad64=bool(opts.get("cad64", False)), clean=bool(opts.get("clean", False)), mode=str(opts.get("mode") or "auto"), picardy=bool(opts.get("picardy", False)), seconds=bool(opts.get("seconds", False)), move=opts.get("move", False), mod_way=str(opts.get("mod_way") or "baja"), intro_kind=str(opts.get("intro_kind") or "frase"),
                         entry=opts.get("entry"), final=opts.get("final"),
                         dyn=str(opts.get("dyn") or ""), dyn_stanzas=opts.get("dyn_stanzas") or {}, relay=bool(opts.get("relay", False)),
-                        where=opts.get("where") if isinstance(opts.get("where"), dict) else {})
+                        where=opts.get("where") if isinstance(opts.get("where"), dict) else {},
+                        acapella_phrase=str(opts.get("acapella_phrase") or ""))
         out["accomp"].update(mute=opts.get("mute") or [], acapella=opts.get("acapella") or [])
         out["accomp"]["interludes_on"] = bool(opts.get("interludes", True))   # (out «interludes» = how many)
         if recommended:
@@ -1359,7 +1375,7 @@ def main() -> int:
     _mac_app_name()
     # private_mode (pywebview's default) forgets what the window remembers (localStorage) on closing
     webview.start(bind, window, icon=str(HERE / "coralis.ico"), localization=MENUS_ES,
-                  private_mode=False, storage_path=str(_web_storage()))
+                  private_mode=False, storage_path=str(_web_storage()), http_port=_free_port())
     return 0
 
 

@@ -48,8 +48,8 @@ En la pantalla de inicio, en **«La partitura»**:
 
 1. **Arrastra la partitura** al recuadro (o haz clic para elegirla): un PDF, o fotos de una o varias páginas.
    Si son fotos, elígelas todas juntas; se leen en orden alfabético del nombre.
-2. **Nombre del himno** (opcional): si lo dejas vacío, se toma el texto más grande de la primera página.
-3. **Letra** (opcional, pero mejora mucho la letra): un archivo `.txt` con las estrofas, una por párrafo,
+2. **Nombre del himno** (opcional; está en la sección «✎ Opcional: nombre y letra», que se abre con un clic): si lo dejas vacío, se toma el texto más grande de la primera página.
+3. **Letra** (opcional, en esa misma sección, pero mejora mucho la letra): un archivo `.txt` con las estrofas, una por párrafo,
    separadas por una línea en blanco. Los números de estrofa son opcionales:
 
    ```
@@ -90,7 +90,7 @@ cuántos compases quedaron dudosos y tiene tres botones:
 Si guardaste cambios en el editor sin rehacer la partitura, el himno dice «cambios sin rehacer»; se rehace
 solo antes de abrirlo, escucharlo o descargar algo.
 
-Arriba de la lista hay tres filtros y un buscador:
+Arriba de la lista está la lista **«Ver»** (con cuántos hay en cada una) y un buscador:
 
 - **Todos:** todos tus himnos, del más reciente al más antiguo.
 - **★ Favoritos:** los que marcaste tocando la estrella ☆ junto al nombre (otra vez para quitarla). La marca
@@ -100,7 +100,9 @@ Arriba de la lista hay tres filtros y un buscador:
 
 ## 4. Escuchar y ensayar
 
-**▶ Escuchar** toca las 4 voces con un piano de cola. Los controles:
+**▶ Escuchar** toca las 4 voces con un piano de cola. Arriba quedan **▶ Reproducir**, **⏹ Detener** y **Desde el
+compás**; lo demás va en dos secciones que se abren con un clic (junto al título se lee en gris lo que está puesto):
+**🎚 Velocidad, tono y metrónomo** y **🔁 Repetir un tramo para ensayarlo**. Los controles:
 
 - **▶ Reproducir / ⏸ Pausa / ⏹ Detener.** **Desde el compás:** dónde empieza. También puedes hacer clic en la
   barra de avance o **en cualquier compás de la partitura** para ir ahí.
@@ -117,8 +119,8 @@ Arriba de la lista hay tres filtros y un buscador:
 En **«Voces»**, cada voz tiene:
 
 - **Volumen**, **Destacar** (tu voz fuerte y las demás suaves) y **Sola** (solo esa voz).
-- **Lado** (izquierda o derecha, con audífonos). **«🎧 Mi voz a la izquierda, las demás a la derecha»**
-  usa la voz destacada; **«Todas al centro»** lo regresa.
+- **Lado** (izquierda o derecha, con audífonos). Arriba de las voces, la lista **«🎧 Lado»**: «Mi voz a la
+  izquierda, las demás a la derecha» usa la voz destacada; «Todas al centro» lo regresa.
 
 Arriba se ve la letra de la voz destacada (o de la soprano) mientras suena.
 
@@ -179,7 +181,8 @@ compases que Coralis marcó como dudosos. **Estrofa:** elige qué estrofa de let
 Las notas ligadas se saltan solas. Cada voz muestra lo que canta: en gris, la letra que copia de la melodía;
 si escribes ahí, esa voz canta su propia letra (por ejemplo, los hombres respondiendo con otro texto).
 
-**El compás** (panel «Compás N», debajo de las herramientas de la nota; ábrelo con un clic):
+**El compás** (panel «Compás N», debajo de las herramientas de la nota). Tiene cuatro apartados que se abren con un
+clic; cerrados, dicen en gris lo que tiene el compás (sus signos, la cifra y la armadura). Coralis recuerda cuáles dejas abiertos:
 
 - **＋ Compás antes / ＋ Compás después:** agrega un compás de silencios (con la cifra y la armadura del
   anterior), para llenarlo con «Poner nota aquí». Sirve cuando el programa se saltó un compás.
@@ -189,7 +192,7 @@ si escribes ahí, esa voz canta su propia letra (por ejemplo, los hombres respon
   compás**). Con otra armadura, las notas sin alteración propia se ajustan a ella. **«Volver a lo leído»**
   quita tu cambio.
 - **⧉ Copiar este compás** y, en otro compás que dure lo mismo, **📋 Pegar las 4 voces** o **pegar solo una**.
-- **Signos de este compás:** barras de repetición (𝄆 𝄇), segno, coda, «a la Coda», Fine, salto al final del
+- **𝄋 Signos:** barras de repetición (𝄆 𝄇), segno, coda, «a la Coda», Fine, salto al final del
   compás (D.S., D.C. …), casilla (1.ª, 2.ª, o «1.-6.») y silencio de varios compases. Los signos del compás se
   ven junto a «Compás N». Se guardan con «Guardar» como todo lo demás, y también se deshacen con ↶.
 
@@ -200,9 +203,9 @@ partitura enseguida.
 
 ## 7. Signos, letra como texto y nombres de las voces
 
-En la parte de arriba del editor:
+En el menú **«🧰 Más herramientas ▾»**, arriba a la derecha del editor:
 
-- **𝄋 Signos:** la vista de todo el himno (los signos de un compás también se ponen en el panel «Compás» del
+- **𝄋 Signos de todo el himno:** la vista de todo el himno (los signos de un compás también se ponen en el panel «Compás» del
   editor). Todos los compases en miniatura; haz clic en uno para marcar o quitar segno, coda,
   repeticiones (|: :|), casillas (1.ª, 2.ª, o «1.-6.»), D.S./D.C., Fine y silencios de varios compases. Con eso
   Coralis despliega las repeticiones en el archivo para practicar. Lo que los programas no ven (el segno y la
@@ -219,7 +222,7 @@ En la parte de arriba del editor:
 
 ## 8. Atajos de teclado
 
-En el editor, el botón **«⌨ Atajos»** muestra esta misma tabla.
+En el editor, **«🧰 Más herramientas → ⌨ Atajos del teclado»** muestra esta misma tabla.
 
 En Windows, **Ctrl** en lugar de ⌘ y **Alt** en lugar de ⌥.
 
@@ -257,16 +260,20 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
    mueve la melodía, cuántas estrofas tiene, qué tan rica es su armonía y de qué habla la letra: alabanza u
    oración) y elige con reglas cómo acompañarlo; al abrir la pista te dice por qué. Siempre sale lo mismo para el
    mismo himno (nada al azar), y después puedes cambiar lo que quieras. Un himno que ya tenía pista se queda como lo
-   dejaste; para pedir la recomendada, «✨ Recomendado» arriba en «Ajustar esta pista». Las otras opciones:
+   dejaste; para pedir la recomendada, «Manera de tocar → ✨ Recomendado» arriba en «Ajustar esta pista». Debajo de
+   «Cómo suena» e «Instrumentos» hay dos secciones que se abren con un clic: **🎬 Introducción e interludios** y
+   **🎹 Intensidad y guía para el coro**. Las otras opciones:
    «Como un pianista» (la mano izquierda tranquila, el bajo y la quinta una nota cada medio compás, y arriba el acorde
    sin la nota que canta la soprano, como tocan los pianistas en los arreglos de coro; es la recomendada en himnos de
-   2 o 4 tiempos; en una pista ya hecha se cambia en «⚙ Más opciones» → «Cómo suena» → «Estilo del piano»),
+   2 o 4 tiempos; en una pista ya hecha se cambia en «Estilo del piano», arriba en «Ajustar esta pista»),
    «Arpegiado suave» (acordes arriba y el acorde desplegado abajo), «Acordes largos»
    (acordes que se sostienen) o «Alternando» (el bajo solo al empezar el compás y la mano derecha, en corcheas,
    alterna una nota grave del acorde y dos notas arriba, como en los arreglos de coro; queda bien bajo un solo o un
    unísono, y también se puede pedir solo para unos compases en «Un tramo») o «Bajo marcado» (el bajo grave
    sostenido y encima corcheas que suben por el acorde, con la derecha en cada tiempo: para cuando el coro canta
-   fuerte; donde el acorde cambia en cada tiempo, el bajo camina en negras). Mientras canta el coro, el piano **acompaña con acordes y no repite sus voces**; la
+   fuerte; donde el acorde cambia en cada tiempo, el bajo camina en negras) o «Alabanza moderna» (más movido, como
+   los arreglos de alabanza de hoy: la derecha toca el acorde con ritmo, negra y dos corcheas, y el bajo va en octavas;
+   donde el coro sostiene el final de una frase, el piano sostiene también). Mientras canta el coro, el piano **acompaña con acordes y no repite sus voces**; la
    melodía la toca en la introducción y los interludios. Si quieres que también toque la melodía como guía, marca
    **«El piano también toca la melodía»**. «Las 4 voces (para ensayar)» toca exactamente lo que canta el coro.
 2. **Voces de guía:** ninguna (solo el piano), la melodía suave, o las 4 voces suaves (para ensayar).
@@ -291,12 +298,14 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
 5. **Ver la partitura:** con «Ver la partitura» marcada, a la derecha aparece la partitura de la pista (las 4 voces
    con su letra y el piano, con la introducción, los interludios y el final) y se marca lo que va sonando. Un clic
    en un compás lleva ahí.
-   **Para empezar** (arriba de «Ajustar esta pista»): un clic pone una manera completa de tocar: **🕊 Culto
+   **Manera de tocar** (la primera lista de «Ajustar esta pista»): pone una manera completa de tocar:
+   **✨ Recomendado para este himno** (la que elige Coralis), **🕊 Culto
    tranquilo**, **🎺 Alabanza o marcha**, **🎓 Ensayo de voces** (melodía en el piano y las 4 voces suaves de guía)
-   o **🎻 Con orquesta**. Lo demás (estrofas, tramos, compases entre estrofas) se queda como estaba. Las opciones
-   sueltas están en **«⚙ Más opciones»**. **↶ Deshacer / ↷ Rehacer** (o ⌘Z / ⌘⇧Z; Ctrl en Windows) vuelven a cómo
-   estaba la pista antes de cada cambio. **Escuchar: ▶ La introducción · ▶ Entre estrofas · ▶ El final** van directo a
-   esa parte y la tocan (cada clic en «Entre estrofas» va al siguiente interludio); si cambias el final o la entrada
+   o **🎻 Con orquesta**. Lo demás (estrofas, tramos, compases entre estrofas) se queda como estaba. Si después
+   cambias algo por tu cuenta, la lista dice **«✎ A mi manera»**. Debajo están
+   **Estilo del piano**, **Intensidad** e **Instrumento principal**, siempre a la vista. **↶ / ↷** (deshacer y rehacer; o ⌘Z / ⌘⇧Z, Ctrl en Windows) vuelven a cómo
+   estaba la pista antes de cada cambio. La lista **«Escuchar solo»** (▶ La introducción · ▶ Entre estrofas · ▶ El final) va directo
+   a esa parte y la toca (cada vez que eliges «Entre estrofas» va al siguiente interludio); si cambias el final o la entrada
    con la pista detenida, queda lista en esa parte.
    **Teclado del reproductor:** barra espaciadora = tocar/pausa; ← → = compás anterior/siguiente; + / − = velocidad.
    **Mientras escuchas** puedes cambiar lo que quieras (el final, un instrumento, la intensidad…): la pista se rehace
@@ -305,16 +314,19 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
    La partitura se agranda o achica con **− / +** o pellizcando el trackpad (Ctrl + rueda del ratón).
 6. **Ajustar la pista** (recuadro «Ajustar esta pista»; cada cambio rehace la pista al momento y se guarda en la
    carpeta del himno, así que sigue igual cuando vuelves a abrir Coralis). **«⬇ Partitura (MusicXML)»** guarda la
-   partitura del coro y el piano tal como está. Las opciones van en pestañas: **Cómo suena**, **Instrumentos**,
-   **Estrofas e interludios**, **Un tramo** y **Versiones** (Coralis recuerda la última que abriste). Cada pestaña
-   empieza con **«¿Qué hay aquí?»**: haz clic y te explica para qué sirve.
-   - **Versiones guardadas** (pestaña «Versiones»): cuando te guste cómo suena, escribe un nombre (p. ej. «Domingo») y pulsa **«💾 Guardar como
+   partitura del coro y el piano tal como está. Arriba, siempre a la vista, lo principal (**Estilo del piano**,
+   **Intensidad**, **Instrumento principal**). Debajo, una **sección por tema** que se abre con un clic: **🎬 Comienzo e
+   introducción**, **🏁 Final**, **📜 Estrofas, interludios y última estrofa**, **🎻 Instrumentos**, **🎹 Detalles del
+   pianista** (el bajo, los acordes, el movimiento y lo que tiene que ver con el coro), **🎼 Tono del himno**, **✂ Cambiar
+   solo unos compases** y **💾 Versiones guardadas**. Junto al título de cada sección se lee en gris lo que tiene
+   elegido ahora, sin abrirla; Coralis recuerda cuáles dejaste abiertas.
+   - **Versiones guardadas** (sección «💾 Versiones guardadas»): cuando te guste cómo suena, escribe un nombre (p. ej. «Domingo») y pulsa **«💾 Guardar como
      versión»**. La versión guarda la pista tal cual (sus notas y el volumen de cada voz e instrumento), así que suena
      siempre igual aunque después cambies la pista o Coralis cambie su manera de hacerlas. En **«Escuchar»** eliges una
      versión o «La pista actual». Si cambias algo mientras escuchas una versión, vuelves a la pista actual (la versión no
      se toca). Los audios y partituras que guardes de una versión llevan su nombre. «🗑 Borrar» quita la versión, no los
      archivos que ya guardaste.
-   - **Instrumentos** (pestaña «Instrumentos»):
+   - **Instrumentos** (sección «🎻 Instrumentos»):
      - **Instrumento principal:** piano u órgano. Marca **«Agregar otros instrumentos»** para ver la orquesta
        (desmarcarla los quita todos de una vez; al marcarla otra vez vuelven los que tenías). Están en grupos:
        **cuerdas y teclados** (cuerdas, arpa, órgano suave), **maderas** (flauta, oboe, clarinete, fagot), **metales**
@@ -349,7 +361,7 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
        4/4; ♩ ♪ en 6/8) en vez de notas largas. Las respuestas al final de las frases pasan de la flauta al oboe y
        al clarinete, por turnos. Las trompetas y los trombones callan en la primera mitad de la última estrofa y
        entran en la segunda con el ritmo del coro, para el momento más fuerte.
-   - **Cómo suena** (pestaña «Cómo suena»):
+   - **Cómo suena** (arriba, y las secciones «🎬 Comienzo», «🏁 Final», «🎹 Detalles del pianista» y «🎼 Tono»):
      - **Acordes de paso:** donde un acorde dura y el coro lo permite, el piano agrega la dominante del acorde siguiente
        antes de llegar a él (por ejemplo I7 antes de la tercera), el disminuido de paso, la suspensión antes de la
        cadencia o la tercera sobre el mismo bajo. Nunca pone una nota que choque con lo que canta el coro, así que en
@@ -452,7 +464,11 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
      - **Estrofas con piano:** desmarca una estrofa para cantarla **a capela**; el piano solo da la entrada. Si la pista
        lleva cuerdas, flauta u órgano suave, ellos siguen tocando: solo se quita el piano (o el órgano principal). Lo
        mismo con los compases sin piano.
-   - **Intensidad (dinámica)** (pestaña «Cómo suena»): qué tan fuerte o suave toca la pista, con las marcas de
+     - **Una frase a capela** (en «Estrofas, interludios y última estrofa»): el piano calla una frase entera y el coro
+       la canta solo, como hacen los pianistas en algunos arreglos. Puede ser **la primera frase del himno**, **la primera
+       frase de la última estrofa** o **la última frase, antes del final**. El piano termina antes con su acorde
+       sostenido y vuelve suave; el aviso dice de qué compás a qué compás canta solo el coro.
+   - **Intensidad (dinámica)** (arriba): qué tan fuerte o suave toca la pista, con las marcas de
      siempre: **pp** (muy suave), **p**, **mp**, **mf** (normal), **f** (fuerte), **ff** (muy fuerte). «Natural»: la
      introducción suave para que la entrada no sea golpeada, la primera estrofa algo suave, las de en medio normales y
      la última fuerte, y el interludio de antes crece hasta ella. «Oración»: todo suave. «Marcha o alabanza»: fuerte
@@ -464,19 +480,19 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
      que se repite arriba, y luego la primera arpegiada) y **Lejano** (el bajo muy grave, los acordes muy agudos,
      cada vez más suave). Y **Sube al acorde final**: ii7, luego la segunda con corcheas que suben por sus notas
      hasta la primera, sostenida arriba.
-   - **La melodía de la introducción pasa de un instrumento a otro** (pestaña «Instrumentos», cuando hay flauta,
+   - **La melodía de la introducción pasa de un instrumento a otro** (sección «🎻 Instrumentos», cuando hay flauta,
      oboe o clarinete): cada vez que se repite el motivo lo toca otro; con uno solo, se lo responde con el piano.
      Se luce con la introducción «Propia».
    - **Donde no suena ningún instrumento** (estrofas sin piano, «Sin piano», «Sin ningún instrumento»): la pista no
      se corta de golpe. En el compás de antes baja de volumen, el arpegio se detiene y los dos últimos tiempos son
      acordes sostenidos, como termina un pianista; al volver, entra suave y crece en su primer compás.
-   - **Entrada y final** (pestaña «Estrofas e interludios», arriba): cuántos **compases** toca el piano antes de que
+   - **Entrada y final** (la entrada en «🎬 Comienzo e introducción», el final en «🏁 Final»): cuántos **compases** toca el piano antes de que
      entre el coro y después de su última nota, y con qué **acordes**. La entrada termina en la segunda (V7), que pide
      la entrada; por ejemplo 2 compases con «4 acordes: I → IV → II7 → V7». El final termina siempre en la primera
      (I) sostenida; por ejemplo «3 acordes: IV → iv → I» (el «Amén»). Si dejas «Compases» en «Automático», usa los que
      hagan falta (dos acordes por compás de 4/4, uno en 3/4); si dejas «Acordes» en «Automático», los que quepan. Con
-     las dos en «Automático» se usan la **Introducción** y **Cómo termina** de «Cómo suena».
-   - **Interludio entre estrofas** (pestaña «Estrofas e interludios»): la casilla enciende o apaga los interludios.
+     las dos en «Automático» se usan la **Introducción** y **Cómo termina** elegidos arriba en esas mismas secciones.
+   - **Interludio entre estrofas** (sección «📜 Estrofas, interludios…»): la casilla enciende o apaga los interludios.
      Si al crear la pista estaba desmarcada, aquí la vuelves a marcar y aparecen los **compases entre estrofas**.
    - **Compases entre estrofas:** para cada interludio eliges cuántos **compases** (1 a 8) y cuántos **acordes**. Con
      «Automático», el piano sostiene el acorde (o repite la última frase) y prepara la entrada. Si eliges un número,
@@ -540,7 +556,7 @@ PDF, partituras de una voz). Nada se sube a internet. Al desinstalar Coralis, es
 - **Revisa siempre los compases dudosos** («◀ dudoso / dudoso ▶» en el editor) y compara con la partitura impresa.
 - Una **letra en `.txt`** mejora mucho el resultado; la letra impresa entre pentagramas o encima del pentagrama
   casi nunca la leen los programas.
-- Los programas no ven el **segno ni la coda**: márcalos en «𝄋 Signos».
+- Los programas no ven el **segno ni la coda**: márcalos en «✎ Editar → 🧰 Más herramientas → 𝄋 Signos de todo el himno».
 - Arreglos difíciles (cuartetos con tarareos, muchos cambios de compás, fotocopias malas) pueden salir con
   muchos errores: corrígelos en el editor o conviértelos desde una imagen más limpia.
 - Las notas de adorno, la dinámica (*mf*, *p*) y los textos (*rit.*) no se editan en Coralis.

@@ -6,6 +6,32 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.17.0 — diciembre de 2026
+
+- **«Ajustar esta pista», más ordenado.** Arriba una sola lista, **«Manera de tocar»** (✨ Recomendado, Culto tranquilo,
+  Alabanza, Ensayo, Orquesta o «A mi manera»), en vez de una fila de botones. Lo principal (estilo del piano, intensidad e instrumento) siempre a la vista,
+  y debajo una sección por tema que se abre con un clic: comienzo, final, estrofas, instrumentos, detalles del
+  pianista, tono, cambiar unos compases y versiones. Junto a cada título se lee en gris lo que tiene elegido. Ya no hay
+  que buscar en «⚙ Más opciones» ni entre pestañas (ahí se escondía «Como un pianista»).
+- **Estilo nuevo «Alabanza moderna».** Más movido, como los arreglos de alabanza de hoy: la mano derecha toca el acorde
+  con ritmo (negra y dos corcheas) y el bajo va en octavas. Hecho midiendo 30 arreglos de ese estilo.
+- **Una frase a capela.** En «Estrofas, interludios y última estrofa» puedes hacer que el piano calle una frase entera
+  (la primera del himno, la primera de la última estrofa o la última antes del final) y el coro la cante solo.
+- **«Como un pianista» toca el bajo más como un pianista** (medido en 40 arreglos más): salta de octava más a menudo y
+  camina menos nota por nota (en los acordes invertidos cortos toca la fundamental).
+- **Todo más agrupado.** En «Escuchar», la velocidad, el tono y el metrónomo van juntos en una sección, y «Repetir un
+  tramo» en otra; el lado de las voces (audífonos) es una lista. En «Ajustar esta pista», deshacer/rehacer son dos
+  botones chicos y «Escuchar solo…» es una lista. En «Crear pista», arriba «Cómo suena» e «Instrumentos», y lo demás en
+  «Introducción e interludios» e «Intensidad y guía para el coro».
+- **También agrupados el inicio y el editor.** Al inicio, el nombre y la letra (opcionales) van en una sección, y los
+  filtros de la lista son una sola lista «Ver». En «✎ Editar», Signos, Letra como texto, Nombres de las voces y Atajos
+  van en el menú «🧰 Más herramientas», y el panel «Compás» tiene apartados (Signos, Cifra y armadura, Copiar y pegar,
+  Agregar o borrar) que dicen en gris lo que tiene el compás.
+- Con dos Coralis abiertos a la vez, la segunda ventana mostraba la pantalla de la primera (a veces una versión
+  vieja). Ya no.
+- Ningún texto ni menú se sale de su recuadro, con la ventana grande, chica o a media pantalla (antes «🎧 Lado» y
+  el menú «Abrir ▾» se salían a media pantalla).
+
 ## 0.16.1 — diciembre de 2026
 
 - **«Estilo del piano» en el reproductor.** En «Ajustar esta pista» → «⚙ Más opciones» → «Cómo suena» hay una lista

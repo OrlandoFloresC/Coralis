@@ -1328,3 +1328,51 @@ def test_midi_with_overlapping_slowdowns_finishes():
     midi = M.to_midi(data, {}, 90)
     assert midi.startswith(b"MThd")
     assert M._vlq(-5) == b"\x00"
+
+
+def test_pianist_plays_the_root_under_short_inverted_chords():
+    """The pianists walk by step much less than the sung bass (16 % of their bass moves against 29 %, 40
+    arrangements): an inverted chord shorter than two beats gets its root in the left hand."""
+    from omr_coral.accompaniment import _P_INV, harmony, style_pianist
+
+    d = _hymn()
+    segs = [s for s in harmony(d) if s["bass"] is not None and s["bass"] % 12 != s["root"] % 12
+            and s["end"] - s["start"] < _P_INV]
+    for s in segs:
+        notes = style_pianist(d, [s], melody=False)
+        lows = [n["midi"] for n in notes if n["hand"] == "lh" and abs(n["start"] - s["start"]) < 1e-6]
+        assert min(lows) % 12 == s["root"] % 12
+
+
+def test_modern_praise_is_busier_with_the_bass_in_octaves():
+    """«Alabanza moderna» (the newer praise arrangements, Revive and Hosanna): the right hand strikes the chord in
+    a rhythm, busier than «Como un pianista», and the bass goes in octaves."""
+    d = _hymn()
+    common = dict(intro=False, fills=False, grow=False, colors=False, passing=0)
+    out = accompany(d, "moderno", **common)
+    calm = accompany(d, "pianista", **common)
+    sung = [m for m in out["measures"] if not m["silent"]]
+    under = lambda ns, hand: len({n["start"] for n in ns if n.get("hand") == hand
+                                  and any(m["start"] <= n["start"] < m["start"] + m["length"] for m in sung)})
+    piano, calm_piano = out["voices"][-1]["notes"], calm["voices"][-1]["notes"]
+    assert under(piano, "rh") > under(calm_piano, "rh")
+    lh = [n for n in piano if n["hand"] == "lh"]
+    assert any(o["midi"] == n["midi"] - 12 and o["start"] == n["start"] for n in lh for o in lh)
+
+
+def test_one_phrase_a_cappella():
+    """«Una frase a capela» (the pianists of 9 of 40 arrangements stop for a whole phrase): no piano from the
+    choir's first note to the end of its first phrase (a held note), and the piano is back after it."""
+    d = _hymn()
+    out = accompany(d, "pianista", acapella_phrase="primera", intro=True)
+    span = out["accomp"]["acapella_measures"]
+    assert span and span[0] <= span[1]
+    piano = [n for n in out["voices"][-1]["notes"] if not n.get("quiet")]
+    sung = sorted(n["start"] for v in out["voices"] if v["id"] in ("soprano", "alto", "tenor", "bass") for n in v["notes"])
+    first = sung[0]
+    muted = [m for m in out["measures"] if m.get("muted")]
+    assert muted and not any(m["start"] <= n["start"] < m["start"] + m["length"] for m in muted for n in piano)
+    assert any(n["start"] >= muted[-1]["start"] + muted[-1]["length"] for n in piano)
+    assert any(n["start"] < first for n in piano)   # the introduction still plays
+    none = accompany(d, "pianista", acapella_phrase="")
+    assert none["accomp"]["acapella_measures"] is None
