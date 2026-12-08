@@ -497,6 +497,7 @@
             <button id="leSigns" title="Repeticiones, casillas, segno, coda, silencios de varios compases">𝄋 Signos de todo el himno</button>
             <button id="leText" title="Toda la letra en párrafos, para corregir palabras de corrido">📝 Letra como texto</button>
             <button id="leNames" title="Cómo se llaman las voces en este himno (p. ej. Primer tenor)">👥 Nombres de las voces</button>
+            <button id="leFill" title="Para un canto de solista, dúo o trío: Coralis escribe las voces que faltan, con la armonía y la manera de mover las voces que se midieron en los himnos a cuatro voces. Quedan marcadas como «generadas»: se corrigen aquí como cualquier nota y se pueden quitar.">🎶 Completar las voces…</button>
             <button type="button" onclick="$('keysDlg').showModal()" title="Las teclas para escribir la letra y corregir notas">⌨ Atajos del teclado</button>
           </div></details>
           <button class="btn" id="leBack">← Volver</button></span>
@@ -969,6 +970,25 @@
     </form>
   </dialog>
 
+  <dialog id="fillDlg" style="max-width:560px">
+    <form method="dialog">
+      <h2 style="margin-top:0">Completar las voces</h2>
+      <p class="hint" style="margin-top:0">Para un canto de solista, dúo o trío. Coralis elige los acordes de cada tiempo y
+        escribe las voces que marques, cantando con la melodía y con su misma letra, como en los himnos a cuatro voces
+        (medido en 36 himnos). Lo que esas voces tenían se guarda: «Quitar» lo devuelve.</p>
+      <div id="fillVoices"></div>
+      <label title="Automático: Coralis lo decide por cómo termina la melodía (y el bajo, si está escrito). Menor: por ejemplo un himno con armadura de Fa que termina en re.">Tonalidad
+        <select id="fillMode"><option value="auto">Automática</option><option value="mayor">Mayor</option><option value="menor">Menor (la relativa de la armadura)</option></select></label>
+      <p class="hint" id="fillNow"></p>
+      <p class="hint">Es una propuesta sencilla (acordes I, IV, V y los más comunes): revísala escuchándola y corrige lo
+        que no te guste aquí mismo, nota por nota. La decisión final es tuya.</p>
+      <div class="row" style="justify-content:flex-end;margin-top:14px;gap:6px">
+        <button class="btn" type="button" id="fillRemove">Quitar voces generadas</button>
+        <button class="btn" value="cancel">Cancelar</button><button class="btn primary" value="ok">Completar</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="namesDlg">
     <form method="dialog">
       <h2 style="margin-top:0">Nombres de las voces de este himno</h2>
@@ -1168,7 +1188,8 @@ function statsLine(r) {
 function doubtPill(r) {
   if (r.own) return `<span class="pill ok" title="Lo hiciste tú en MuseScore o MusicXML: Coralis no lo leyó de una imagen">hecho a mano</span>`;
   const n = (r.doubtful || []).length;
-  const pend = r.pending ? ` <span class="pill warn" title="Se rehace sola al abrirla, escucharla o descargarla">cambios sin rehacer</span>` : "";
+  const pend = (r.pending ? ` <span class="pill warn" title="Se rehace sola al abrirla, escucharla o descargarla">cambios sin rehacer</span>` : "")
+    + (r.generated && r.generated.length ? ` <span class="pill warn" title="Coralis escribió ${r.generated.length} voz(es) («Completar las voces»): revísalas">voces generadas</span>` : "");
   return (n ? `<span class="pill warn">${n} compás${n > 1 ? "es" : ""} por revisar</span>`
             : `<span class="pill ok">sin dudas</span>`) + pend;
 }
@@ -1584,6 +1605,7 @@ function voiceBlock(m, v) {
       estrofas la cantan. Escribe solo si esta estrofa dice otra cosa.</p>`;
   return `<div class="le-voice ${v === curVoice(m) ? "sel" : ""}" id="le-v-${v}">
     <div class="vh"><b>${esc(name)}</b>${lead ? `<span class="pill ok">melodía (letra principal)</span>` : ""}
+      ${(le.data.generated || []).includes(v) ? `<span class="pill warn" title="La escribió Coralis («Completar las voces»): revísala">generada</span>` : ""}
       ${Object.keys((m.versions || {})[v] || {}).length ? `<span class="pill warn">varias lecturas</span>` : ""}</div>
     <div class="le-staff" id="leStaff-${v}"></div>${hint}
     <div class="le-notes">${notes}</div></div>`;
@@ -2173,6 +2195,38 @@ function leDoubtJump(dir) {
   const target = dir > 0 ? ds.find((i) => i > idx) : [...ds].reverse().find((i) => i < idx);
   if (target == null) { $("leStatus").textContent = dir > 0 ? "No hay más compases dudosos adelante." : "No hay compases dudosos antes."; return; }
   showMeasure(le.data.measures.findIndex((m) => m.index === target), 0);
+}
+async function openFill() {
+  const info = await pywebview.api.fill_info(le.run_dir);
+  le.fill = info;
+  const why = {"vacía": "no tiene notas", "copia la melodía": "copia la melodía", "copia otra voz": "copia otra voz"};
+  $("fillVoices").innerHTML = VOICE_IDS.map((v) => {
+    const mel = v === info.melody, gen = info.generated.includes(v), sug = v in info.suggested;
+    const note = mel ? "la melodía: se queda" : gen ? "generada ahora" : sug ? why[info.suggested[v]] : "escrita: se queda";
+    return `<label style="display:block"><input type="checkbox" data-fill="${v}" ${mel ? "disabled" : ""}
+      ${gen || sug ? "checked" : ""}> ${esc(info.names[v])} <span class="hint">(${note})</span></label>`;
+  }).join("");
+  $("fillMode").value = info.mode || "auto";
+  $("fillRemove").style.display = info.generated.length ? "" : "none";
+  $("fillNow").textContent = info.generated.length
+    ? `Ya hay voces generadas (${info.generated.map((v) => info.names[v]).join(", ")}${info.minor == null ? "" : info.minor ? ", en menor" : ", en mayor"}). Completar otra vez las rehace desde cero (se pierden las correcciones hechas en ellas).`
+    : (Object.keys(info.suggested).length ? "Marcadas: las voces que faltan." : "Este himno ya tiene las cuatro voces escritas; puedes marcar la que quieras rehacer.");
+  $("fillDlg").showModal();
+}
+async function doFill() {
+  const voices = [...document.querySelectorAll("#fillVoices [data-fill]")].filter((x) => x.checked && !x.disabled).map((x) => x.dataset.fill);
+  if (!voices.length) { $("leStatus").textContent = "No marcaste ninguna voz."; return; }
+  if (le.dirty && !confirm("Hay cambios sin guardar en el editor; se pierden si completas ahora. ¿Seguir?")) return;
+  const r = await pywebview.api.fill_voices(le.run_dir, voices, $("fillMode").value);
+  if (!r || !r.ok) { $("leStatus").textContent = (r && r.error) || "No se pudo."; return; }
+  le.dirty = false;
+  $("leStatus").textContent = "Escribiendo las voces… (unos segundos)";
+}
+async function removeFill() {
+  if (!confirm("¿Quitar las voces que escribió Coralis? Vuelven a estar como antes (las correcciones hechas en ellas se pierden).")) return;
+  $("fillDlg").close();
+  const r = await pywebview.api.unfill(le.run_dir);
+  $("leStatus").textContent = r && r.ok ? "Quitando las voces generadas…" : (r && r.error) || "No se pudo.";
 }
 function openNames() {
   const n = le.data.voice_names;
@@ -4265,6 +4319,9 @@ window.addEventListener("pywebviewready", async () => {
   $("lePrevDoubt").addEventListener("click", () => leDoubtJump(-1));
   $("leNextDoubt").addEventListener("click", () => leDoubtJump(1));
   $("leNames").addEventListener("click", openNames);
+  $("leFill").addEventListener("click", openFill);
+  $("fillRemove").addEventListener("click", removeFill);
+  $("fillDlg").addEventListener("close", () => { if ($("fillDlg").returnValue === "ok") doFill(); });
   $("namesDlg").addEventListener("input", markNames);
   $("namesDlg").addEventListener("close", () => { if ($("namesDlg").returnValue === "ok") saveNames(); });
   $("leSigns").addEventListener("click", () => {

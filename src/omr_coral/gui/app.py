@@ -512,6 +512,7 @@ class Api:
         return {"title": self._summary(run)["title"], "measures": out, "verses": lines,
                 "voice_names": self._names(run), "doubtful": self._doubtful_indices(run),
                 "structure": saved.get("structure") or [], "signatures": saved.get("signatures") or {},
+                "generated": (saved.get("fill") or {}).get("voices") or [],
                 "jumps": list(corrections.JUMPS)}
 
     def measure_thumb(self, run_dir: str, index: int) -> str | None:
@@ -628,6 +629,68 @@ class Api:
         else:
             sigs.pop(str(int(index)), None)
         corrections.save(run, data)
+        return self.rebuild(run_dir)
+
+    # ------------------------------------------------------------------ completing the voices of a solo / duet / trio
+    def fill_info(self, run_dir: str) -> dict:
+        """Which voices to complete: the empty ones and the ones that only copy a voice above (as the score
+        stands now), the ones Coralis already made, and the voices' names."""
+        from ..model import corrections
+        from ..model.score import VOICES
+
+        run = Path(run_dir)
+        self._fresh(run)
+        fill = corrections.load(run).get("fill") or {}
+        notes = json.loads((run / "notas.json").read_text(encoding="utf-8"))
+        att = {v: {(m["index"], e["offset"], e["pitch"]) for m in notes for e in m["voices"].get(v, [])
+                   if e["pitch"] and e.get("tie") not in ("stop", "continue")} for v in VOICES}
+        top = next((v for v in VOICES if att[v]), None)
+        suggested = {}
+        for k, v in enumerate(VOICES):
+            if v == top or v in (fill.get("voices") or []):
+                continue
+            if not att[v]:
+                suggested[v] = "vacía"
+            elif any(att[w] and len(att[v] & att[w]) >= 0.85 * len(att[v]) for w in VOICES[:k]):
+                suggested[v] = "copia la melodía" if top in VOICES[:k] and len(att[v] & att[top]) >= 0.85 * len(att[v])                     else "copia otra voz"
+        return {"names": self._names(run), "melody": top, "suggested": suggested,
+                "generated": fill.get("voices") or [], "mode": fill.get("mode", "auto"),
+                "minor": fill.get("minor")}
+
+    def fill_voices(self, run_dir: str, voices: list, mode: str = "auto") -> dict:
+        """Make the chosen voices (they replace what those voices had; «Quitar» gives it back). Rebuilds
+        the score (onEditorDone)."""
+        from ..model import corrections
+        from ..model.score import VOICES
+
+        if self._busy:
+            return {"ok": False, "error": "Ya hay una conversión en marcha."}
+        voices = [v for v in VOICES if v in (voices or [])]
+        if not voices:
+            return {"ok": False, "error": "Elige al menos una voz."}
+        run = Path(run_dir)
+        data = corrections.load(run)
+        if data.get("fill"):
+            _unfill(data)
+        data["fill"] = {"voices": voices, "mode": mode if mode in ("auto", "mayor", "menor") else "auto",
+                        "pending": True}
+        corrections.save(run, data)
+        (run / PENDING).unlink(missing_ok=True)
+        return self.rebuild(run_dir)
+
+    def unfill(self, run_dir: str) -> dict:
+        """Take the voices Coralis made away: those voices are as before (and the fixes made on them go)."""
+        from ..model import corrections
+
+        if self._busy:
+            return {"ok": False, "error": "Ya hay una conversión en marcha."}
+        run = Path(run_dir)
+        data = corrections.load(run)
+        if not data.get("fill"):
+            return {"ok": False, "error": "Este himno no tiene voces generadas."}
+        _unfill(data)
+        corrections.save(run, data)
+        (run / PENDING).unlink(missing_ok=True)
         return self.rebuild(run_dir)
 
     def rebuild(self, run_dir: str, callback: str = "onEditorDone") -> dict:
@@ -1260,6 +1323,7 @@ class Api:
             "has_versions": _has_versions(run),
             "pending": (run / PENDING).exists(),
             "favorite": (run / FAVORITE).exists(),
+            "generated": _generated(run),
         }
 
     def _run(self, paths: list[Path], lyrics: str | None, title: str | None) -> None:
@@ -1294,6 +1358,33 @@ class Api:
             self._busy = False
             if staging:
                 shutil.rmtree(staging, ignore_errors=True)
+
+
+def _unfill(data: dict) -> None:
+    """correcciones.json without the voices Coralis made: what those voices had before comes back."""
+    fill = data.pop("fill", None) or {}
+    voices = fill.get("voices") or []
+    before = fill.get("before") or {}
+    for name in ("rhythm", "edits"):
+        table = data.setdefault(name, {})
+        for idx in list(table):
+            for v in voices:
+                table[idx].pop(v, None)
+            if not table[idx]:
+                table.pop(idx)
+        for idx, per in (before.get(name) or {}).items():
+            table.setdefault(idx, {}).update(per)
+
+
+def _generated(run: Path) -> list[str]:
+    """The voices of this hymn that Coralis made («Completar las voces»)."""
+    p = run / "correcciones.json"
+    if not p.exists():
+        return []
+    try:
+        return (json.loads(p.read_text(encoding="utf-8")).get("fill") or {}).get("voices") or []
+    except (OSError, ValueError):
+        return []
 
 
 def final_file_of(run: Path) -> Path | None:

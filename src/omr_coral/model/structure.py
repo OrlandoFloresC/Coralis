@@ -47,6 +47,9 @@ def rekey(data: dict, op: dict) -> dict:
             elif i != at:   # delete: that measure's corrections go with it
                 new[str(i - 1 if i > at else i)] = val
         data[name] = new
+    before = (data.get("fill") or {}).get("before")
+    if isinstance(before, dict):   # what the generated voices replaced follows its measures too
+        rekey(before, op)
     return data
 
 

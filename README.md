@@ -187,6 +187,7 @@ y cambia solo lo que necesites: rutas de herramientas, idiomas de la letra, rang
 - [x] Reproductor con piano y metrónomo (tono, repetir un tramo, partitura a la vista), audio mp3, video,
       MIDI y PDF
 - [x] Editor completo: notas, ritmo, tresillos, letra, compases, cifra y armadura, signos
+- [x] Completar las voces de un solo, dúo o trío (armonía con reglas medidas en himnos a cuatro voces)
 
 ## Licencia
 

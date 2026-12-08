@@ -6,6 +6,17 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.19.0 — diciembre de 2026
+
+- **«🎶 Completar las voces»: de un solo, dúo o trío a las cuatro voces.** En «✎ Editar → 🧰 Más herramientas».
+  Coralis marca las voces que faltan (vacías o que solo copian la melodía) y tú eliges cuáles escribir. Elige los
+  acordes de cada tiempo y escribe las voces cantando con la melodía y con su letra, como en los himnos a cuatro
+  voces: lo aprendió midiendo 36 himnos hechos a mano (en qué tesitura canta cada voz, qué acorde va con cada nota,
+  cuándo cambia el acorde, el bajo en la fundamental, sin voces que se crucen ni quintas paralelas). Probado quitando
+  voces a esos himnos y volviéndolas a escribir: con solo la melodía acierta el acorde escrito unas 2 de cada 3 veces;
+  con soprano y contralto, 3 de cada 4. Las voces nuevas salen marcadas «generada»: se corrigen como cualquier nota y
+  se pueden quitar. Es una propuesta sencilla: revísala, la decisión final es tuya.
+
 ## 0.18.1 — diciembre de 2026
 
 - **Al actualizar, Coralis ya muestra sus pantallas nuevas.** La 0.18.0 instalada encima de una versión anterior podía

@@ -529,6 +529,36 @@ def cfg_for(run_dir: Path, cfg: dict) -> dict:
     return out
 
 
+def _fill_voices(voted, answers: dict) -> bool:
+    """The voices the user asked Coralis to add (correcciones.json → fill {voices, mode, pending}): made now,
+    on the score with every correction, and saved as the editor saves a voice (rhythm), so that they are
+    corrected in «Editar» like any note. What those voices had before is kept in fill.before (to take them
+    away again). Returns whether the corrections changed."""
+    from .model.fill_voices import complete, to_rows
+
+    fill = answers.get("fill") or {}
+    if not fill.get("pending") or not fill.get("voices"):
+        return False
+    voices = [v for v in fill["voices"] if v in ("soprano", "alto", "tenor", "bass")]
+    info = complete(voted, voices, mode=fill.get("mode", "auto"))
+    rhythm = answers.setdefault("rhythm", {})
+    edits = answers.setdefault("edits", {})
+    before = {"rhythm": {}, "edits": {}}
+    for idx, per in to_rows(voted, voices).items():
+        for v, rows in per.items():
+            old = (rhythm.get(idx) or {}).get(v)
+            if old is not None:
+                before["rhythm"].setdefault(idx, {})[v] = old
+            rhythm.setdefault(idx, {})[v] = rows
+            if v in (edits.get(idx) or {}):   # pitch fixes of the old notes: they go with them
+                before["edits"].setdefault(idx, {})[v] = edits[idx].pop(v)
+                if not edits[idx]:
+                    edits.pop(idx)
+    answers["fill"] = {"voices": voices, "mode": fill.get("mode", "auto"), "minor": info["minor"],
+                       "before": before}
+    return True
+
+
 def validate_run(run_dir: Path, cfg: dict) -> dict:
     cfg = cfg_for(run_dir, cfg)
     cands = load_candidates(run_dir, cfg)
@@ -625,6 +655,8 @@ def validate_run(run_dir: Path, cfg: dict) -> dict:
         vote_issues += merge_elisions(voted)
     corrections.apply_lyrics(voted, answers)  # words typed note by note: they have the last word
     corrections.apply_voice_lyrics(voted, answers)  # a voice that sings other words, typed for it
+    if _fill_voices(voted, answers):   # «Completar las voces»: made once, then kept as notes written by hand
+        corrections.save(run_dir, answers)
     # Readings disagreed, but the image confirms the chosen version: not doubtful anymore.
     confirmed = {m.index for m in voted.measures
                  if m.synth is not None and m.synth.similarity >= cfg.get("synthesis", {}).get("confirm", 0.95)}

@@ -232,6 +232,13 @@ En el menú **«🧰 Más herramientas ▾»**, arriba a la derecha del editor:
 - **Nombres de las voces:** cómo se llaman las voces de este himno (por ejemplo, «Cuarteto de hombres»: Primer
   tenor, Segundo tenor, Barítono, Bajo). Se usan en la partitura, al escuchar, en los videos y en los nombres de
   los archivos.
+- **🎶 Completar las voces:** para un canto escrito para solista, dúo o trío. Coralis marca las voces que faltan
+  (las vacías y las que solo copian la melodía) y tú eliges cuáles escribir. Elige los acordes de cada tiempo y
+  escribe esas voces cantando con la melodía y con su misma letra, como en los himnos a cuatro voces (lo aprendió
+  midiendo 36 himnos hechos a mano). La tonalidad (mayor o menor) la decide sola, o la eliges tú. Las voces nuevas
+  salen marcadas «generada» en el editor y «voces generadas» en la lista: escúchalas y corrige lo que no te guste,
+  nota por nota, como cualquier otra. «Quitar voces generadas» deja esas voces como estaban. Es una propuesta
+  sencilla (acordes comunes): la decisión final es tuya.
 
 ## 8. Atajos de teclado
 
