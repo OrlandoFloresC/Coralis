@@ -47,6 +47,40 @@ def _free_port(first: int = 42001, tries: int = 20) -> int:
     return 0   # pywebview picks one
 
 
+def _forget_old_pages() -> None:
+    """A new version of Coralis must not show the old version's screens. The window keeps a copy of the
+    pages it loaded (index.html, learn.js…) and, after an update, it went on using it: the 0.18.0 app showed
+    the 0.17 window, without «⏺ Grabar». When the version changed since the last start, that copy (only the
+    copy of the pages: what the window remembers, filters and options, stays) is thrown away."""
+    from .. import __version__
+
+    mark = _web_storage() / "version.txt"
+    try:
+        if mark.read_text(encoding="utf-8").strip() == __version__:
+            return
+    except OSError:
+        pass
+    caches: list[Path] = []
+    if sys.platform == "darwin":   # WebKit's copy, per app (the .app; Python when run from the code)
+        try:
+            from Foundation import NSBundle
+            bid = str(NSBundle.mainBundle().bundleIdentifier() or "")
+        except Exception:  # noqa: BLE001
+            bid = ""
+        for b in {bid, "io.github.orlandofloresc.coralis"} - {""}:
+            caches.append(Path.home() / "Library" / "Caches" / b / "WebKit" / "NetworkCache")
+    elif sys.platform == "win32":   # WebView2 keeps it inside the storage folder
+        root = _web_storage() / "EBWebView"
+        if root.is_dir():
+            caches += [p for prof in root.iterdir() if prof.is_dir() for p in (prof / "Cache", prof / "Code Cache")]
+    for c in caches:
+        shutil.rmtree(c, ignore_errors=True)
+    try:
+        mark.write_text(__version__ + "\n", encoding="utf-8")
+    except OSError:
+        pass
+
+
 def _web_storage() -> Path:
     """Where the window keeps what it remembers (filters, options) between sessions."""
     if sys.platform == "win32":
@@ -1436,6 +1470,7 @@ def main() -> int:
         win.dom.document.events.drop += DOMEventHandler(on_drop, True, True)
 
     _mac_app_name()
+    _forget_old_pages()
     # private_mode (pywebview's default) forgets what the window remembers (localStorage) on closing
     webview.start(bind, window, icon=str(HERE / "coralis.ico"), localization=MENUS_ES,
                   private_mode=False, storage_path=str(_web_storage()), http_port=_free_port())

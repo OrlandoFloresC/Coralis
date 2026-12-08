@@ -6,6 +6,12 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.18.1 — diciembre de 2026
+
+- **Al actualizar, Coralis ya muestra sus pantallas nuevas.** La 0.18.0 instalada encima de una versión anterior podía
+  seguir mostrando la ventana vieja (por ejemplo, sin el botón «⏺ Grabar»), porque guardaba una copia de sus pantallas.
+  Ahora, cuando cambia la versión, esa copia se borra al abrir Coralis. Tus opciones, filtros e himnos no se tocan.
+
 ## 0.18.0 — diciembre de 2026
 
 - **«⏺ Grabar»: graba lo que ves en Coralis con su sonido (Mac).** Un botón arriba a la derecha, en todas las
