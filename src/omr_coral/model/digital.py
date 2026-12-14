@@ -121,11 +121,14 @@ def to_two_staves(cs: ChoralScore, cfg: dict) -> stream.Score:
     score.metadata = metadata.Metadata(title=cs.title or "")
     score.metadata.composer = ""
     parts = {}
-    for group, clef_cls in (("upper", clef.TrebleClef), ("lower", clef.BassClef)):
+    women = names["tenor"].get("clef") == "G"   # a women's trio or quartet: both staves in treble clef
+    for group, clef_cls in (("upper", clef.TrebleClef), ("lower", clef.TrebleClef if women else clef.BassClef)):
         part = stream.Part(id=group)
-        a, b = GROUPS[group]
-        part.partName = f"{names[a]['name']} / {names[b]['name']}"
-        part.partAbbreviation = f"{names[a]['name'][:1]}{names[b]['name'][:1]}"
+        sing = [v for v in GROUPS[group] if not names[v].get("skip")]
+        if not sing:   # a duet: the other staff has no voice
+            continue
+        part.partName = " / ".join(names[v]["name"] for v in sing)
+        part.partAbbreviation = "".join(names[v]["name"][:1] for v in sing)
         parts[group] = (part, clef_cls)
 
     tops_by_group: dict[str, list[dict]] = {"upper": [], "lower": []}
@@ -162,7 +165,8 @@ def to_two_staves(cs: ChoralScore, cfg: dict) -> stream.Score:
         _endings(part, measures_by_group[group], measures)
         _hairpins(part, measures, group, tops_by_group[group])
         score.insert(0, part)
-    score.insert(0, layout.StaffGroup([parts["upper"][0], parts["lower"][0]], symbol="bracket", barTogether=True))
+    if len(parts) > 1:
+        score.insert(0, layout.StaffGroup([p for p, _ in parts.values()], symbol="bracket", barTogether=True))
     return score
 
 

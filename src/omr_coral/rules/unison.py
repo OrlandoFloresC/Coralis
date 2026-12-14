@@ -84,6 +84,8 @@ def check(score: ChoralScore, cfg: dict) -> list[Issue]:
             a, b = _notes(m, upper), _notes(m, lower)
             if not a or a != b or m.solo == GROUP_OF[upper] or _agreed(m, upper, lower) or m.index in written[upper]:
                 continue
+            if len(m.staves) >= 4:
+                continue  # open score: each voice was read from its own staff, a unison there is printed («Brilla en mí»)
             others = [v for v in VOICES if GROUP_OF[v] != GROUP_OF[upper]]
             if not any(_notes(m, v) for v in others):
                 continue  # the other staff rests: a solo of this staff, sung by both its voices («Cristo, Cristo, Cristo»)

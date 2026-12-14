@@ -231,7 +231,8 @@ En el menú **«🧰 Más herramientas ▾»**, arriba a la derecha del editor:
   «Volver a la letra leída» deshace ese texto. Se guarda igual que en el editor: «Guardar» y «Rehacer partitura».
 - **Nombres de las voces:** cómo se llaman las voces de este himno (por ejemplo, «Cuarteto de hombres»: Primer
   tenor, Segundo tenor, Barítono, Bajo). Se usan en la partitura, al escuchar, en los videos y en los nombres de
-  los archivos.
+  los archivos. Si el himno es para voces de hombre (clave de sol con un 8 abajo), Coralis ya pone esos nombres
+  solo; aquí puedes cambiarlos.
 - **🎶 Completar las voces:** para un canto escrito para solista, dúo o trío. Coralis marca las voces que faltan
   (las vacías y las que solo copian la melodía) y tú eliges cuáles escribir. Elige los acordes de cada tiempo y
   escribe esas voces cantando con la melodía y con su misma letra, como en los himnos a cuatro voces (lo aprendió

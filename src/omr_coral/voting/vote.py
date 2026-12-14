@@ -355,6 +355,7 @@ def vote(cands: list[Candidate], cfg: dict) -> tuple[ChoralScore, list[Issue], d
 
     _resolve_signatures(voted, sig_tallies)
     _respell_to_voted_key(voted, sig_tallies)
+    _longer_bars(voted, issues)
     _fit_bars(voted, issues)
     _fix_endings(voted)
     _layout_fallback(voted, cands)
@@ -451,6 +452,86 @@ def _fit_bars(voted: ChoralScore, issues: list[Issue]) -> None:
         for v, evs in m.voices.items():
             m.voices[v] = [e for e in evs if e.offset < length]
     _stretch_bars(ms, issues)
+
+
+def _longer_bars(voted: ChoralScore, issues: list[Issue]) -> None:
+    """A longer bar that no reading read as such: every Audiveris reading took the 9/8 of «Cuando te
+    quiero» for 6/8 (the 9/4 of «Cúmplase, oh Cristo» for 6/4) and dropped the last notes of each
+    bar; every homr reading kept them under a wrong time. Each voice then ties 5 to 5 between the
+    cut version and the whole one, and the cut one won. When in two measures in a row or more every
+    voice that sings has a version (nearly as voted) that is its chosen one plus more notes, and all
+    of them end at the same point past the bar, those versions are taken and the bar lasts that
+    long. Not twice the bar: that is a missed barline more often than a time."""
+    def eff(g):
+        return g["weight"] * (0.5 if g["avisos"] else 1.0)
+
+    def key(evs):
+        return [(e.offset, e.duration, e.pitch) for e in evs if not e.filled]
+
+    def longer(m):
+        if m.pickup or m.time[1] not in (2, 4, 8):
+            return None
+        unit = Fraction(4, m.time[1])
+        found, length = {}, None
+        for v, evs in m.voices.items():
+            if not any(not e.is_rest for e in evs):
+                continue
+            # the whole versions carry a duration error (too long for the bar read): kept here
+            alts = m.alternatives.get(v) or []
+            chosen = next((g for g in alts if g.get("chosen")), None)
+            if chosen is None:
+                return None
+            mine = key(evs)
+            if _sung_end(evs) > m.bar_length:   # already won the whole version
+                end = _sung_end(evs)
+                if length is None:
+                    length = end
+                if end != length:
+                    return None
+                continue
+            best = None
+            for g in alts:
+                theirs = key(g["events"])
+                end = _sung_end(g["events"])
+                if (g is not chosen and len(theirs) > len(mine) and theirs[:len(mine)] == mine
+                        and end > m.bar_length and eff(g) >= 0.8 * eff(chosen)):
+                    if best is None or eff(g) > eff(best):
+                        best = g
+            if best is None:
+                return None
+            end = _sung_end(best["events"])
+            if length is None:
+                length = end
+            if end != length:
+                return None
+            found[v] = best
+        if length is None or length % unit or length == 2 * m.bar_length:
+            return None
+        return length, found
+
+    ms = voted.measures
+    cands = [longer(m) for m in ms]
+    bars = [m.bar_length for m in ms]
+    for k, m in enumerate(ms):
+        c = cands[k]
+        if c is None:
+            continue
+        same = lambda j: (0 <= j < len(ms) and cands[j] is not None and cands[j][0] == c[0]
+                          and bars[j] == bars[k])
+        if not (same(k - 1) or same(k + 1)):
+            continue
+        length, found = c
+        for v, g in found.items():
+            _take_version(m, v, g)
+            m.votes[v].update({"weight": g["weight"], "sources": g["sources"]})
+        unit = Fraction(4, m.time[1])
+        new = (int(length / unit), m.time[1])
+        issues.append(Issue("estructura", "info",
+                            f"Compás de {new[0]}/{new[1]} (las voces llenan {new[0]} "
+                            f"{'corcheas' if new[1] == 8 else 'negras'}) leído como {m.time[0]}/{m.time[1]}.", m.index))
+        m.time, m.bar_length, m.duration = new, length, length
+        for st in m.staves:
+            st.time = new
 
 
 def _break_ties_by_length(m) -> None:
@@ -625,6 +706,11 @@ def _signature_tally(aligned: list[tuple], whole_book_engines: set) -> dict:
     book = [(c, j) for c, j in aligned if c.engine in whole_book_engines]
     for c, j in (book or aligned):
         out["time"][c.score.measures[j].time] += c.weight
+    # every time any reading proposed here (a minority of Audiveris' readings, or homr): see
+    # _resolve_signatures, when the voted notes fill another bar than the majority's
+    out["time_any"] = defaultdict(float)
+    for c, j in aligned:
+        out["time_any"][c.score.measures[j].time] += c.weight
     # only homr saw this measure (Audiveris skipped it): its time signature is a guess
     out["time_guess"] = not book and any(c.engine not in whole_book_engines for c, _ in aligned)
     for c, j in aligned:
@@ -678,6 +764,26 @@ def _respell_to_voted_key(voted: ChoralScore, tallies: list[dict]) -> None:
                     _set_pitch(e, p)
 
 
+def _time_the_notes_fill(m, value: tuple, tally: dict) -> tuple:
+    """The voted time, unless the voted notes fill a longer bar exactly and some reading proposed
+    that time here: «La hora del Juicio» in 3/2, read 3/4 by three Audiveris readings and 3/2 by
+    two; every voice that sings fills 6 quarters. Of those times, the one with most votes."""
+    singing = [evs for evs in m.voices.values() if any(not e.is_rest for e in evs)]
+    if len(singing) < 2:
+        return value
+    ends = {_sung_end(evs) for evs in singing}
+    if len(ends) != 1:
+        return value
+    length = ends.pop()
+    bar = lambda t: Fraction(4 * t[0], t[1])
+    # only a longer bar: a shorter one is _fit_bars' job, which tells a bar cut by a system break
+    # («Jamás podrá alguien separarnos»: 3 + 1 quarters of a 4/4 bar, a reading said 3/4)
+    if length <= bar(value) or any(not e.filled and e.end > length for evs in m.voices.values() for e in evs):
+        return value
+    fits = {t: w for t, w in tally.get("time_any", {}).items() if bar(t) == length}
+    return max(fits, key=fits.get) if fits else value
+
+
 def _resolve_signatures(voted: ChoralScore, tallies: list[dict]) -> None:
     """Time and key signature by majority, measure by measure.
 
@@ -707,6 +813,10 @@ def _resolve_signatures(voted: ChoralScore, tallies: list[dict]) -> None:
                 # guesses a time signature on a page that prints none (keep the one before)
                 order = (after, before) if attr == "key_fifths" else (before, after)
                 value = next((x for x in order if x in options), getattr(m, attr))
+            # not the last bar: it completes the pickup and is often short or odd («Bienvenida da
+            # Jesús» ends 12/8 with a 9/8 bar, and homr's 4/4 fit its notes)
+            if attr == "time" and not m.pickup and k < len(voted.measures) - 1:
+                value = _time_the_notes_fill(m, value, tallies[k])
             if attr == "time" and Fraction(4 * value[0], value[1]) != m.bar_length:
                 # a different bar length must fit the voted notes: it does when every voice that
                 # sings ends right there and only gap-filling rests come after (a 2/4 bar read by

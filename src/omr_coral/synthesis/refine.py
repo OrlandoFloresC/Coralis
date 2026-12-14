@@ -103,8 +103,14 @@ def refine(score: ChoralScore, cfg: dict) -> list[Issue]:
                 if cur["weight"] >= trust_agreement * sum(a["weight"] for a in alts):
                     continue
                 best_alt, best_res = None, current
+                majority = cur["weight"] >= 0.6 * sum(a["weight"] for a in alts)
                 for alt in alts:
                     if alt is cur or alt["errors"] > cur["errors"] or alt["avisos"] > cur["avisos"]:
+                        continue
+                    # a version only ONE reading saw does not overrule what most readings agree on
+                    # («Fuente de la vida eterna 2» c.4: 6 of 8 read sol-fa in eighths; one read a mi♭5
+                    # quarter that matched a stray mark and won by 7 %)
+                    if majority and len(alt.get("sources", [])) <= 1:
                         continue
                     trial = dict(m.voices)
                     trial[v] = [e for e in alt["events"]]

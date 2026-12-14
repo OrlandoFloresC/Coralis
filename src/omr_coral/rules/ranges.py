@@ -26,7 +26,7 @@ def check(score: ChoralScore, cfg: dict) -> list[Issue]:
             if v in ("soprano", "alto") and _upper_octave_clef(m, v):
                 lo, hi = (lo0 - 12, hi0 - 12) if v == "soprano" else tenor
             for e in m.voices.get(v, []):
-                if e.midi is None or lo <= e.midi <= hi:
+                if e.midi is None or lo <= e.midi <= hi or doubled(m, v, e):
                     continue
                 out = lo - e.midi if e.midi < lo else e.midi - hi
                 if out <= margin:
@@ -38,6 +38,20 @@ def check(score: ChoralScore, cfg: dict) -> list[Issue]:
                     f"de su rango ({_es(pitch.Pitch(lo).nameWithOctave)}–{_es(pitch.Pitch(hi).nameWithOctave)}).",
                     m.index, v))
     return issues
+
+
+# the voice a tenor or an alto doubles when its staff prints a single line (a bass line written
+# for the piano under a melody, «De tal manera amó» in the Himnario Adventista; a unison melody)
+_DOUBLED = {"tenor": "bass", "alto": "soprano"}
+
+
+def doubled(m, v: str, e) -> bool:
+    """This note of the tenor (alto) is a note of the bass (soprano): same time, length and pitch. A
+    staff prints one notehead for both («A ti, Jesús»: the lower staff goes to a single bass note);
+    it is checked as the other voice's note, and a bass note is not a tenor out of range."""
+    other = _DOUBLED.get(v)
+    return bool(other) and e.midi is not None and any(
+        o.offset == e.offset and o.duration == e.duration and o.midi == e.midi for o in m.voices.get(other, []))
 
 
 def _upper_octave_clef(m, voice: str = "soprano") -> bool:

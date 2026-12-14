@@ -24,8 +24,12 @@ def _ends(m: Measure) -> dict[str, Fraction | None]:
 
 
 def _uniform_short(m: Measure) -> Fraction | None:
-    """Common length if every voice is equally short, else None."""
-    ends = set(_ends(m).values())
+    """Common length if every voice that sings is equally short, else None. A voice that only rests
+    does not count: the refrain's pickup after a double barline is often printed with a whole-bar
+    rest for the voices that come in later («Cual pendón hermoso» c.9: soprano and alto sing one
+    beat, tenor and bass a whole rest)."""
+    sings = {v for v in VOICES if any(not e.is_rest for e in m.voices.get(v, []))}
+    ends = {e for v, e in _ends(m).items() if v in sings}
     if len(ends) == 1:
         (e,) = ends
         if e is not None and e < m.duration:

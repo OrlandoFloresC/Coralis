@@ -32,12 +32,37 @@ def read_lines(image, languages: tuple[str, ...] = ("es-ES", "en-US")) -> list[d
     """`image`: a path or a PIL image (a cropped band reads much better than a whole page)."""
     try:
         if sys.platform == "darwin":
-            return _vision_lines(image, languages)
+            return _with_timeout(_vision_lines, image, languages)
         if sys.platform == "win32":
             return _windows_lines(image, languages)
     except Exception:  # noqa: BLE001  (no recognizer: keep Audiveris' lyrics)
         return []
     return []
+
+
+_STUCK = []   # times Vision stopped answering in this process; after _MAX_STUCK not asked again
+_MAX_STUCK = 3
+
+
+def _with_timeout(fn, *args, seconds: float = 60):
+    """fn(*args) in a thread, given up after `seconds`: Vision has hung once for good inside
+    VNRecognizeTextRequest (a batch stood still 18 min on a band that reads in 0.1 s alone).
+    The stuck thread is left behind (daemon); the lyrics then stay Audiveris'."""
+    import threading
+
+    if len(_STUCK) >= _MAX_STUCK:
+        return []
+    out: list = []
+    th = threading.Thread(target=lambda: out.append(fn(*args)), daemon=True)
+    th.start()
+    th.join(seconds)
+    if th.is_alive():
+        # one band given up, not the whole process: a regression run lost the lyrics of 9 hymns
+        # of 10 after a single slow band. Only a Vision that keeps hanging is left alone.
+        _STUCK.append(True)
+        print(f"[ocr] Vision no respondió en {seconds:.0f} s ({len(_STUCK)}/{_MAX_STUCK})", file=sys.stderr)
+        return []
+    return out[0] if out else []
 
 
 _WIN_ENGINES: dict = {}
@@ -249,6 +274,32 @@ def _hyphen_between(pixels, a: dict, b: dict, row: list[dict]) -> bool:
 
 
 def _vision_lines(image, languages) -> list[dict]:
+    """Vision reads the band as it is; when a read with a white margin around it, or at half size,
+    finds clearly more words, that read is taken instead. Lyrics with wide gaps between short
+    syllables («mor  ta  les  to  dos», the Himnario Adventista) lose two thirds of their words in
+    the plain read and almost none with the margin. Merging the reads was tried and dropped: the
+    boxes differ between reads, so pieces came twice and elision marks «_» got lost (Mi Dios 85→53)."""
+    from PIL import Image, ImageOps
+
+    img = (image if isinstance(image, Image.Image) else Image.open(image)).convert("L")
+    best = _vision_once(img, languages)
+    words = lambda frags: sum(len(f["text"].split()) for f in frags)
+    pad = 200
+    tries = [lambda: [dict(f, x0=f["x0"] - pad, x1=f["x1"] - pad, y0=f["y0"] - pad, y1=f["y1"] - pad)
+                      for f in _vision_once(ImageOps.expand(img, pad, 255), languages)]]
+    if img.width >= 400 and img.height >= 60:
+        tries.append(lambda: [{k: (v * 2 if k != "text" else v) for k, v in f.items()}
+                              for f in _vision_once(img.resize((img.width // 2, img.height // 2), Image.LANCZOS),
+                                                    languages)])
+    n = words(best)
+    for t in tries:
+        other = t()
+        if words(other) >= 1.25 * n + 2:
+            best, n = other, words(other)
+    return best
+
+
+def _vision_once(image, languages) -> list[dict]:
     import Vision
     from Foundation import NSData
     from PIL import Image

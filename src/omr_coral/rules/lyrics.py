@@ -7,6 +7,8 @@ than the melody has note attacks.
 
 from __future__ import annotations
 
+import re
+
 from ..model.issues import Issue
 from ..model.score import ChoralScore, lyric_voice
 
@@ -98,14 +100,16 @@ def _mismatch_message(counts: dict[int, int], attacks: int, slots: int) -> str:
     return f"{text[0].upper()}{text[1:]}. En este compás {where}.{hint}"
 
 
-_LEADING = "¡¿\"“«‘'"   # quotation marks: someone speaks («"Tú eres…»)
-_TRAILING = ".,;:!?\"”»’'"
+_LEADING = "¡¿\"“«‘'("   # quotation marks: someone speaks («"Tú eres…»); «(» a sung answer
+_TRAILING = ".,;:!?\"”»’')"
 _ELISION = " ‿_~"  # spaces and elision ties (‿) join two syllables on one note
 _VOWELS = set("aeiouyáéíóúüàèìòùâêîôûäëïö")
 
 
 def _suspicious_syllable(text: str) -> bool:
-    core = text.strip().lstrip(_LEADING).rstrip(_TRAILING)
+    # punctuation on either side of an elision tie is the end of one word and the start of the next
+    # («llá,‿en», «Rey,‿¡Oh»)
+    core = re.sub(r"[.,;:!?)]+(?=‿)|(?<=‿)[¡¿(]+", "", text.strip().lstrip(_LEADING).rstrip(_TRAILING))
     if not core or core != core.rstrip():
         return True  # empty, or punctuation detached by a space ("das' .")
     for k, ch in enumerate(core):

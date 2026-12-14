@@ -173,7 +173,7 @@ def load_candidates(run_dir: Path, cfg: dict) -> list[Candidate]:
     eight, old = _octave_clef_in_image(run_dir)
     _old_tenor_clef(cands, forced=old)
     _octave_treble_clef(cands, set(cfg.get("voting", {}).get("marks_engines", ["audiveris"])),
-                        forced=eight or old)
+                        forced=eight or old or _men_only_parts(run_dir))
     return _drop_broken_systems(cands, staves)
 
 
@@ -191,6 +191,44 @@ def _octave_clef_in_image(run_dir: Path) -> tuple[bool, bool]:
         return eight, (not eight and bool(old_tenor_clef(*found)))
     except Exception:  # noqa: BLE001  (an image that cannot be read changes nothing)
         return False, False
+
+
+_UPPER_MALE = re.compile(r"ten|lead|^\s*1\s*(&amp;|&|y)\s*2|^t\.?\s*(1|2|i)", re.I)
+_FEMALE_PART = re.compile(r"sop|alto|contr|mujer|dama|^s\.?$|^a\.?$", re.I)
+
+
+def _men_only_parts(run_dir: Path) -> bool:
+    """The part names Audiveris read at the left of the systems are all men's voices, and the FIRST
+    one (the upper staff) is a tenor («Tenor I, Tenor II, Baritone, Bass», «1 & 2 Tenor / Bar. y Bajo»,
+    «Lead / Bass»): men sing a treble staff an octave lower, printed with a small 8 below the clef that
+    both engines often miss, more so in open scores of four staves (6 of 70 men's hymns of the batch
+    came out an octave high). A hymnal that only names its lower staff «Tenor / Bajo» does not count."""
+    import zipfile
+
+    names, firsts = set(), []
+    for f in (run_dir / "engines" / "audiveris").glob("*/*.mxl"):
+        try:
+            with zipfile.ZipFile(f) as z:
+                for n in z.namelist():
+                    if n.endswith(".xml") and not n.startswith("META"):
+                        found = [x.strip() for x in re.findall(r"<part-name>([^<]*)",
+                                                              z.read(n).decode("utf-8", "replace"))]
+                        found = [x for x in found if x]
+                        names |= set(found)
+                        if found:
+                            firsts.append(found[0])
+        except Exception:  # noqa: BLE001
+            continue
+    upper = sum(1 for x in firsts if _UPPER_MALE.search(x))
+    return (bool(firsts) and upper > len(firsts) / 2
+            and not any(_FEMALE_PART.search(n) for n in names))
+
+
+def quick_men(run_dir: Path) -> bool:
+    """Whether a hymn is for men's voices without voting again: hombres.txt (written by every validation
+    since 2026-12-12) or the part names Audiveris read. (Counting Audiveris' treble-8 clefs was tried and
+    dropped: it called «Castillo fuerte» a men's hymn and missed «Lluvias de gracia».)"""
+    return (run_dir / MEN_FILE).exists() or _men_only_parts(run_dir)
 
 
 def _split_glued_pickup(cands: list[Candidate]) -> None:
@@ -506,9 +544,25 @@ def _write_notes(run_dir: Path, voted) -> None:
     (run_dir / "notas.json").write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
 
 
+MEN_FILE = "hombres.txt"   # the hymn is for men's voices (upper staff with the «8» below the clef)
+MEN_NAMES = {"soprano": "Primer tenor", "alto": "Segundo tenor", "tenor": "Barítono", "bass": "Bajo"}
+
+
+def _men_score(cs) -> bool:
+    """Most upper staves are a treble clef with the 8 below (men's quartet, TTBB)."""
+    clefs = [m.staves[0].clef for m in cs.measures if m.staves and len(m.staves) in (2, 4)]
+    return bool(clefs) and sum(c == "G8vb" for c in clefs) > len(clefs) / 2
+
+
 def voice_names(run_dir: Path, cfg: dict) -> dict:
-    """{voice: name} for this hymn: the configured names, or the ones the user gave it."""
+    """{voice: name} for this hymn: the configured names (Primer tenor, Segundo tenor… when it is for men's
+    voices), or the ones the user gave it."""
     names = {v: p["name"] for v, p in cfg["output"]["parts"].items()}
+    if (run_dir / MEN_FILE).exists():
+        names.update({v: n for v, n in MEN_NAMES.items() if v in names})
+    plan = _ensemble(run_dir)
+    if plan:   # completed for a duet, trio or quartet: its parts' names
+        names.update(dict(zip(plan["slots"], plan["names"])))
     f = run_dir / NAMES_FILE
     if f.exists():
         try:
@@ -526,10 +580,107 @@ def cfg_for(run_dir: Path, cfg: dict) -> dict:
     out = copy.deepcopy(cfg)
     for v, n in voice_names(run_dir, cfg).items():
         out["output"]["parts"][v]["name"] = n
+    plan = _ensemble(run_dir)
+    if plan:   # a duet or trio leaves parts out; women's voices all in treble clef
+        for v in out["output"]["parts"]:
+            if v in plan["slots"]:
+                out["output"]["parts"][v]["clef"] = plan["clefs"][plan["slots"].index(v)]
+            else:
+                out["output"]["parts"][v]["skip"] = True
+    elif (run_dir / MEN_FILE).exists():   # tenors read in a treble clef with the 8 below, as printed
+        for v in ("soprano", "alto"):
+            if out["output"]["parts"].get(v, {}).get("clef") == "G":
+                out["output"]["parts"][v]["clef"] = "G8vb"
     return out
 
 
-def _fill_voices(voted, answers: dict) -> bool:
+def _ensemble(run_dir: Path) -> dict | None:
+    """The ensemble chosen in «Completar las voces» (coro, duo_f… see fill_voices.ENSEMBLES), or None."""
+    from .model.fill_voices import ENSEMBLES
+
+    p = run_dir / "correcciones.json"
+    if not p.exists():
+        return None
+    try:
+        fill = json.loads(p.read_text(encoding="utf-8")).get("fill") or {}
+    except (OSError, ValueError):
+        return None
+    return ENSEMBLES.get(fill.get("group") or "") if fill.get("voices") or fill.get("pending") else None
+
+
+def _men_for(men: bool, fill: dict) -> bool:
+    """Whether the hymn is for men's voices: the ensemble chosen in «Completar las voces» wins; voices
+    Coralis completed in men's ranges (a low tune) count too; else what the score shows."""
+    from .model.fill_voices import ENSEMBLES
+
+    plan = ENSEMBLES.get(fill.get("group") or "")
+    if plan:
+        return plan["men"]
+    return bool(men or (fill.get("voices") and fill.get("men")))
+
+
+def _set_men(run_dir: Path, men: bool) -> bool:
+    """Writes or removes hombres.txt; returns whether it changed."""
+    if men == (run_dir / MEN_FILE).exists():
+        return False
+    if men:
+        (run_dir / MEN_FILE).write_text("Himno para voces de hombre (clave de sol con 8).\n", encoding="utf-8")
+    else:
+        (run_dir / MEN_FILE).unlink()
+    return True
+
+
+def _arrange(cs, plan: dict) -> list[str]:
+    """For a duet, trio or quartet chosen in «Completar las voces»: the tune goes to the top part of the
+    ensemble (a men's solo read in the baritone line → «Tenor»), and the parts the ensemble leaves out are
+    emptied. Returns the voices changed here (saved with the new ones, given back by «Quitar»)."""
+    from fractions import Fraction
+
+    from .model.score import VOICES, Event
+
+    def sings(v):
+        return any(e.midi for m in cs.measures for e in m.voices.get(v, []))
+
+    changed = []
+    top = next((v for v in VOICES if sings(v)), None)
+    first = plan["slots"][0]
+    if top and top != first and not sings(first):
+        for m in cs.measures:
+            m.voices[first], m.voices[top] = m.voices.get(top, []), []
+        changed += [first, top]
+    for v in VOICES:
+        if v not in plan["slots"] and sings(v):
+            for m in cs.measures:
+                length = sum((e.duration for e in m.voices.get(first, [])), start=Fraction(0)) or m.bar_length
+                m.voices[v] = [Event(Fraction(0), length)]
+            changed.append(v)
+    return [v for v in VOICES if v in changed]
+
+
+def _split_generated(answers: dict) -> tuple[dict, dict]:
+    """correcciones.json without the rhythm/edits of the voices Coralis completed, and those apart."""
+    from .model.fill_voices import ENSEMBLES
+
+    fill = answers.get("fill") or {}
+    # the new voices, and the parts a duet or trio leaves out (emptied); the tune moved to the top part stays
+    slots = (ENSEMBLES.get(fill.get("group") or "") or {}).get("slots") or ()
+    gen = set() if fill.get("pending") else (set(fill.get("voices") or [])
+                                             | {v for v in fill.get("lowered") or [] if v not in slots})
+    now, later = dict(answers), {"rhythm": {}, "edits": {}}
+    for name in ("rhythm", "edits"):
+        table = {}
+        for idx, per in (answers.get(name) or {}).items():
+            keep = {v: x for v, x in per.items() if v not in gen}
+            late = {v: x for v, x in per.items() if v in gen}
+            if keep:
+                table[idx] = keep
+            if late:
+                later[name][idx] = late
+        now[name] = table
+    return now, later
+
+
+def _fill_voices(voted, answers: dict, men: bool | None = None) -> bool:
     """The voices the user asked Coralis to add (correcciones.json → fill {voices, mode, pending}): made now,
     on the score with every correction, and saved as the editor saves a voice (rhythm), so that they are
     corrected in «Editar» like any note. What those voices had before is kept in fill.before (to take them
@@ -540,11 +691,19 @@ def _fill_voices(voted, answers: dict) -> bool:
     if not fill.get("pending") or not fill.get("voices"):
         return False
     voices = [v for v in fill["voices"] if v in ("soprano", "alto", "tenor", "bass")]
-    info = complete(voted, voices, mode=fill.get("mode", "auto"))
+    # men's voices (the 8 under the clef): the new voices in men's ranges, whatever the tune's height
+    from .model.fill_voices import ENSEMBLES
+
+    group = fill.get("group", "auto")
+    plan = ENSEMBLES.get(group)
+    lowered = _arrange(voted, plan) if plan else []   # the tune moved / parts left out (name kept for old files)
+    if plan:
+        voices = [v for v in voices if v in plan["slots"]]
+    info = complete(voted, voices, mode=fill.get("mode", "auto"), men=True if men else None, ensemble=group)
     rhythm = answers.setdefault("rhythm", {})
     edits = answers.setdefault("edits", {})
     before = {"rhythm": {}, "edits": {}}
-    for idx, per in to_rows(voted, voices).items():
+    for idx, per in to_rows(voted, voices + lowered).items():
         for v, rows in per.items():
             old = (rhythm.get(idx) or {}).get(v)
             if old is not None:
@@ -555,11 +714,12 @@ def _fill_voices(voted, answers: dict) -> bool:
                 if not edits[idx]:
                     edits.pop(idx)
     answers["fill"] = {"voices": voices, "mode": fill.get("mode", "auto"), "minor": info["minor"],
-                       "before": before}
+                       "group": group, "men": info["men"], "lowered": lowered, "before": before}
     return True
 
 
 def validate_run(run_dir: Path, cfg: dict) -> dict:
+    base_cfg = cfg
     cfg = cfg_for(run_dir, cfg)
     cands = load_candidates(run_dir, cfg)
     if not cands:
@@ -567,6 +727,10 @@ def validate_run(run_dir: Path, cfg: dict) -> dict:
 
     voted, vote_issues, details = vote(cands, cfg)
     vote_issues += refine(voted, cfg)
+    # for men's voices the parts are called Primer tenor, Segundo tenor… (the user asked, 2026-12-12)
+    men = _men_for(_men_score(voted), corrections.load(run_dir).get("fill") or {})
+    if _set_men(run_dir, men):
+        cfg = cfg_for(run_dir, base_cfg)
     # the user's answers in the review (signs the engines missed): they win over the vote
     answers = corrections.load(run_dir)
     # measures added or removed by hand: everything else the user saved refers to the measures after that
@@ -583,8 +747,11 @@ def validate_run(run_dir: Path, cfg: dict) -> dict:
     apply_signatures(voted, answers)  # time / key signatures given by hand (before the rhythm)
     # notes chosen by the user: no longer "readings disagree" / "does not match the image"
     decided = corrections.apply_voices(voted, answers)
-    decided |= corrections.apply_rhythm(voted, answers)  # notes moved by hand (rhythm), after the version chosen
-    decided |= corrections.apply_edits(voted, answers)  # pitches fixed by hand, after the version chosen
+    # the voices Coralis completed go in after the words are read (they would change how the lyrics are
+    # placed: the 2nd rebuild after «Completar las voces» gave «Lluvias de gracia» other words)
+    now, generated = _split_generated(answers)
+    decided |= corrections.apply_rhythm(voted, now)  # notes moved by hand (rhythm), after the version chosen
+    decided |= corrections.apply_edits(voted, now)  # pitches fixed by hand, after the version chosen
     vote_issues = [i for i in vote_issues if not (i.measure in decided and i.rule in ("votacion", "sintesis"))]
     if split_part_lines(voted):
         vote_issues.append(Issue("estructura", "info",
@@ -655,8 +822,15 @@ def validate_run(run_dir: Path, cfg: dict) -> dict:
         vote_issues += merge_elisions(voted)
     corrections.apply_lyrics(voted, answers)  # words typed note by note: they have the last word
     corrections.apply_voice_lyrics(voted, answers)  # a voice that sings other words, typed for it
-    if _fill_voices(voted, answers):   # «Completar las voces»: made once, then kept as notes written by hand
+    if generated["rhythm"] or generated["edits"]:
+        decided |= corrections.apply_rhythm(voted, generated)
+        decided |= corrections.apply_edits(voted, generated)
+        corrections.apply_voice_lyrics(voted, answers)   # words typed in those voices
+    if _fill_voices(voted, answers, men):   # «Completar las voces»: made once, then kept as notes written by hand
         corrections.save(run_dir, answers)
+        # completed for men (chosen, or a low tune): the parts are named Primer tenor, Segundo tenor…
+        if _set_men(run_dir, _men_for(men, answers["fill"])):
+            cfg = cfg_for(run_dir, base_cfg)
     # Readings disagreed, but the image confirms the chosen version: not doubtful anymore.
     confirmed = {m.index for m in voted.measures
                  if m.synth is not None and m.synth.similarity >= cfg.get("synthesis", {}).get("confirm", 0.95)}

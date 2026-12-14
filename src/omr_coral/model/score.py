@@ -570,6 +570,11 @@ def _assign(staves: list[Staff], upper_clefs: set | None = None) -> list[tuple[S
         upper = CLEF_RANK[staves[0].clef] == 0 or staves[0].clef in (upper_clefs or set())
         return [(staves[0], 2, 0 if upper else 2)]
     if n == 4:
+        ranks = [CLEF_RANK[s.clef] for s in staves]
+        if ranks[0] <= 1 and ranks[1] == 2 and ranks[2] == 0 and ranks[3] == 2:
+            # treble, bass, treble, bass: the choir's two staves over a piano accompaniment («Manos
+            # cariñosas», 10 hymns of the batch); an open score of four voices goes G G G8 F or G8 G8 F F
+            return [(staves[0], 2, 0), (staves[1], 2, 2)]
         return [(s, 1, i) for i, s in enumerate(staves)]
     if n == 2:
         return [(staves[0], 2, 0), (staves[1], 2, 2)]
@@ -655,9 +660,10 @@ def _parse(path: Path):
 
 
 def build_choral_score(xml_path: Path, layout: list[LayoutSystem] | None = None, rests_first: bool = False,
-                       staves_per_system: int = 0) -> ChoralScore:
+                       staves_per_system: int = 0, slots: tuple | None = None) -> ChoralScore:
     """staves_per_system: how many staves a system has, when another engine saw it (Audiveris):
-    an engine that read each 4-staff system as two 2-staff systems (homr) gets them joined again."""
+    an engine that read each 4-staff system as two 2-staff systems (homr) gets them joined again.
+    slots: Coralis' own file of a duet or trio («Completar las voces»): one part per voice, in this order."""
     # music21 prints import warnings ("ties left open") to stderr; the rules report those properly.
     with contextlib.redirect_stderr(io.StringIO()):
         score = _parse(Path(xml_path))
@@ -767,13 +773,21 @@ def build_choral_score(xml_path: Path, layout: list[LayoutSystem] | None = None,
             if s["layout"]:
                 m.bbox = _bbox(s["layout"], j)
                 m.geometry = _geometry(s["layout"], j, staves)
-            assignment = _assign(staves, upper_clefs)
+            assignment = ([(st, 1, VOICES.index(v)) for st, v in zip(staves, slots)]
+                          if slots and len(staves) == len(slots) else _assign(staves, upper_clefs))
             if assignment and len(staves) == 3 and len(assignment) == 2 and assignment[0][0] is staves[1] \
                     and m.geometry and len(m.geometry.get("staves", [])) == 3:
                 # the soloist's staff is not one of the voices: the notehead check looks at the choir's
                 m.geometry["staves"] = m.geometry["staves"][1:]
                 if m.geometry.get("clefs"):
                     m.geometry["clefs"] = m.geometry["clefs"][1:]
+            if assignment and len(staves) == 4 and len(assignment) == 2:
+                # a piano under the choir: the measure is the choir's two staves only
+                m.staves = staves[:2]
+                if m.geometry and len(m.geometry.get("staves", [])) == 4:
+                    m.geometry["staves"] = m.geometry["staves"][:2]
+                    if m.geometry.get("clefs"):
+                        m.geometry["clefs"] = m.geometry["clefs"][:2]
             if assignment is None:
                 if j == 0:
                     issues.append(Issue("estructura", "error",

@@ -229,27 +229,30 @@ def place_verse(slots: list[Event], ocr: list[str | None], syls: list[Syl],
     return list(reversed(out))
 
 
-def lyric_slot_voices(cs: ChoralScore, held: bool = True) -> list[tuple[Event, Measure, str]]:
+def lyric_slot_voices(cs: ChoralScore, held: bool = True,
+                      slurs: bool = False) -> list[tuple[Event, Measure, str]]:
     """The notes that can take the words, in order, with their measure and voice: the voice that
     carries the words (the soprano, or the men where the women are silent) and, on a shared staff,
     its partner's notes while it holds a note (the melody moving under a sustained top voice, or an
-    echo: «Hi-zo un ar-ca in-men-sa» under a held chord). The vote reads lyrics the same way."""
+    echo: «Hi-zo un ar-ca in-men-sa» under a held chord). The vote reads lyrics the same way.
+    slurs=True: also the notes under a slur (a slur may be misread: see apply_lyrics_text)."""
+    takes = (lambda e: e.is_attack) if slurs else (lambda e: e.takes_syllable)
     out: list[tuple[Event, Measure, str]] = []
     for m in cs.measures:
         lead = lyric_voice(m)
         mine = m.voices.get(lead, [])
-        here = [(e, m, lead) for e in mine if e.takes_syllable]
+        here = [(e, m, lead) for e in mine if takes(e)]
         if held and len(m.staves) < 4:
             starts = {e.offset for e in mine if e.is_attack}
             here += [(e, m, PARTNER[lead]) for e in m.voices.get(PARTNER[lead], [])
-                     if e.takes_syllable and e.offset not in starts
+                     if takes(e) and e.offset not in starts
                      and any(x.pitch and x.offset < e.offset < x.end for x in mine)]
         out += sorted(here, key=lambda t: t[0].offset)
     return out
 
 
-def _slot_plan(cs: ChoralScore, held: bool) -> dict:
-    found = lyric_slot_voices(cs, held)
+def _slot_plan(cs: ChoralScore, held: bool, slurs: bool = False) -> dict:
+    found = lyric_slot_voices(cs, held, slurs)
     slots = [e for e, _, _ in found]
     owner = {id(e): m for e, m, _ in found}
     voice_of = {id(e): v for e, _, v in found}
@@ -263,7 +266,9 @@ def _slot_plan(cs: ChoralScore, held: bool) -> dict:
         return len(active) < 2 or any(x.offset == e.offset and x.is_attack
                                       for v in active if v != mine for x in m.voices.get(v, []))
 
-    return {"slots": slots, "owner": owner, "voice_of": voice_of, "sung": [together(e) for e in slots],
+    # a note under a slur takes a syllable only as a last resort (like a melisma note)
+    return {"slots": slots, "owner": owner, "voice_of": voice_of,
+            "sung": [together(e) and not e.slur_cont for e in slots],
             "ocr": [{k: t for k, (t, _) in e.lyrics.items()} for e in slots]}
 
 
@@ -282,6 +287,11 @@ def apply_lyrics_text(cs: ChoralScore, verses: list[list[Syl]]) -> list[Issue]:
             plan = wide
             placed = place_verse(plan["slots"], [d.get(n) for d in plan["ocr"]], syls, plan["sung"])
         if not placed:
+            # slurs the engines saw where none is printed («Una es, Señor, mi petición»: 7 notes of
+            # the stanza, so stanza 1 with its refrain «did not fit»): the notes under a slur too
+            plan = _slot_plan(cs, held=True, slurs=True)
+            placed = place_verse(plan["slots"], [d.get(n) for d in plan["ocr"]], syls, plan["sung"])
+        if not placed:
             issues.append(Issue("letra", "error",
                                 f"La estrofa {n} del archivo de letra tiene {len(syls)} sílabas y solo hay "
                                 f"{len(plan['slots'])} notas para ponerlas; se dejó la letra leída por el OCR."))
@@ -294,6 +304,7 @@ def apply_lyrics_text(cs: ChoralScore, verses: list[list[Syl]]) -> list[Issue]:
         for j, text, syl in placed:
             e = plan["slots"][j]
             e.lyrics[n] = (text, syl)
+            e.slur_cont = False   # a syllable under it: that slur was misread
             m = plan["owner"][id(e)]
             for a in m.voices.get(PARTNER[plan["voice_of"][id(e)]], []):
                 if a.offset == e.offset and a.is_attack:

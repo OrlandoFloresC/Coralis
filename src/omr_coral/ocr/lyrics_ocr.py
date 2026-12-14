@@ -118,6 +118,8 @@ def clean(text: str) -> str:
     t = re.sub(r"-{2,}", "-", t)
     t = re.sub(r"(^|\s)-+|-+(\s|$)", r"\1\2", t)   # a hyphen at a word's edge (continued from the line before)
     t = re.sub(r"\s+", " ", t).strip()
+    # «joh, lím-pia me!»: the «¡» read as a «j» (no Spanish word is «joh», «jah», «jay»)
+    t = re.sub(r"(?<!\w)[jJ](?=(?:oh|ah|ay|Oh|Ah|Ay)\b)", "¡", t)
     # «cO ra zon», «SO»: a capital the recognizer put inside lowercase lyrics
     def inner_capital(w: str) -> bool:
         letters = [c for c in w if c.isalpha()]   # «¡E-xal-ta-do»: the ¡ does not count

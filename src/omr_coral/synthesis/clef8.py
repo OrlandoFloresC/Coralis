@@ -107,8 +107,12 @@ def old_tenor_clef(layout, image_dir: Path) -> bool | None:
         checked += 1
         after = runs[1:]   # after the opening barline
         bars = [r for r in after if r[1] - r[0] >= 0.15 * il and r[0] - runs[0][1] < 3 * il]
+        # a light scan prints the two bars thinner («Por Cristo que hable bien mi vida»: 3 px at an
+        # interline of 22): the FIRST two strokes after the barline may be thinner (key-signature flat
+        # stems come later and never first)
+        thin = [r for r in after if r[1] - r[0] >= 0.12 * il and r[0] - runs[0][1] < 3 * il][:2]
         twin = False
-        for a1, a2 in zip(bars, bars[1:]):
+        for a1, a2 in list(zip(bars, bars[1:])) + ([tuple(thin)] if len(thin) == 2 else []):
             w1, w2 = a1[1] - a1[0], a2[1] - a2[0]
             # two bars of about the same weight, close together (a bracket and a thin barline are not)
             if 0.3 * il <= a2[0] - a1[1] <= 1.2 * il and max(w1, w2) <= 2 * min(w1, w2):

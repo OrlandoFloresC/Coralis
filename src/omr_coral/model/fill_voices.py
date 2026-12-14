@@ -50,6 +50,37 @@ RANGES = {"soprano": (57, 79, 60, 74, 67), "alto": (53, 74, 57, 69, 63),
 MEN = {"soprano": (50, 72, 53, 67, 60), "alto": (47, 69, 50, 64, 57),
        "tenor": (43, 64, 46, 60, 52), "bass": (34, 57, 38, 53, 45)}
 
+# who sings (the user, 2026-12-12: a tune for women → mixed choir or women's duet/trio/quartet; a tune for men
+# → men's quartet, duet or trio). Every ensemble: the score slots it uses (top to bottom), the names and clefs
+# of those parts, their ranges, whether the lowest one is a real bass, and whether it is for men's voices.
+_S2 = (55, 76, 58, 72, 64)       # second soprano
+_A2 = (50, 72, 53, 67, 59)       # second alto
+_MEN2 = (45, 67, 48, 62, 55)     # the second voice of a men's duet
+ENSEMBLES = {
+    "coro": {"slots": ("soprano", "alto", "tenor", "bass"), "names": ("Soprano", "Alto", "Barítono", "Bajo"),
+             "clefs": ("G", "G", "F", "F"), "ranges": RANGES, "bass": True, "men": False},
+    "duo_f": {"slots": ("soprano", "alto"), "names": ("Primera voz", "Segunda voz"), "clefs": ("G", "G"),
+              "ranges": {"soprano": RANGES["soprano"], "alto": RANGES["alto"]}, "bass": False, "men": False},
+    "trio_f": {"slots": ("soprano", "alto", "tenor"), "names": ("Primera soprano", "Segunda soprano", "Alto"),
+               "clefs": ("G", "G", "G"), "ranges": {"soprano": RANGES["soprano"], "alto": _S2,
+                                                   "tenor": RANGES["alto"]}, "bass": False, "men": False},
+    "cuarteto_f": {"slots": ("soprano", "alto", "tenor", "bass"),
+                   "names": ("Primera soprano", "Segunda soprano", "Primera alto", "Segunda alto"),
+                   "clefs": ("G", "G", "G", "G"), "ranges": {"soprano": RANGES["soprano"], "alto": _S2,
+                                                           "tenor": RANGES["alto"], "bass": _A2},
+                   "bass": False, "men": False},
+    "cuarteto": {"slots": ("soprano", "alto", "tenor", "bass"),
+                 "names": ("Primer tenor", "Segundo tenor", "Barítono", "Bajo"),
+                 "clefs": ("G8vb", "G8vb", "F", "F"), "ranges": MEN, "bass": True, "men": True},
+    "trio_m": {"slots": ("soprano", "tenor", "bass"), "names": ("Tenor", "Barítono", "Bajo"),
+               "clefs": ("G8vb", "F", "F"), "ranges": {"soprano": MEN["soprano"], "tenor": MEN["tenor"],
+                                                       "bass": MEN["bass"]}, "bass": True, "men": True},
+    "duo_m": {"slots": ("soprano", "tenor"), "names": ("Primera voz", "Segunda voz"), "clefs": ("G8vb", "G8vb"),
+              "ranges": {"soprano": MEN["soprano"], "tenor": _MEN2}, "bass": False, "men": True},
+}
+FOR_WOMEN = ("coro", "duo_f", "trio_f", "cuarteto_f")
+FOR_MEN = ("cuarteto", "duo_m", "trio_m")
+
 
 HELD = 4   # the tables count how long a chord has sounded up to this many beats
 
@@ -369,7 +400,8 @@ def _leading_tone(s: dict) -> int:
     return (s["chord"]["tonic"] + 11) % 12
 
 
-def _static_cost(s: dict, pitches: dict[str, int], fill: list[str], ranges: dict) -> float:
+def _static_cost(s: dict, pitches: dict[str, int], fill: list[str], ranges: dict,
+                 used: tuple = VOICES, true_bass: bool = True) -> float:
     c = 0.0
     root = s["chord"]["root"]
     q = s["chord"]["quality"]
@@ -381,31 +413,37 @@ def _static_cost(s: dict, pitches: dict[str, int], fill: list[str], ranges: dict
         if p > shi:
             c += 1.0 * (p - shi)
         c += 0.06 * abs(p - med)
-    order = [pitches[v] for v in VOICES]
-    for k in range(3):
+    order = [pitches[v] for v in used]
+    n_used = len(order)
+    for k in range(n_used - 1):
         if order[k] < order[k + 1]:
             return math.inf
         if order[k] == order[k + 1]:
             c += 3.0
-    if order[0] - order[1] > 12:
-        c += 3.0
-    if order[1] - order[2] > 12:
-        c += 3.0
-    if order[2] - order[3] > 19:
-        c += 2.0
+        if order[k] - order[k + 1] > (19 if k == n_used - 2 and true_bass else 12):
+            c += 2.0 if k == n_used - 2 and true_bass else 3.0
     pcs = [p % 12 for p in order]
     tones = {(root + x) % 12: x for x in SHAPES[q]}
     have = set(pcs)
-    if root not in have:
-        c += 6.0
     third = next(t for t, x in tones.items() if x in (3, 4))
-    if third not in have:
-        c += 5.0
+    if n_used == 2:
+        # a duet: thirds and sixths; an open fifth or an octave only now and then
+        if len(have) < 2:
+            c += 3.0
+        if third not in have:
+            c += 2.0
+        if (order[0] - order[1]) % 12 in (5, 7):
+            c += 1.0
+    else:
+        if root not in have:
+            c += 6.0 if n_used == 4 else 3.0
+        if third not in have:
+            c += 5.0
     fifth = next((t for t, x in tones.items() if x in (6, 7)), None)
-    if fifth is not None and fifth not in have:
+    if fifth is not None and fifth not in have and n_used == 4:
         c += 0.5
     seventh = next((t for t, x in tones.items() if x == 10), None)
-    if seventh is not None and seventh not in have:
+    if seventh is not None and seventh not in have and n_used == 4:
         c += 1.5
     for pc in have:
         n = pcs.count(pc)
@@ -418,9 +456,16 @@ def _static_cost(s: dict, pitches: dict[str, int], fill: list[str], ranges: dict
             c += (0.8 if q in ("m", "m7") else 2.0) * (n - 1)
         elif x in (6, 7):
             c += 0.8 * (n - 1)
-    bass = tones.get(pcs[3])
+    bass = tones.get(pcs[-1])
     if bass is None:
         return math.inf
+    if not true_bass:
+        # no bass voice (women's voices, a men's duet): the lowest one may be on the third
+        if s["chord"].get("final") and bass not in (0, 3, 4):
+            c += 4.0
+        if bass in (6, 7, 10):
+            c += 1.5
+        return c
     if s["chord"].get("final") and bass != 0:   # a stanza ends on the root
         return math.inf
     if bass != 0 and s["chord"]["strength"] == "fin":
@@ -438,15 +483,16 @@ _STEP = {0: 0.0, 1: 0.3, 2: 0.3, 3: 1.0, 4: 1.0, 5: 1.8, 6: 3.0, 7: 2.5}
 _BASS_STEP = {0: 0.0, 1: 0.4, 2: 0.4, 3: 0.9, 4: 0.9, 5: 1.0, 6: 3.0, 7: 1.0, 12: 1.6}
 
 
-def _move_cost(a: dict, s: dict, pa: dict[str, int], pb: dict[str, int], fill: list[str]) -> float:
+def _move_cost(a: dict, s: dict, pa: dict[str, int], pb: dict[str, int], fill: list[str],
+               used: tuple = VOICES, true_bass: bool = True) -> float:
     c = 0.0
     for v in fill:
         d = abs(pb[v] - pa[v])
-        table = _BASS_STEP if v == "bass" else _STEP
+        table = _BASS_STEP if v == used[-1] and true_bass else _STEP
         c += table.get(d, 2.5 + 0.6 * (d - 7))
     # parallel fifths and octaves: two voices that both move and keep the interval
-    for i, x in enumerate(VOICES):
-        for y in VOICES[i + 1:]:
+    for i, x in enumerate(used):
+        for y in used[i + 1:]:
             if x not in fill and y not in fill:
                 continue
             if pa[x] == pb[x] or pa[y] == pb[y]:
@@ -463,7 +509,7 @@ def _move_cost(a: dict, s: dict, pa: dict[str, int], pb: dict[str, int], fill: l
         for v in fill:
             if pa[v] % 12 == lt:
                 if pb[v] - pa[v] != 1:
-                    c += 1.2 if v in ("alto", "tenor") else 2.5
+                    c += 1.2 if v not in (used[0], used[-1]) else 2.5
         if ca["quality"] == "7":
             sev = (ca["root"] + 10) % 12
             for v in fill:
@@ -483,7 +529,8 @@ def _candidates(s: dict, fill: list[str], ranges: dict) -> list[dict[str, int]]:
     return states
 
 
-def voice(slices: list[dict], fill: list[str], ranges: dict, beam: int = 40) -> list[dict | None]:
+def voice(slices: list[dict], fill: list[str], ranges: dict, beam: int = 40, used: tuple = VOICES,
+          true_bass: bool = True) -> list[dict | None]:
     """The pitches of the new voices on every slice (None where they rest), by dynamic programming."""
     layers: list[list[tuple[float, dict, int]]] = []   # per slice: (cost, pitches, back pointer)
     for k, s in enumerate(slices):
@@ -498,10 +545,10 @@ def voice(slices: list[dict], fill: list[str], ranges: dict, beam: int = 40) -> 
             continue
         out = []
         for st in _candidates(s, fill, ranges):
-            full = _complete(st, s, fill)
+            full = _complete(st, s, fill, used)
             if full is None:
                 continue
-            base = _static_cost(s, full, fill, ranges)
+            base = _static_cost(s, full, fill, ranges, used, true_bass)
             if base == math.inf:
                 continue
             if not prev:
@@ -509,7 +556,7 @@ def voice(slices: list[dict], fill: list[str], ranges: dict, beam: int = 40) -> 
                 continue
             best, arg = math.inf, -1
             for j, (cost, pp, _) in enumerate(prev):
-                m = cost + _move_cost(prev_s, s, pp, full, fill)
+                m = cost + _move_cost(prev_s, s, pp, full, fill, used, true_bass)
                 if m < best:
                     best, arg = m, j
             out.append((best + base, full, arg))
@@ -533,10 +580,10 @@ def voice(slices: list[dict], fill: list[str], ranges: dict, beam: int = 40) -> 
     return result
 
 
-def _complete(st: dict, s: dict, fill: list[str]) -> dict | None:
-    """The four pitches of a slice: the new ones, the melody and the voices written."""
+def _complete(st: dict, s: dict, fill: list[str], used: tuple = VOICES) -> dict | None:
+    """The pitches of a slice (the voices that sing): the new ones, the melody and the voices written."""
     full = {}
-    for v in VOICES:
+    for v in used:
         if v in fill:
             full[v] = st[v]
         elif v == "soprano":
@@ -697,7 +744,7 @@ def is_minor(data: dict, melody: list[dict], given: dict[str, list[dict]] | None
 
 
 def complete(cs: ChoralScore, fill: list[str], tables: dict | None = None, lyrics: bool = True,
-             men: bool | None = None, mode: str = "auto") -> dict:
+             men: bool | None = None, mode: str = "auto", ensemble: str | None = None) -> dict:
     """Write new voices in `fill` (e.g. ["alto", "tenor", "bass"]) to the score, in place. The voices not in
     `fill` that have notes are kept and the new ones are made to fit them; the top one of them is the melody.
     Returns {"chords": [...], "men": bool}."""
@@ -716,8 +763,15 @@ def complete(cs: ChoralScore, fill: list[str], tables: dict | None = None, lyric
         # the tune is lower than the soprano (only men written): the new voices go above too; the slices
         # treat the top voice written as the melody, the soprano is one of the new ones
         pass
-    men = is_men(melody) if men is None else men
-    ranges = MEN if men else RANGES
+    plan = ENSEMBLES.get(ensemble or "")
+    if plan:
+        used = tuple(plan["slots"])
+        fill = [v for v in fill if v in used]
+        men, ranges, true_bass = plan["men"], plan["ranges"], plan["bass"]
+    else:
+        used, true_bass = VOICES, True
+        men = is_men(melody) if men is None else men
+        ranges = MEN if men else RANGES
     minor = is_minor(data, melody, given) if mode not in ("mayor", "menor") else mode == "menor"
     chords = choose_chords(data, given, melody, tables, minor)
     slices = _slices(data, chords, melody, given)
@@ -725,7 +779,7 @@ def complete(cs: ChoralScore, fill: list[str], tables: dict | None = None, lyric
         for s in slices:
             if not s["rest"]:
                 s["given"][melody_voice] = s["mel"]
-    result = voice(slices, fill, ranges)
+    result = voice(slices, fill, ranges, used=used, true_bass=true_bass)
     _write(cs, data, slices, result, fill, lyrics, melody_voice)
     return {"chords": chords, "men": men, "minor": minor}
 

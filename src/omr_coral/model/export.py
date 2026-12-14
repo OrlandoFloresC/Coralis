@@ -29,6 +29,8 @@ def to_music21(cs: ChoralScore, cfg: dict, indices: list[int] | None = None) -> 
     score.metadata = metadata.Metadata(title=cs.title or "")
     score.metadata.composer = ""  # otherwise music21 signs the score as "Music21"
     for v in VOICES:
+        if parts_cfg[v].get("skip"):   # a duet or trio («Completar las voces»): that part is not sung
+            continue
         part = stream.Part(id=v)
         part.partName = parts_cfg[v]["name"]
         part.partAbbreviation = short_name(part.partName)   # on every system after the first

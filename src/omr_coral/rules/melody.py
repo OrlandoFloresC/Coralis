@@ -10,7 +10,7 @@ from __future__ import annotations
 from ..model.issues import Issue
 from ..model.score import VOICES, ChoralScore
 from .duration import VOICE_ES
-from .ranges import _es
+from .ranges import _es, doubled
 
 
 def _sounding(score: ChoralScore, v: str):
@@ -28,6 +28,7 @@ def _sounding(score: ChoralScore, v: str):
 def check(score: ChoralScore, cfg: dict) -> list[Issue]:
     max_leap = cfg.get("rules", {}).get("max_leap_semitones", 9)
     issues = []
+    by_index = {m.index: m for m in score.measures}
     for v in VOICES:
         prev = None
         for mi, e, after_rest in _sounding(score, v):
@@ -39,7 +40,9 @@ def check(score: ChoralScore, cfg: dict) -> list[Issue]:
                 # a bass line leaps sevenths (sol2 → fa♯3) as a matter of course: in the 9 hand-made
                 # hymns its 6 such leaps were all right; only past the octave it is suspicious
                 limit = 12 if v == "bass" else max_leap
-                if leap > limit and leap != 12 and not after_rest:
+                # a tenor (alto) doubling the bass (soprano) on both sides: told for that voice
+                both = doubled(by_index[pmi], v, p) and doubled(by_index[mi], v, e)
+                if leap > limit and leap != 12 and not after_rest and not both:
                     issues.append(Issue("melodia", "aviso",
                                         f"{VOICE_ES[v].capitalize()}: salto de {leap} semitonos "
                                         f"({_es(p.pitch)} → {_es(e.pitch)}), muy raro en un himno.", mi, v))

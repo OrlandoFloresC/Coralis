@@ -378,7 +378,7 @@ class Api:
         path = final_file(run)
         if path is None:
             return {"ok": False, "error": "Todavía no hay partitura para escuchar."}
-        cs = build_choral_score(path)
+        cs = build_choral_score(path, slots=_slots(run))
         names = {v: {"name": n} for v, n in self._names(run).items()}
         measures, voices = [], {v: [] for v in VOICES}
         words = {v: [] for v in VOICES}
@@ -416,7 +416,7 @@ class Api:
                 "key": cs.measures[0].key_fifths if cs.measures else 0,
                 "stanzas": stanzas,
                 "voices": [{"id": v, "name": names[v]["name"], "notes": voices[v], "words": words[v]}
-                           for v in VOICES]}
+                           for v in VOICES if v in (_slots(run) or VOICES)]}   # a duet/trio: only its voices
 
     # ------------------------------------------------------------------ editing the words
     def lyrics_text(self, run_dir: str) -> dict:
@@ -653,11 +653,21 @@ class Api:
                 suggested[v] = "vacía"
             elif any(att[w] and len(att[v] & att[w]) >= 0.85 * len(att[v]) for w in VOICES[:k]):
                 suggested[v] = "copia la melodía" if top in VOICES[:k] and len(att[v] & att[top]) >= 0.85 * len(att[v])                     else "copia otra voz"
-        return {"names": self._names(run), "melody": top, "suggested": suggested,
+        from music21 import pitch as m21pitch
+
+        from ..model.fill_voices import ENSEMBLES, FOR_MEN, FOR_WOMEN
+        tune = sorted(m21pitch.Pitch(p).midi for _, _, p in att[top]) if top else []
+        from ..pipeline import quick_men
+        men = quick_men(run) or bool(tune and tune[len(tune) // 2] < 62)
+        ensembles = {k: {"slots": list(e["slots"]), "names": list(e["names"])} for k, e in ENSEMBLES.items()}
+        return {"names": self._names(run), "melody": top, "suggested": suggested, "tune_men": men,
+                "ensembles": ensembles, "for_women": list(FOR_WOMEN), "for_men": list(FOR_MEN),
                 "generated": fill.get("voices") or [], "mode": fill.get("mode", "auto"),
+                "group": fill.get("group", "auto"), "men": (run / "hombres.txt").exists(),
+                "custom": (run / "voces.json").exists(),
                 "minor": fill.get("minor")}
 
-    def fill_voices(self, run_dir: str, voices: list, mode: str = "auto") -> dict:
+    def fill_voices(self, run_dir: str, voices: list, mode: str = "auto", group: str = "auto") -> dict:
         """Make the chosen voices (they replace what those voices had; «Quitar» gives it back). Rebuilds
         the score (onEditorDone)."""
         from ..model import corrections
@@ -665,6 +675,8 @@ class Api:
 
         if self._busy:
             return {"ok": False, "error": "Ya hay una conversión en marcha."}
+        from ..model.fill_voices import ENSEMBLES
+
         voices = [v for v in VOICES if v in (voices or [])]
         if not voices:
             return {"ok": False, "error": "Elige al menos una voz."}
@@ -673,7 +685,7 @@ class Api:
         if data.get("fill"):
             _unfill(data)
         data["fill"] = {"voices": voices, "mode": mode if mode in ("auto", "mayor", "menor") else "auto",
-                        "pending": True}
+                        "group": group if group in ENSEMBLES else "auto", "pending": True}
         corrections.save(run, data)
         (run / PENDING).unlink(missing_ok=True)
         return self.rebuild(run_dir)
@@ -1098,7 +1110,7 @@ class Api:
         if path is None:
             return {"ok": False, "error": "Todavía no hay partitura."}
         semitones = max(-12, min(12, int(semitones or 0)))
-        cs = transpose_score(build_choral_score(path), semitones)
+        cs = transpose_score(build_choral_score(path, slots=_slots(run)), semitones)
         score = to_music21(cs, self._cfg_for(run))
         if voice is not None:
             for part in list(score.parts):
@@ -1123,7 +1135,7 @@ class Api:
         if path is None:
             return []
         out = []
-        cs = transpose_score(build_choral_score(path), max(-12, min(12, int(semitones or 0))))
+        cs = transpose_score(build_choral_score(path, slots=_slots(run)), max(-12, min(12, int(semitones or 0))))
         for m in cs.measures:
             evs = [e for e in m.voices.get(voice, []) if e.duration > 0]
             for e in evs:
@@ -1363,7 +1375,7 @@ class Api:
 def _unfill(data: dict) -> None:
     """correcciones.json without the voices Coralis made: what those voices had before comes back."""
     fill = data.pop("fill", None) or {}
-    voices = fill.get("voices") or []
+    voices = (fill.get("voices") or []) + (fill.get("lowered") or [])   # the tune lowered for men: back too
     before = fill.get("before") or {}
     for name in ("rhythm", "edits"):
         table = data.setdefault(name, {})
@@ -1374,6 +1386,14 @@ def _unfill(data: dict) -> None:
                 table.pop(idx)
         for idx, per in (before.get(name) or {}).items():
             table.setdefault(idx, {}).update(per)
+
+
+def _slots(run: Path) -> tuple | None:
+    """The voices of a duet or trio made with «Completar las voces» (its file has one part per voice)."""
+    from ..pipeline import _ensemble
+
+    plan = _ensemble(run)
+    return tuple(plan["slots"]) if plan else None
 
 
 def _generated(run: Path) -> list[str]:

@@ -6,6 +6,30 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## Próxima versión
+
+- **Himnos para voces de hombre:** cuando el pentagrama de arriba lleva la clave de sol con 8, las voces ya se llaman
+  «Primer tenor, Segundo tenor, Barítono, Bajo» y los tenores salen con su clave de sol con 8, como en el himnario
+  (puedes cambiarlo en «Nombres de las voces»). «🎶 Completar las voces» escribe las voces nuevas en el registro de
+  los hombres.
+- **Lectura más acertada en cuartetos:** reconoce como cuarteto de hombres los himnos cuyas voces dicen «Tenor I,
+  Barítono, Bajo», «1 y 2 Tenor» o «Lead / Bass» (antes algunos salían una octava alta) y ve mejor la clave antigua
+  de tenor impresa con rayas delgadas.
+- **Partituras con piano:** cuando el coro va en 2 pentagramas y el piano en otros 2, Coralis ya no toma al piano por
+  el barítono y el bajo.
+- **Menos compases dudosos sin razón:** una nota que vio una sola lectura ya no reemplaza a la que leyó la mayoría,
+  el compás partido entre el fin de la estrofa y la entrada del coro ya no se marca, la puntuación junto a «‿» ya
+  no se toma por letra rara, y un unísono escrito en partituras de 4 pentagramas ya no se marca.
+- **«🎶 Completar las voces» para otros grupos:** en «Para» eliges quién canta: coro mixto, dúo, trío o cuarteto de
+  mujeres, o cuarteto, dúo o trío de hombres (según quién lleve la melodía). Un dúo o un trío deja fuera las partes
+  que no cantan.
+- **Voces que suenan más a himno:** «Completar las voces» aprendió la armonía de 354 himnos a cuatro voces (antes de
+  unas pocas decenas): el bajo va más veces a la fundamental del acorde y el tenor se parece más a lo que se escribe.
+- **Compases largos bien leídos:** un 9/8, 9/4 o 3/2 que los lectores tomaban por 6/8, 6/4 o 3/4 (y perdían la última
+  nota de cada compás) ya sale con su compás y sus notas.
+- **Letra:** la letra leída por Coralis cabe también donde los lectores vieron una ligadura que no está impresa, y el
+  lector de letra ya no se apaga para el resto del himno si una línea tarda en leerse.
+
 ## 0.19.0 — diciembre de 2026
 
 - **«🎶 Completar las voces»: de un solo, dúo o trío a las cuatro voces.** En «✎ Editar → 🧰 Más herramientas».

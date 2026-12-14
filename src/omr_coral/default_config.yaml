@@ -37,7 +37,7 @@ voices:
   # Las claves internas son siempre soprano/alto/tenor/bass (la tercera voz es la de
   # tenor/barítono); el nombre y la clave de salida se eligen en `output`.
   ranges:
-    soprano: [C4, A5]
+    soprano: [B-3, A5]   # el Himnario Adventista baja a la3 en 11 de 200 himnos (con el margen de 2 semitonos)
     alto:    [F3, D5]
     tenor:   [F2, G4]   # tenor/barítono (en cuartetos de hombres el barítono baja a fa2)
     bass:    [C2, D4]   # los bajos de cuarteto llegan a do2
