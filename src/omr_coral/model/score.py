@@ -179,6 +179,10 @@ class ChoralScore:
     # page geometry the engine found (Audiveris), kept even when its MusicXML has a different
     # number of measures: the vote can still use it if it matches the final measures
     layout: list[LayoutSystem] | None = None
+    # share of the upper staff's chords (2-staff systems) with three notes or more: a hymn printed for
+    # the piano (the right hand in close chords, H. C. Benner's arrangements: 77-99 %; a choir's 0-6 %)
+    three_on_top: float = 0.0
+    three_below: float = 0.0   # the same for the lower staff (a piano's left hand: «bass – chord»)
 
     @property
     def verses(self) -> int:
@@ -754,6 +758,8 @@ def build_choral_score(xml_path: Path, layout: list[LayoutSystem] | None = None,
 
     # 6. canonical measures
     measures: list[Measure] = []
+    low_chords = [0, 0]   # the same for the lower staff
+    top_chords = [0, 0]   # upper-staff attacks of 2-staff systems: with ≥3 notes, all
     lower_clefs = {s["rows"][1][0].clef for s in merged if len(s["rows"]) == 2 and s["rows"][1]}
     upper_clefs = {s["rows"][0][0].clef for s in merged if len(s["rows"]) == 2 and s["rows"][0]} - lower_clefs
     for si, s in enumerate(merged, start=1):
@@ -795,6 +801,21 @@ def build_choral_score(xml_path: Path, layout: list[LayoutSystem] | None = None,
                                         measure=m.index))
                 m.voices = {v: [Event(Fraction(0), m.bar_length, filled=True)] for v in VOICES}
             else:
+                if len(assignment) == 2 and assignment[0][1] == 2 and assignment[0][2] == 0:
+                    at: dict = {}
+                    for layer in assignment[0][0].layers:
+                        for e in layer:
+                            if e.pitches:
+                                at.setdefault(e.offset, set()).update(int(p.ps) for p in e.pitches)
+                    top_chords[0] += sum(len(x) >= 3 for x in at.values())
+                    top_chords[1] += len(at)
+                    below: dict = {}
+                    for layer in assignment[1][0].layers:
+                        for e in layer:
+                            if e.pitches:
+                                below.setdefault(e.offset, set()).update(int(p.ps) for p in e.pitches)
+                    low_chords[0] += sum(len(x) >= 3 for x in below.values())
+                    low_chords[1] += len(below)
                 for staff, k, first in assignment:
                     for off, evs in enumerate(_split_staff(staff, k, m.bar_length, rests_first)):
                         m.voices[VOICES[first + off]] = evs
@@ -810,7 +831,9 @@ def build_choral_score(xml_path: Path, layout: list[LayoutSystem] | None = None,
     _detect_pickup_and_number(measures)
     md = score.metadata
     title = _biggest_credit(score) or ((md.title or md.movementName) if md else None)
-    return ChoralScore(Path(xml_path), measures, issues, title, raw_layout)
+    return ChoralScore(Path(xml_path), measures, issues, title, raw_layout,
+                       three_on_top=top_chords[0] / top_chords[1] if top_chords[1] >= 20 else 0.0,
+                       three_below=low_chords[0] / low_chords[1] if low_chords[1] >= 20 else 0.0)
 
 
 def _measure_marks(staves: list[Staff], assignment) -> Marks:

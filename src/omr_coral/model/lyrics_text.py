@@ -174,7 +174,7 @@ def _can_merge(a: Syl, b: Syl) -> bool:
 
 
 def place_verse(slots: list[Event], ocr: list[str | None], syls: list[Syl],
-                sung: list[bool] | None = None) -> list[tuple[int, str, str]]:
+                sung: list[bool] | None = None, stacked: bool = False) -> list[tuple[int, str, str]]:
     """Dynamic programming: assign syllables to slots. Returns [(slot, text, syllabic)].
 
     ocr[j]:  what the OCR read for this verse on slot j (None = nothing).
@@ -184,6 +184,28 @@ def place_verse(slots: list[Event], ocr: list[str | None], syls: list[Syl],
     """
     sung = sung or [True] * len(slots)
     n, m = len(syls), len(slots)
+    # past the last syllable the engine read for this verse (a few notes of margin: it may lose the
+    # last ones) the other verses sing a chorus this one does not: a syllable too many («que a»
+    # for «que‿a», the printed sinalefa not read) pushed the rest of the verse onto the chorus
+    # notes instead of joining two syllables
+    # Only with stanzas stacked under the notes (a piece written through, «Mi Dios majestuoso es»,
+    # loses more than a few syllables at its end).
+    seen = [j for j, o in enumerate(ocr) if o]
+    if stacked and len(seen) >= 4:
+        # the last syllable read that is this verse's text (≥2 in a row the same): Audiveris may have
+        # given this verse the chorus printed once under it («Tengo paz»: «Ten-go paz con mi…» as
+        # stanza 2), which does not count as read for it
+        from difflib import SequenceMatcher
+
+        theirs = [_norm(ocr[j].split(ELISION)[0]) for j in seen]
+        ours = [_norm(s.text) for s in syls]
+        runs = [b for b in SequenceMatcher(None, theirs, ours, autojunk=False).get_matching_blocks() if b.size >= 2]
+        last = seen[runs[-1].a + runs[-1].size - 1] if runs else seen[-1]
+        # (more room after it, as much as the verse has left, was tried: 36 hymns worse, 20 better)
+        tail_from = last + 4
+    else:
+        tail_from = m
+    sung = [x and j < tail_from for j, x in enumerate(sung)]
     NEG = float("-inf")
     best = [[NEG] * (m + 1) for _ in range(n + 1)]
     back: list[list[tuple | None]] = [[None] * (m + 1) for _ in range(n + 1)]
@@ -281,16 +303,19 @@ def apply_lyrics_text(cs: ChoralScore, verses: list[list[Syl]]) -> list[Issue]:
     wide = None
     for n, syls in enumerate(verses, start=1):
         plan = plain
-        placed = place_verse(plan["slots"], [d.get(n) for d in plan["ocr"]], syls, plan["sung"])
+        placed = place_verse(plan["slots"], [d.get(n) for d in plan["ocr"]], syls, plan["sung"],
+                             stacked=len(verses) >= 2)
         if not placed:
             wide = wide or _slot_plan(cs, held=True)
             plan = wide
-            placed = place_verse(plan["slots"], [d.get(n) for d in plan["ocr"]], syls, plan["sung"])
+            placed = place_verse(plan["slots"], [d.get(n) for d in plan["ocr"]], syls, plan["sung"],
+                             stacked=len(verses) >= 2)
         if not placed:
             # slurs the engines saw where none is printed («Una es, Señor, mi petición»: 7 notes of
             # the stanza, so stanza 1 with its refrain «did not fit»): the notes under a slur too
             plan = _slot_plan(cs, held=True, slurs=True)
-            placed = place_verse(plan["slots"], [d.get(n) for d in plan["ocr"]], syls, plan["sung"])
+            placed = place_verse(plan["slots"], [d.get(n) for d in plan["ocr"]], syls, plan["sung"],
+                             stacked=len(verses) >= 2)
         if not placed:
             issues.append(Issue("letra", "error",
                                 f"La estrofa {n} del archivo de letra tiene {len(syls)} sílabas y solo hay "

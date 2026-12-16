@@ -61,15 +61,15 @@ def _fill_holes(bw: np.ndarray, max_area: float) -> np.ndarray:
     return out
 
 
-def detect_heads(gray: np.ndarray, staff_top: float, interline: float, x0: int, x1: int,
-                 staff_index: int = 0, line_thickness: int = 3) -> list[Head]:
-    il = interline
+def _blobs(gray: np.ndarray, staff_top: float, il: float, x0: int, x1: int, line_thickness: int):
+    """The head-shaped ink of a staff between x0 and x1: (count, labels, stats, band top, band left)
+    of the connected components left after steps 1-4, or None."""
     # From 2.7 interlines above the staff to 2.5 below: room for two ledger lines, not for lyrics.
     y0 = int(max(0, staff_top - 2.7 * il))
     y1 = int(min(gray.shape[0], staff_top + 6.5 * il))
     x0, x1 = max(0, int(x0)), min(gray.shape[1], int(x1))
     if x1 - x0 < il or y1 - y0 < il:
-        return []
+        return None
     band = gray[y0:y1, x0:x1]
     _, bw = cv2.threshold(band, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
 
@@ -85,17 +85,43 @@ def detect_heads(gray: np.ndarray, staff_top: float, interline: float, x0: int, 
 
     kw, kh = max(3, int(round(0.75 * il))), max(3, int(round(0.55 * il)))
     heads_only = cv2.morphologyEx(bw, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kw, kh)))
-
     n, labels, stats, _ = cv2.connectedComponentsWithStats(heads_only, connectivity=8)
+    return n, labels, stats, top, y0, x0
+
+
+_widths: dict[tuple, float] = {}
+
+
+def _head_width(gray: np.ndarray, staff_top: float, il: float, line_thickness: int) -> float:
+    """How wide one head is on this staff line, measured along the whole page width: a blurred scan
+    prints them fat («Cánticos de gozo»: ~1.8 interlines), and a fat head is not two heads of a
+    second side by side. Chords stacked in thirds count too (their width is one head)."""
+    key = (gray.ctypes.data, gray.shape, round(staff_top), round(il, 1))
+    if key not in _widths:
+        found = _blobs(gray, staff_top, il, 0, gray.shape[1], line_thickness)
+        ws = [] if found is None else [found[2][i][2] for i in range(1, found[0])
+                                       if 0.7 * il <= found[2][i][3] <= 4.5 * il and 0.8 * il <= found[2][i][2] <= 2.6 * il]
+        _widths[key] = float(np.median(ws)) if len(ws) >= 6 else il * 1.2
+    return _widths[key]
+
+
+def detect_heads(gray: np.ndarray, staff_top: float, interline: float, x0: int, x1: int,
+                 staff_index: int = 0, line_thickness: int = 3) -> list[Head]:
+    il = interline
+    found = _blobs(gray, staff_top, il, x0, x1, line_thickness)
+    if found is None:
+        return []
+    n, labels, stats, top, y0, x0 = found
     heads: list[Head] = []
 
     def add(cx: float, cy: float) -> None:
         step = int(round((cy - top) / (il / 2)))
         heads.append(Head(cx + x0, cy + y0, step, staff_index))
 
+    two = max(1.6 * il, 1.35 * _head_width(gray, staff_top, il, line_thickness))   # wider: two heads (a second)
     for i in range(1, n):
         x, y, w, h, area = stats[i]
-        if w < 0.8 * il or w > 2.6 * il or h < 0.7 * il:
+        if w < 0.8 * il or w > max(2.6 * il, 1.6 * two) or h < 0.7 * il:
             continue  # too thin (stems, beams, accidentals) or too wide
         fill = area / float(w * h)
         if fill < 0.35:
@@ -103,7 +129,7 @@ def detect_heads(gray: np.ndarray, staff_top: float, interline: float, x0: int, 
         if h > 2.0 * il and fill > 0.85 and w < 1.4 * il:
             continue  # a solid tall rectangle: thick (final) barline
         mask = labels[y:y + h, x:x + w] == i
-        if w > 1.6 * il:
+        if w > two:
             # A chord with a second: heads on both sides of the stem. Treat each half
             # as its own vertical stack.
             half = w // 2

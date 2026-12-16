@@ -55,11 +55,42 @@ def merge_pages(files: list[Path], out: Path) -> tuple[Path, list[str]]:
     merged, warnings = _concat(scores)
     out.parent.mkdir(parents=True, exist_ok=True)
     try:
-        merged.write("musicxml", fp=str(out))
-    except Exception as e:  # noqa: BLE001  (KeyError, StreamException «already found in this Stream»…)
+        _write_with_notation(merged, out)
+    except Exception as e:  # noqa: BLE001  (KeyError, StreamException «already found in this Stream»…, timeout)
         # music21 re-makes the notation on writing and breaks on some engine output (a note of
-        # voice 7 running past the bar into a measure without voice 7: KeyError '7'). The pages
-        # are already notated: write them as they are.
+        # voice 7 running past the bar into a measure without voice 7: KeyError '7'), or never ends
+        # (makeRests going round for half an hour on a homr reading of «Ven ¡oh Todopoderoso!»,
+        # Himnario Metodista 22). The pages are already notated: write them as they are.
         merged.write("musicxml", fp=str(out), makeNotation=False)
         warnings.append(f"Las páginas se unieron sin rehacer la notación ({type(e).__name__}).")
     return out, warnings
+
+
+WRITE_TIMEOUT = 90  # seconds; a normal write takes one or two
+
+
+def _write_with_notation(score: stream.Score, out: Path) -> None:
+    """The usual write (music21 re-makes the notation), on a copy in a thread that is given up after
+    WRITE_TIMEOUT seconds: the thread cannot be stopped, but it only writes to a temporary file and ends
+    with the process."""
+    import threading
+
+    tmp = out.with_name(out.stem + ".tmp" + out.suffix)
+    copy_ = copy.deepcopy(score)
+    result: dict = {}
+
+    def run():
+        try:
+            copy_.write("musicxml", fp=str(tmp))
+            result["ok"] = True
+        except Exception as e:  # noqa: BLE001
+            result["error"] = e
+
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    t.join(WRITE_TIMEOUT)
+    if t.is_alive():
+        raise TimeoutError(f"music21 no terminó de escribir en {WRITE_TIMEOUT} s")
+    if "error" in result:
+        raise result["error"]
+    tmp.replace(out)

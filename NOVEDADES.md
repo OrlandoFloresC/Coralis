@@ -8,6 +8,13 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 
 ## Próxima versión
 
+- **Fotos escaneadas que llegan al borde:** cuando el último pentagrama toca el borde de la foto, un lector se caía
+  y el himno salía sin letra y con el compás mal. Ahora Coralis deja un margen blanco alrededor de cada página.
+- **Himnos escritos para piano:** si el pentagrama de arriba va en acordes de piano, Coralis toma la melodía y escribe
+  contralto, tenor y bajo; si el piano va en el pentagrama de abajo («bajo – acorde»), conserva soprano y contralto y
+  escribe tenor y bajo. Se pueden quitar o cambiar en «Editar → 🎶 Completar las voces».
+- **Pista «Como un pianista»:** la mano izquierda sostiene el bajo cuando el coro se mueve sobre un mismo acorde y
+  pasa por una nota de en medio cuando el bajo salta, como hacen los pianistas de los himnarios.
 - **Himnos para voces de hombre:** cuando el pentagrama de arriba lleva la clave de sol con 8, las voces ya se llaman
   «Primer tenor, Segundo tenor, Barítono, Bajo» y los tenores salen con su clave de sol con 8, como en el himnario
   (puedes cambiarlo en «Nombres de las voces»). «🎶 Completar las voces» escribe las voces nuevas en el registro de

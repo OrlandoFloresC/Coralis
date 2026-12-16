@@ -718,6 +718,25 @@ def _fill_voices(voted, answers: dict, men: bool | None = None) -> bool:
     return True
 
 
+def _piano_hymn(cands) -> bool:
+    """A hymn printed for the piano: the upper staff in close three-note chords (the right hand), the bass
+    below (H. C. Benner's arrangements). Measured in Audiveris' readings (homr guesses chords less well):
+    77-99 % of the upper staff's chords have three notes there, 0-6 % in a choir's hymn."""
+    shares = sorted(c.score.three_on_top for c in cands if c.engine == "audiveris") or \
+        sorted(c.score.three_on_top for c in cands)
+    return bool(shares) and shares[len(shares) // 2] >= 0.5
+
+
+def _piano_below(cands) -> bool:
+    """The singers on the upper staff and a piano on the lower one («bass – chord», three or more notes at once:
+    no choir's tenor and bass do that). Songbooks of the 40s-60s (Lillenas «Joyas favoritas»: «Adelante debemos ir»,
+    «Conmigo estará», «Desde que Cristo me salvó»): 35-48 % of the lower staff's chords have three notes there,
+    none of 100 hymns of the Adventist hymnal has 30 % (2026-12-15)."""
+    shares = sorted(c.score.three_below for c in cands if c.engine == "audiveris") or \
+        sorted(c.score.three_below for c in cands)
+    return bool(shares) and shares[len(shares) // 2] >= 0.3
+
+
 def validate_run(run_dir: Path, cfg: dict) -> dict:
     base_cfg = cfg
     cfg = cfg_for(run_dir, cfg)
@@ -826,11 +845,52 @@ def validate_run(run_dir: Path, cfg: dict) -> dict:
         decided |= corrections.apply_rhythm(voted, generated)
         decided |= corrections.apply_edits(voted, generated)
         corrections.apply_voice_lyrics(voted, answers)   # words typed in those voices
+    piano = _piano_hymn(cands)
+    below = not piano and _piano_below(cands)
+    if (piano or below) and "fill" not in answers and not answers.get("piano_melody"):
+        # printed for the piano: its chords are not the choir's parts. The tune (top note) is kept and
+        # «Completar las voces» writes alto, tenor and bass (the user chose this, 2026-12-15); with the piano
+        # only below, the soprano and alto printed above are kept and it writes tenor and bass. Once only:
+        # if the user takes them away («Quitar»), they are not made again
+        fill = ["alto", "tenor", "bass"] if piano else ["tenor", "bass"]
+        answers["fill"] = {"voices": fill, "mode": "auto", "pending": True, "group": "auto"}
+        answers["piano_melody"] = True
+    if piano:
+        vote_issues.append(Issue("estructura", "info",
+                                 "Este himno está escrito para piano (acordes de tres notas en el pentagrama de "
+                                 "arriba): se tomó la melodía y Coralis escribió contralto, tenor y bajo. Se "
+                                 "pueden quitar o cambiar en «Editar → Completar las voces»."))
+    elif below:
+        vote_issues.append(Issue("estructura", "info",
+                                 "El pentagrama de abajo es de piano (acordes de tres notas): se tomaron soprano y "
+                                 "contralto del de arriba y Coralis escribió tenor y bajo. Se pueden quitar o cambiar "
+                                 "en «Editar → Completar las voces»."))
+    piano = piano or below
     if _fill_voices(voted, answers, men):   # «Completar las voces»: made once, then kept as notes written by hand
         corrections.save(run_dir, answers)
         # completed for men (chosen, or a low tune): the parts are named Primer tenor, Segundo tenor…
         if _set_men(run_dir, _men_for(men, answers["fill"])):
             cfg = cfg_for(run_dir, base_cfg)
+    if piano:
+        # what the readings said of the voices Coralis wrote, and the noteheads of the piano's chords (one
+        # more than the choir's voices), no longer matter
+        from .voting.vote import _VOICE_ES
+
+        made = set((answers.get("fill") or {}).get("voices") or [])
+        kept = []
+        for i in vote_issues:
+            if i.rule == "sintesis" or i.voice in made:
+                continue
+            if i.rule == "votacion" and i.voice is None and i.measure is not None:
+                # «the readings disagree (soprano 3/10, contralto 3/10 …)»: only the tune's counts now
+                parts = re.findall(r"([^(,]+?) (\d+(?:\.\d+)?/\d+(?:\.\d+)?)", i.message)
+                left = [f"{name.strip()} {n}" for name, n in parts
+                        if name.strip() not in {_VOICE_ES[v] for v in made}]
+                if not left:
+                    continue
+                i.message = f"Las lecturas no se ponen de acuerdo ({', '.join(left)} votos para la versión elegida)."
+            kept.append(i)
+        vote_issues = kept
     # Readings disagreed, but the image confirms the chosen version: not doubtful anymore.
     confirmed = {m.index for m in voted.measures
                  if m.synth is not None and m.synth.similarity >= cfg.get("synthesis", {}).get("confirm", 0.95)}
@@ -901,8 +961,10 @@ def validate_run(run_dir: Path, cfg: dict) -> dict:
     # what the review window shows: every measure with its signs and its crop of the image
     (run_dir / "compases.json").write_text(json.dumps([
         {"index": m.index, "label": m.label, "system": m.system,
-         "crop": f"report/img/m{m.index:03d}.png", "marks": corrections.marks_json(m.marks)}
-        for m in voted.measures], ensure_ascii=False), encoding="utf-8")
+         "crop": f"report/img/m{m.index:03d}.png", "marks": corrections.marks_json(m.marks),
+         # where the measure is in the image (for tools that read what is printed over it, e.g. chord names)
+         "geometry": m.geometry, "geometry_dir": str(m.geometry_dir) if m.geometry_dir else None}
+        for m in voted.measures], ensure_ascii=False, default=list), encoding="utf-8")
     result["digital_xml"] = str(digital_xml)
     (run_dir / "final.txt").write_text(voices_xml.name, encoding="utf-8")
     return result

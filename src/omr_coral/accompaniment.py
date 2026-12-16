@@ -707,6 +707,20 @@ def style_pianist(data: dict, segs: list[dict], melody: bool = True, variant: in
                     alt = b - 12 if b - 12 >= 33 else b + 12
         last = any(s["start"] < e - _EPS and s["end"] >= e - _EPS for e in lasts)
         pieces = _pieces(s, measures)
+        whole = any(s["start"] <= m["start"] + _EPS and s["end"] >= m["start"] + m["length"] - _EPS for m in measures
+                    if m["length"] and s["start"] < m["start"] + m["length"] and m["start"] < s["end"])
+        if variant != 3 and len(pieces) > 1 and whole and any(s["start"] + _EPS < n["start"] < s["end"] - _EPS for n in sung):
+            # a chord that fills the measure while the choir moves over it: the pianists hold one bass (12-18 % of
+            # their measures under the choir against 6-9 % here; scanned songbooks and «Voces reunidas», 2026-12-15).
+            # Where the choir holds too, the bass goes on root – fifth: one of the two keeps the music moving
+            held = []
+            for a, d, first in pieces:
+                if held and _measure_at(measures, a) is _measure_at(measures, held[-1][0]):
+                    held[-1] = (held[-1][0], held[-1][1] + d, held[-1][2])
+                else:
+                    held.append((a, d, first))
+            pieces = held
+            alt = None
         if variant != 3 and prev_bass is not None and prev_bass == b:
             # the bass would strike the same note again under a new chord: every other time an octave away
             # (where the pianists' octave leaps are: chords change every beat or two in a hymn)
@@ -723,7 +737,41 @@ def style_pianist(data: dict, segs: list[dict], melody: bool = True, variant: in
             octave = variant == 2 or (first and (round(a, 6) in firsts or last))
             if octave and x - 12 >= 33:
                 out.append(_note(a, d, x - 12, 0.45, "lh"))
+    if variant != 3:
+        out = _walk_thirds(out, measures)
     return out
+
+
+def _walk_thirds(notes: list[dict], measures: list[dict]) -> list[dict]:
+    """Where the left hand's bass leaps a third to its next note, its last eighth walks there by step (a note
+    of the key in between). The pianists of the scanned songbooks and «Voces reunidas» move the bass by step
+    23-34 % of the time; their busiest left-hand measures are mostly quarters with one eighth before the next
+    bass (2026-12-15). Only after a note of a beat or more, so the walk never crowds the bass."""
+    lh = [n for n in notes if n.get("hand") == "lh"]
+    starts = sorted({round(n["start"], 6) for n in lh})
+    group = {t: [n for n in lh if abs(n["start"] - t) < _EPS] for t in starts}
+    added = []
+    for t, u in zip(starts, starts[1:]):
+        here, nxt = group[t], group[u]
+        if not all(abs(n["start"] + n["dur"] - u) < _EPS for n in here):
+            continue   # the bass stops before the next one (a rest, a held note): nothing to walk
+        m = _measure_at(measures, t)
+        if u - t < beat_q(m["time"]) - _EPS or u - t < 1 - _EPS:
+            continue
+        low, goal = min(n["midi"] for n in here), min(n["midi"] for n in nxt)
+        if not 3 <= abs(goal - low) <= 4:
+            continue
+        key = _measure_at(measures, u - 0.5).get("key", 0)
+        step = 1 if goal > low else -1
+        mid = next((x for x in (low + 2 * step, low + step) if (x - tonic_pc(key)) % 12 in _MAJOR
+                    and 0 < abs(x - low) < abs(goal - low)), None)
+        if mid is None:
+            continue
+        lowest = min(here, key=lambda n: n["midi"])
+        for n in here:
+            n["dur"] = u - 0.5 - n["start"]
+        added.append(dict(lowest, start=u - 0.5, dur=0.5, midi=mid, vel=min(lowest.get("vel", 0.45), 0.42)))
+    return notes + added
 
 
 def _modern_hits(d: float, comp: bool, beats_in: float, variant: int) -> list[float]:

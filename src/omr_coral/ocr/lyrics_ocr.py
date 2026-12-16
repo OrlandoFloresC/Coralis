@@ -191,6 +191,55 @@ def read_rows(run_dir: Path) -> list[list[list]] | None:
     return out if any(r for rows in out for r in rows) else None
 
 
+def _syllables(text: str) -> int:
+    return len([x for x in re.split(r"[\s\-‿]+", _NUMBER.sub("", text)) if re.search(r"\w", x)])
+
+
+def _refrain_in_middle(rows: list[list[list]]) -> list[list[list]]:
+    """A chorus that starts in a system whose stanza lines end in it: the hymnal prints its words
+    once, centred among the stanza lines («Contemplé la gloria»: «ven-ce-dor.» on lines 1 and 3,
+    «ven-ce-dor. ¡Glo-ria, glo-ria, a-le-lu-ya!» on line 2), and the next system has one line.
+    Read as it stands, the chorus start went to stanza 2 only and the others lost it. When one line
+    that is not the first is clearly the longest, the others end together, and it has a stop
+    (. ! ? ; :) where they end, what follows the stop goes to the chorus line of the next system."""
+    import statistics
+
+    out = [[list(r) for r in sys_rows] for sys_rows in rows]
+    for i, sys_rows in enumerate(out[:-1]):
+        top = [r for r in sys_rows if not r[2]]
+        if len(top) < 2 or len([r for r in out[i + 1] if not r[2]]) != 1:
+            continue
+        n = [_syllables(r[0]) for r in top]
+        k = max(range(len(n)), key=lambda j: n[j])
+        others = [n[j] for j in range(len(n)) if j != k]
+        if k == 0 or n[k] < max(others) + 3 or max(others) - min(others) > 2:
+            continue
+        med = statistics.median(others)
+        cuts, count, acc = [], 0, ""
+        for part in re.split(r"([\s\-‿]+)", top[k][0]):
+            acc += part
+            if re.search(r"\w", part):
+                count += 1
+                if re.search(r"[.!?;:]$", part):
+                    cuts.append((count, len(acc)))
+        cuts = [c for c in cuts if abs(c[0] - med) <= 1.5 and n[k] - c[0] >= 3]
+        if not cuts:
+            continue
+        cut = min(cuts, key=lambda c: abs(c[0] - med))[1]
+        head, tail = top[k][0][:cut].strip(), top[k][0][cut:].strip()
+        # the same words on another line of the system: every stanza sings its own «¡Glo-ria a
+        # Dios…!» there («Tengo paz»), it is no chorus printed once
+        start = " ".join(_syls(tail)[:3])
+        if any(start and start in " ".join(_syls(r[0])) for j, r in enumerate(top) if j != k):
+            continue
+        top[k][0] = head
+        # to the start of the chorus line that follows (not onto line 1: a longer line 1 can then
+        # look like another stanza and be matched with it, «Embajador soy de mi Rey»)
+        chorus = next(r for r in out[i + 1] if not r[2])
+        chorus[0] = tail + " " + chorus[0].lstrip()
+    return out
+
+
 def rows_for(run_dir: Path) -> list[list[list]] | None:
     """read_rows, cached in the run folder (FILE, JSON)."""
     import json
@@ -206,11 +255,11 @@ def rows_for(run_dir: Path) -> list[list[list]] | None:
             def again(t: str) -> str:
                 m = _NUMBER.match(t)
                 return (m.group(0) if m else "") + clean(_NUMBER.sub("", t))
-            return [[[again(r[0]), *r[1:]] for r in sys_rows] for sys_rows in rows]
+            return _refrain_in_middle([[[again(r[0]), *r[1:]] for r in sys_rows] for sys_rows in rows])
     found = read_rows(run_dir)
     if found:
         cache.write_text(json.dumps(found, ensure_ascii=False, indent=1), encoding="utf-8")
-    return found
+    return _refrain_in_middle(found) if found else found
 
 
 # --------------------------------------------------------------------------- matching with Audiveris
@@ -244,12 +293,14 @@ def stanzas(rows: list[list[list]], audiveris: list[list[str]]) -> list[str] | N
         return None
     parts: dict[int, list[str]] = {n: [] for n in range(1, n_verses + 1)}
     matched_rows = 0
+    refrain = False   # the system before was the refrain: one line, stanza 1
     for sys_rows in rows:
         found: dict[int, int] = {}       # row → stanza
         loose: list[int] = []
         upper = [r for r in sys_rows if not (len(r) > 2 and r[2])]
         below = [r for r in sys_rows if len(r) > 2 and r[2]]
         texts = [r[0] for r in upper]
+        real = sum(len(_syls(t)) >= 3 for t in texts)   # a speck read as «A I» is no line
         for k, text in enumerate(texts, start=1):
             m = _NUMBER.match(text)
             if m and 1 <= int(m.group(1)) <= n_verses:
@@ -258,13 +309,28 @@ def stanzas(rows: list[list[list]], audiveris: list[list[str]]) -> list[str] | N
             row = _syls(text)
             scores = [_overlap(row, [_norm(t[0]) for t in v]) for v in audiveris]
             best = max(scores)
-            if best >= 0.4:
+            if len(texts) == 1 and n_verses >= 2 and (scores[0] >= 0.4 or refrain):
+                # the only (real) line of a system after stacked stanzas: the refrain everyone sings, printed
+                # once; it goes with stanza 1 even if Audiveris gave it to another («Tengo paz»)
+                found[k] = 1
+            elif best >= 0.4:
                 # a refrain line matches several stanzas: its place decides
                 close = [n for n, sc in enumerate(scores, start=1) if sc >= best - 0.05]
                 found[k] = k if k in close else close[0]
             else:
                 loose.append(k)
+        # two lines of a system sent to one stanza while their own place is free: the same words in
+        # several stanzas («¡Gloria a Dios…!» ends stanzas 2 and 3), or a number misread («4.» read as
+        # «1.» in «Eterno galardón»): the place decides
+        for k in sorted(found):
+            n = found[k]
+            numbered = [j for j, v in found.items() if v == n and _NUMBER.match(texts[j - 1])]
+            if _NUMBER.match(texts[k - 1]) and len(numbered) < 2:
+                continue   # its printed number wins over a line placed there by its words
+            if n != k and k <= n_verses and k not in found.values() and sum(v == n for v in found.values()) > 1:
+                found[k] = k
         in_order = all(n == k for k, n in found.items())
+        refrain = real == 1 and n_verses >= 2 and [n for k, n in found.items() if len(_syls(texts[k - 1])) >= 3] == [1]
         for k in loose:
             if in_order and k <= n_verses and k not in found.values() and (
                     "-" in texts[k - 1] or len(texts[k - 1].split()) >= 4):

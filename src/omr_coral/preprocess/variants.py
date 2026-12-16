@@ -20,6 +20,7 @@ import numpy as np
 
 ALL_VARIANTS = ("original", "enderezada", "limpia", "binaria", "contraste", "escala")
 MIN_INTERLINE = 11  # px; Audiveris refuses smaller interlines: only then enlarge the whole page
+MARGIN = 80  # px of white added round every page (see make_variants)
 
 
 def _read(path: Path) -> np.ndarray:
@@ -110,6 +111,11 @@ def make_variants(page: Path, out_root: Path, names: list[str], target_interline
     if il and il < MIN_INTERLINE:
         f = target_interline / il
         gray = cv2.resize(gray, None, fx=f, fy=f, interpolation=cv2.INTER_CUBIC)
+    # A white margin all round: when a staff touches the edge of the scan (the last bass staff of
+    # a photographed page), Audiveris fails with an ArrayIndexOutOfBoundsException in its grid
+    # step and the whole reading is lost (66 readings of a scanned songbook). Every variant gets
+    # it, so the coordinates of every engine still refer to the variant images.
+    gray = cv2.copyMakeBorder(gray, MARGIN, MARGIN, MARGIN, MARGIN, cv2.BORDER_CONSTANT, value=255)
     out: dict[str, Path] = {}
     angle = estimate_skew(gray)
     straight = rotate(gray, angle) if abs(angle) >= 0.15 else gray
