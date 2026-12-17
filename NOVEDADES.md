@@ -6,7 +6,7 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
-## Próxima versión
+## 0.20.0 — diciembre de 2026
 
 - **Fotos escaneadas que llegan al borde:** cuando el último pentagrama toca el borde de la foto, un lector se caía
   y el himno salía sin letra y con el compás mal. Ahora Coralis deja un margen blanco alrededor de cada página.
