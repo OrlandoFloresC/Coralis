@@ -108,7 +108,33 @@ _WORD = re.compile(r"[\wáéíóúüñÁÉÍÓÚÜÑ'’-]+[.,;:!?»”\"]*|[¡�
 
 
 def verse_syllables(text: str) -> list[Syl]:
+    """The syllables of a stanza. A sinalefa the user wrote («di-je‿a», «Y‿en») is one syllable, on one
+    note: written by hand it is what is printed (in «El Alfarero» «tar___ Y‿en un» put the «Y» on the
+    note that only holds «tar» when it was left to the placement to choose)."""
     text = re.sub(r"^\s*\d+\s*[.)-]\s*", "", text)  # leading verse number "1." / "2)"
+    if "‿" not in text:
+        return _plain_syllables(text)
+    out: list[Syl] = []
+    for chunk in re.split(r"(\S*‿\S*)", text):
+        if "‿" not in chunk:
+            out += _plain_syllables(chunk)
+            continue
+        joined: list[Syl] = []
+        for part in chunk.split("‿"):
+            syls = _plain_syllables(part)
+            if not syls:
+                continue
+            if joined:
+                a, b = joined.pop(), syls[0]
+                role = ("single" if a.word_start and b.word_end else "begin" if a.word_start
+                        else "end" if b.word_end else "middle")
+                syls[0] = Syl(a.text + "‿" + b.text, role, a.word_start, b.word_end)
+            joined += syls
+        out += joined
+    return out
+
+
+def _plain_syllables(text: str) -> list[Syl]:
     out: list[Syl] = []
     pending_prefix = ""
     for tok in _WORD.findall(text):

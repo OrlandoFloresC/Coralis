@@ -29,6 +29,7 @@ if _vlibs.is_dir():
 
 hiddenimports = collect_submodules("omr_coral") + collect_submodules("music21")
 hiddenimports = [h for h in hiddenimports if not h.startswith("music21.corpus.") and ".test" not in h]
+hiddenimports += ["imageio_ffmpeg", "imageio_ffmpeg.binaries"]   # ffmpeg (its hook copies the program)
 if sys.platform == "darwin":   # Apple's text recognizer (the lyrics read by Coralis itself)
     hiddenimports += ["Vision", "Foundation", "objc", "Quartz", "ScreenCaptureKit", "AVFoundation", "CoreMedia"]
 if sys.platform == "win32":    # Windows' text recognizer (Windows.Media.Ocr), same use
@@ -64,7 +65,7 @@ if sys.platform == "darwin":
         info_plist={
             "CFBundleName": "Coralis",
             "CFBundleDisplayName": "Coralis",
-            "CFBundleShortVersionString": "0.20.0",
+            "CFBundleShortVersionString": "0.21.0",
             "NSHighResolutionCapable": True,
             "LSMinimumSystemVersion": "12.0",
             "NSDocumentsFolderUsageDescription": "Coralis guarda las partituras convertidas en Documentos/Coralis.",

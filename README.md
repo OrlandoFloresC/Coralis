@@ -217,9 +217,14 @@ Los sonidos de **órgano de tubos**, **cuerdas** (chelos, violas y violines), **
 de [VCSL](https://github.com/sgossner/VCSL) y [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) de
 **Versilian Studios**, de dominio público ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)). Van recortadas
 y comprimidas en `src/omr_coral/gui/instruments/` (las prepara `tools/instrumentos.py`).
+La **guitarra** de «Para mi voz» es «Spanish classical guitar» del proyecto
+[FreePats](https://freepats.zenvoid.org/Guitar/acoustic-guitar.html), también de dominio público (CC0).
 
 Para guardar el audio en mp3 se usa [lamejs](https://github.com/zhuker/lamejs) (un port de LAME a JavaScript),
 bajo licencia GNU LGPL 3.0, incluido en `src/omr_coral/gui/lame.min.js`.
+
+La copia de cada video para WhatsApp la hace [FFmpeg](https://ffmpeg.org) (GPL), que llega con el paquete
+[imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) y corre como un programa aparte.
 
 **Respeta los derechos de autor de las partituras que conviertas.** Coralis no incluye partituras;
 las pruebas usan solo ejemplos de dominio público.

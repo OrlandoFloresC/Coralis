@@ -986,13 +986,18 @@ def _words_as_lyrics(systems: list[dict], issues: list[Issue]) -> None:
                                 f"({len(heights)} renglón(es), {placed} sílabas)."))
 
 
+# the page footer: rights (the whole line goes) and the credits of who wrote it out or where it comes from
+# («Fuente: tutorial de …; adaptación vocal de la partitura facilitada», «El Alfarero»; «www.vocesreunidas.com»):
+# words never sung. A credit can share a line with sung words («Es exaltado»): then only it goes.
 _COPYRIGHT = re.compile(r"©|\(c\)|copy|right|reserv|derechos|todos los", re.IGNORECASE)
+_CREDIT = re.compile(r"fuente:|adaptaci[oó]n|partitura|tutorial|transcripci[oó]n|www\.|\.com\b|\.org\b", re.IGNORECASE)
 
 
 def _drop_copyright_lines(systems: list[dict], issues: list[Issue]) -> None:
     """The page footer read as a lyric line («Spanish translation © Copyright 1968 by Geo. P. Simmonds.
     All Rights Reserved» on the notes of the last system): a line of a system with «©», «Copyright»,
-    «Rights Reserved» or «derechos reservados» in it is not sung."""
+    «Rights Reserved» or «derechos reservados» in it is not sung; nor one with the credits of a footer
+    («adaptación … de la partitura facilitada»)."""
     for si, s in enumerate(systems, start=1):
         lines: dict[int, list[str]] = {}
         for row in s["rows"]:
@@ -1001,6 +1006,24 @@ def _drop_copyright_lines(systems: list[dict], issues: list[Issue]) -> None:
                     for n, (t, _) in d.items():
                         lines.setdefault(n, []).append(t)
         bad = [n for n, ts in lines.items() if _COPYRIGHT.search(" ".join(ts).replace("-", ""))]
+        # a credit: the whole line when it has no word split in syllables (sung words are: «Gran-de»),
+        # else only the syllables of the credit
+        sung = {n for row in s["rows"] for st in row for d in st.lyrics.values() for n, (_, syl) in d.items()
+                if syl in ("begin", "middle", "end")}
+        for n, ts in lines.items():
+            if n in bad or not _CREDIT.search(" ".join(ts).replace("-", "")):
+                continue
+            if n not in sung:
+                bad.append(n)
+                continue
+            for row in s["rows"]:
+                for st in row:
+                    for off in list(st.lyrics):
+                        t = st.lyrics[off].get(n)
+                        if t and _CREDIT.search(t[0]):
+                            del st.lyrics[off][n]
+                        if not st.lyrics[off]:
+                            del st.lyrics[off]
         if not bad:
             continue
         for row in s["rows"]:

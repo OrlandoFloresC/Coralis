@@ -1,7 +1,8 @@
 """Build the sounds of the track's instruments (organ, strings, flute, brass, woodwinds, harp, timpani) for Coralis' player.
 
 The recordings are CC0 (public domain): «VCSL» (pipe organ) and «VSCO 2 Community Edition» (strings,
-flute), by Versilian Studios — https://github.com/sgossner/VCSL, https://github.com/sgossner/VSCO-2-CE.
+flute), by Versilian Studios — https://github.com/sgossner/VCSL, https://github.com/sgossner/VSCO-2-CE; the guitar
+(«Spanish classical guitar», CC0) from FreePats — https://freepats.zenvoid.org/Guitar/acoustic-guitar.html.
 Each one is measured (its real note, where it starts, its steady part), cut to a few seconds, made mono
 and encoded as mp3; the player stretches long notes by playing the steady part again with crossfades.
 
@@ -33,9 +34,10 @@ SPEC = {
     "bassoon": (["bassoon"], 4.0, 0.3, 80, 32, 75),
     "harp":    (["harp"], 4.0, 0.15, 80, 26, 104),
     "timpani": (["timpani"], 3.5, 0.15, 80, 36, 60),
+    "guitar":  (["guitar"], 3.5, 0.12, 80, 36, 88),
 }
 # plucked or struck: the sound dies away by itself (no even loudness, the player does not loop it)
-PLUCKED = {"harp", "timpani"}
+PLUCKED = {"harp", "timpani", "guitar"}
 # a section only in its own register (the violas would cover the violins' notes otherwise)
 REGISTER = {"cello": (33, 57), "viola": (55, 66), "violin": (67, 91)}
 CREDIT = {
@@ -43,6 +45,7 @@ CREDIT = {
     "pedal": "Pedal del órgano: «VCSL» de Versilian Studios (dominio público, CC0).",
     "strings": "Cuerdas: «VSCO 2 Community Edition» de Versilian Studios (dominio público, CC0).",
     "flute": "Flauta: «VSCO 2 Community Edition» de Versilian Studios (dominio público, CC0).",
+    "guitar": "Guitarra española: «Spanish classical guitar» del proyecto FreePats (dominio público, CC0).",
     **{k: f"{v}: «VSCO 2 Community Edition» de Versilian Studios (dominio público, CC0)." for k, v in {
         "trumpet": "Trompeta", "horn": "Corno", "trombone": "Trombón", "tuba": "Tuba", "oboe": "Oboe",
         "clarinet": "Clarinete", "bassoon": "Fagot", "harp": "Arpa", "timpani": "Timbales"}.items()},
@@ -166,7 +169,9 @@ def main() -> None:
     for name in (sys.argv[2:] or SPEC):
         s = build(src, name)
         body = {str(m): {"src": v["src"], "loop": v["loop"], "cents": v["cents"]} for m, v in sorted(s.items())}
-        js = (f"// {CREDIT[name]}\n// https://github.com/sgossner/VCSL · https://github.com/sgossner/VSCO-2-CE\n"
+        url = ("https://freepats.zenvoid.org/Guitar/acoustic-guitar.html" if name == "guitar"
+               else "https://github.com/sgossner/VCSL · https://github.com/sgossner/VSCO-2-CE")
+        js = (f"// {CREDIT[name]}\n// {url}\n"
               f"// Hecho con tools/instrumentos.py: una grabación por nota medida, recortada, mono, mp3.\n"
               f"window.CORALIS_SOUNDS = window.CORALIS_SOUNDS || {{}};\n"
               f"window.CORALIS_SOUNDS[{json.dumps(name)}] = {json.dumps(body)};\n")

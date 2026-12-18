@@ -161,3 +161,10 @@ def test_a_voice_with_its_own_words():
     sung = lambda v: [e.lyrics[1] for e in out.measures[0].voices[v] if e.lyrics]
     assert sung("bass") == [("a", "begin"), ("mén", "end")]
     assert sung("soprano") == [("Glo", "begin"), ("ria", "end")] and sung("tenor") == sung("soprano")
+
+
+def test_written_sinalefa_is_one_syllable():
+    from omr_coral.model.lyrics_text import verse_syllables
+    syls = [s.text for s in verse_syllables("que-bran-tar Y‿en un va-so, di-je‿a mi Se-ñor")]
+    assert "Y‿en" in syls and "je‿a" in syls and "Y" not in syls
+    assert [s.text for s in verse_syllables("Su-bli-me gra-cia")] == ["Su", "bli", "me", "gra", "cia"]

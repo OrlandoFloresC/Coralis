@@ -136,6 +136,11 @@ En «Escuchar», el botón **«⬇ Guardar…»** pregunta dos cosas:
     cantante el suyo;
   - para PDF, partitura y MIDI: **las 4 voces**, **solo una voz** o **cada voz en su propio archivo**.
 
+Cada video sale además en una **copia para WhatsApp y celulares**, «… (WhatsApp).mp4», más ligera (unos 2 MB por
+minuto) y con la imagen pareja: la normal se ve bien en la computadora, pero WhatsApp la vuelve a comprimir y sale
+movida. Coralis la hace solo, en unos segundos, después de guardar el video. Si no quieres el clic del metrónomo en el
+video, quítalo antes de grabar.
+
 Todo sale con el **tono, la velocidad y el metrónomo** que tengas puestos, y se guarda en la carpeta del himno
 sin preguntar dónde. Coralis dice el nombre del archivo y ofrece **«Abrir carpeta»**. Los nombres dicen qué son:
 «Castillo Fuerte - Alto (2 semitonos más alto).pdf», «Castillo Fuerte - Bajo destacada.mp3».
@@ -233,6 +238,11 @@ En el menú **«🧰 Más herramientas ▾»**, arriba a la derecha del editor:
   tenor, Segundo tenor, Barítono, Bajo). Se usan en la partitura, al escuchar, en los videos y en los nombres de
   los archivos. Si el himno es para voces de hombre (clave de sol con un 8 abajo), Coralis ya pone esos nombres
   solo; aquí puedes cambiarlos.
+- **⇤ Juntar compases con mucho silencio:** donde lo que se canta en un compás cabe en el silencio del compás
+  anterior (en el mismo lugar), Coralis te enseña esos pares con su imagen y tú marcas cuáles juntar: se quita un compás
+  de silencio y la letra va con sus notas. Nunca junta el final de una estrofa con el coro (ni al revés), ni donde hay
+  repeticiones, casillas, segno o coda, ni donde cambia la cifra o la armadura. Normalmente se guarda como un himno
+  nuevo, «(compases juntados)», y el original se queda igual. Ojo: con una grabación original ya no coincidirá.
 - **🎶 Completar las voces:** para un canto escrito para solista, dúo o trío. Coralis marca las voces que faltan
   (las vacías y las que solo copian la melodía) y tú eliges cuáles escribir. Elige los acordes de cada tiempo y
   escribe esas voces cantando con la melodía y con su misma letra, como en los himnos a cuatro voces (lo aprendió
@@ -572,6 +582,41 @@ arriba y la lección a la izquierda; «◀ Anterior / Siguiente ▶» al final d
   para el empaste, y **vocalises con el piano**: eliges el ejercicio, tu voz, desde y hasta qué nota, la dirección
   (subir, bajar o las dos) y la velocidad. El piano puede tocar la melodía, dar solo el acorde (a capella), dar solo
   el primer acorde para que encuentres el siguiente tono de oído, o comprobar la última nota.
+
+## Para mi voz
+
+El botón **«🎤 Para mi voz»** (arriba, en la pantalla de inicio) es para quien quiere ensayar SU parte de un himno
+que ya está en Coralis.
+
+1. **¿Quién canta?** Elige tu voz (soprano, contralto, tenor, barítono o bajo); se recuerda para la próxima vez.
+   **¿Cuántos cantan?** Si son 2, 3 o 4, escribe el nombre y la voz de cada uno: Coralis busca un tono para todos y
+   reparte las partes (quién canta la melodía, quién la segunda o las voces escritas, cada uno en la octava que le
+   queda), sin cruzar las voces. Te da 3 repartos; «▶ Escuchar» toca todas las partes fuertes y el resto suave, y en
+   «⬇ Guardar…» sacas el mp3 de todos juntos o de una persona sola, o la **partitura del reparto**: un pentagrama
+   por persona con su nombre, su parte y la letra, y los acordes encima (también la ves en «Ver la partitura»).
+   **¿Con qué acompañas?** Si no tocas: con las 4 voces de fondo (para aprender tu parte), con la pista de Coralis
+   o tu voz sola. Si tocas la guitarra como **acompañamiento principal**, la guitarra manda: la pista solo pone un bajo
+   y cuerdas suaves, lejos del registro de la guitarra, y la hoja sale con acordes completos. Como **acompañamiento
+   secundario** manda la pista de Coralis (la que dejaste en «Crear pista», o la recomendada) y la hoja sale sencilla.
+   Con **«Que suene una guitarra con los acordes»** una guitarra de Coralis toca los acordes de la hoja (el bajo en el
+   primer tiempo y un rasgueo en los demás), para oír cómo suena o para cantar con ella si no tocas tú.
+2. Elige el himno. Coralis mide qué te queda bien en tu voz y marca con ✓ lo que mejor te queda: la melodía, **la
+   melodía una octava abajo** (o arriba, si la canta un hombre), la melodía en otro tono, una **segunda voz** en
+   terceras y sextas, la misma **en décimas** (una octava más abajo, para voces graves) o las voces escritas del himno.
+   Cada una dice cuánto te queda en tu voz y de qué nota a qué nota va.
+3. **«▶ Escuchar»** abre el reproductor con **«Mi voz»** destacada y las otras voces más suaves. Ahí puedes cambiar
+   la velocidad y el tono, y en «⬇ Guardar…» sacar el mp3 (con las demás voces o tu voz sola), el **MIDI** (una pista
+   por voz, para un programa de música o un teclado) o la **partitura de tu voz**
+   con la letra y los acordes encima, para abrirla en MuseScore. «Ver la partitura» muestra TU parte, en su clave.
+   En **«Acompañamiento»** (en el mismo reproductor) dice qué está sonando y lo cambias sin salir: las 4 voces, la
+   pista de Coralis, el apoyo para una guitarra en vivo o tu voz sola, con o sin la guitarra de Coralis. Con la pista
+   aparece **«Ajustar esta pista»**: lo que cambies ahí se oye ya en el tono de tu voz y queda como la pista del himno.
+4. **Letra con acordes (guitarra):** la letra con el nombre del acorde encima, sacado de las cuatro voces. **Sencilla**
+   (acordes de tres notas, pocos por compás) o **completa** (séptimas e inversiones como Sol/Si), en español (Do, Re…)
+   o en inglés (C, D…), con **cejilla** para tocar con posiciones fáciles, y en el tono que quieras (− / +).
+   «⬇ Guardar» la deja como texto en la carpeta del himno.
+
+Los acordes los deduce Coralis: revísalos con tu oído antes de tocarlos en público.
 
 ## 9. Dónde se guarda todo
 

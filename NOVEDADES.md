@@ -6,6 +6,29 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.21.0 — diciembre de 2026
+
+- **Para mi voz:** en el reproductor dice qué suena y se cambia ahí el acompañamiento; con la pista se ajusta ahí
+  mismo, en el tono de tu voz. «Ver la partitura» muestra tu parte (con el piano, si hay pista). «⬇ Guardar…» guarda
+  también el **video** (la letra de tu parte tipo karaoke) y el **PDF** de tu parte. La hoja de acordes sale en el
+  tono de tu voz. Las notas en otro tono salen bien escritas (re♯ en Si).
+- **Videos para WhatsApp:** cada video sale también como «… (WhatsApp).mp4», más ligero y con la imagen pareja
+  (el normal salía movido al mandarlo por WhatsApp).
+- **⇤ Juntar compases con mucho silencio** (en «✎ Editar → 🧰 Más herramientas»): donde lo que se canta en un compás
+  cabe en el silencio del anterior, eliges qué pares juntar; se guarda como un himno nuevo y el original no cambia.
+  Nunca entre estrofa y coro.
+- **🎤 Para mi voz** (pantalla nueva): eliges tu voz y un himno, y Coralis te sugiere qué cantar según tu rango (la
+  melodía, una octava abajo o arriba, en otro tono, una segunda voz en terceras o en décimas, o las voces escritas),
+  lo toca con tu parte destacada y saca la **letra con acordes para guitarra** (sencilla o completa, con cejilla, en
+  el tono que quieras) y la **partitura de tu voz con los acordes encima**. También puedes poner tu propio rango
+  (tu nota más grave y la más aguda).
+  «¿Con qué acompañas?»: las 4 voces de fondo, la pista de Coralis, tu voz sola, o si tocas la guitarra, como
+  acompañamiento principal (la pista solo apoya con bajo y cuerdas) o secundario (manda la pista).
+  Y una **guitarra** que toca los acordes de la hoja (grabaciones de guitarra española de FreePats, de dominio público).
+  **Varias personas** (2 a 4): Coralis busca un tono para todos y reparte quién canta cada parte, con la partitura del
+  reparto (un pentagrama por persona, con la letra y los acordes).
+  Todo se puede guardar también en **MIDI** (una pista por voz, en el tono y la velocidad de ahora).
+
 ## 0.20.0 — diciembre de 2026
 
 - **Fotos escaneadas que llegan al borde:** cuando el último pentagrama toca el borde de la foto, un lector se caía

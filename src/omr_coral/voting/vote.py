@@ -764,10 +764,13 @@ def _respell_to_voted_key(voted: ChoralScore, tallies: list[dict]) -> None:
                     _set_pitch(e, p)
 
 
-def _time_the_notes_fill(m, value: tuple, tally: dict) -> tuple:
+def _time_the_notes_fill(m, value: tuple, tally: dict, prev: tuple | None = None, last: bool = False) -> tuple:
     """The voted time, unless the voted notes fill a longer bar exactly and some reading proposed
     that time here: «La hora del Juicio» in 3/2, read 3/4 by three Audiveris readings and 3/2 by
-    two; every voice that sings fills 6 quarters. Of those times, the one with most votes."""
+    two; every voice that sings fills 6 quarters. Of those times, the one with most votes; but the
+    time of the bar before when it is as long («El Alfarero»: Audiveris read no time at all, homr
+    12/8 on page 1 and guessed 6/4 on the pages that print none). The `last` bar only keeps the time
+    before it that way (it completes the pickup: often short or odd)."""
     singing = [evs for evs in m.voices.values() if any(not e.is_rest for e in evs)]
     if len(singing) < 2:
         return value
@@ -781,6 +784,10 @@ def _time_the_notes_fill(m, value: tuple, tally: dict) -> tuple:
     if length <= bar(value) or any(not e.filled and e.end > length for evs in m.voices.values() for e in evs):
         return value
     fits = {t: w for t, w in tally.get("time_any", {}).items() if bar(t) == length}
+    if fits and prev is not None and bar(prev) == length:
+        return prev
+    if last:
+        return value
     return max(fits, key=fits.get) if fits else value
 
 
@@ -815,8 +822,9 @@ def _resolve_signatures(voted: ChoralScore, tallies: list[dict]) -> None:
                 value = next((x for x in order if x in options), getattr(m, attr))
             # not the last bar: it completes the pickup and is often short or odd («Bienvenida da
             # Jesús» ends 12/8 with a 9/8 bar, and homr's 4/4 fit its notes)
-            if attr == "time" and not m.pickup and k < len(voted.measures) - 1:
-                value = _time_the_notes_fill(m, value, tallies[k])
+            if attr == "time" and not m.pickup:
+                value = _time_the_notes_fill(m, value, tallies[k], voted.measures[k - 1].time if k else None,
+                                             last=k == len(voted.measures) - 1)
             if attr == "time" and Fraction(4 * value[0], value[1]) != m.bar_length:
                 # a different bar length must fit the voted notes: it does when every voice that
                 # sings ends right there and only gap-filling rests come after (a 2/4 bar read by

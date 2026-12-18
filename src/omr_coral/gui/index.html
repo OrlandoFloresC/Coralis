@@ -354,6 +354,8 @@
     </div>
     <button class="btn" id="accBtn" style="margin-left:auto;flex:none" onclick="openAccomp()"
       title="Una pista de piano para acompañar al coro, hecha con la armonía del himno">🎹 Crear pista</button>
+    <button class="btn" id="mvBtn" style="flex:none" onclick="openMyVoice()"
+      title="Qué puedes cantar tú de un himno según tu voz (la melodía, una octava abajo, una segunda voz…) y la letra con los acordes para guitarra">🎤 Para mi voz</button>
     <button class="btn" id="learnBtn" style="flex:none" onclick="openLearn()"
       title="Aprende música, dirección coral y ejercicios de vocalización">🎓 Aprende</button>
   </header>
@@ -498,6 +500,7 @@
             <button id="leText" title="Toda la letra en párrafos, para corregir palabras de corrido">📝 Letra como texto</button>
             <button id="leNames" title="Cómo se llaman las voces en este himno (p. ej. Primer tenor)">👥 Nombres de las voces</button>
             <button id="leFill" title="Para un canto de solista, dúo o trío: Coralis escribe las voces que faltan, con la armonía y la manera de mover las voces que se midieron en los himnos a cuatro voces. Quedan marcadas como «generadas»: se corrigen aquí como cualquier nota y se pueden quitar.">🎶 Completar las voces…</button>
+            <button id="leJoin" title="Dos compases seguidos donde lo que se canta en el segundo cabe en el silencio del primero (en el mismo lugar del compás): se juntan en uno y se quita un compás de silencio. Nunca al pasar del coro a la estrofa o de la estrofa al coro, ni donde hay repeticiones, casillas, segno o coda, ni donde cambia la cifra o la armadura. Tú eliges cuáles; se puede deshacer.">⇤ Juntar compases con mucho silencio…</button>
             <button type="button" onclick="$('keysDlg').showModal()" title="Las teclas para escribir la letra y corregir notas">⌨ Atajos del teclado</button>
           </div></details>
           <button class="btn" id="leBack">← Volver</button></span>
@@ -589,6 +592,20 @@
       <div class="pl-controls">
         <button class="btn primary" id="plSave" disabled data-info="Guarda en la carpeta del himno (Documentos/Coralis): el audio en mp3, un video con la letra, la partitura en PDF o MusicXML (para MuseScore) o un MIDI. De las 4 voces o de una sola, con el tono y la velocidad que tienes ahora. Ideal para mandar a cada voz su parte por WhatsApp." title="Audio, video, PDF, partitura o MIDI: de las 4 voces o de una, con el tono y la velocidad de ahora">⬇ Guardar…</button>
         <label title="Muestra la partitura completa y marca el compás y las notas que suenan"><input type="checkbox" id="plShowScore" checked> Ver la partitura</label>
+      </div>
+      <div id="plMine" class="hidden" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px">
+        <b>Acompañamiento</b>
+        <p class="hint" id="plMineNow" style="margin:4px 0 8px"></p>
+        <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center">
+          <select id="plMineWith" title="Con qué suena tu voz. Todo va en el tono de tu voz.">
+            <option value="voces">Las 4 voces del himno de fondo (para aprender mi parte)</option>
+            <option value="pista">La pista de Coralis (se ajusta aquí abajo)</option>
+            <option value="apoyo">Apoyo para una guitarra en vivo (bajo y cuerdas suaves)</option>
+            <option value="nada">Nada: mi voz sola</option>
+          </select>
+          <label title="Una guitarra de Coralis toca los acordes de la hoja (como la tocaría el guitarrista): para ensayar oyendo cómo va a sonar.">
+            <input type="checkbox" id="plMineGuitar"> Que suene una guitarra con los acordes</label>
+        </div>
       </div>
       <div id="plTrack" class="hidden">
         <div class="row" style="justify-content:space-between;align-items:center">
@@ -819,7 +836,8 @@
       <div class="pl-voices" id="plVoices"></div>
       <p class="hint" style="margin:12px 0 0;font-size:12px">Sonido de piano: Salamander Grand Piano de Alexander Holm
         (Creative Commons Attribution 3.0), versión de Tone.js. Órgano, cuerdas, arpa, maderas, metales y timbales: «VCSL» y «VSCO 2 Community Edition»
-        de Versilian Studios (dominio público, CC0). Audio mp3 con lamejs (LGPL 3.0).</p>
+        de Versilian Studios (dominio público, CC0). Guitarra: «Spanish classical guitar» del proyecto FreePats (CC0).
+        Audio mp3 con lamejs (LGPL 3.0).</p>
     </section>
   </div>
 
@@ -918,6 +936,69 @@
     </section>
   </div>
 
+  <!-- «Para mi voz»: what one singer can sing of a hymn, and the words with the chords -->
+  <div id="myvoice" class="hidden">
+    <section class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">🎤 Para mi voz</h2>
+        <button class="btn" onclick="closeMyVoice()">← Volver</button>
+      </div>
+      <p class="hint">Elige tu voz y un himno: Coralis te dice qué puedes cantar de él (la melodía, una octava abajo, una
+        segunda voz…), marcando lo que mejor te queda, y te da la letra con los acordes para la guitarra.</p>
+      <div class="row"><label title="Si cantan varios juntos, Coralis busca un tono para todos y reparte las partes: quién canta la melodía, quién la segunda o las voces escritas, cada uno en la octava que le queda.">¿Cuántos cantan?
+        <select id="mvCount" onchange="mvGroupChanged()">
+          <option value="1">Solo yo</option><option value="2">2 personas</option><option value="3">3 personas</option><option value="4">4 personas</option>
+        </select></label></div>
+      <div id="mvGroup" class="hidden"></div>
+      <div class="row" id="mvOne"><label>Mi voz:
+        <select id="mvVoice" onchange="mvSave(); if (mv.run) mvLoad()">
+          <option value="soprano">Soprano</option><option value="alto">Contralto</option>
+          <option value="tenor">Tenor</option><option value="baritone">Barítono</option><option value="bass">Bajo</option>
+          <option value="custom">Mi propio rango…</option>
+        </select></label>
+        <span id="mvRange" class="hidden"
+          title="Tu nota más grave y tu nota más aguda cómodas (no las que alcanzas forzando). Puedes probarlas con el piano: «▶» toca la nota elegida.">
+          de <select id="mvLow" onchange="mvSave(); if (mv.run) mvLoad()"></select>
+          <button class="btn" style="padding:2px 8px" onclick="mvTry('mvLow')">▶</button>
+          a <select id="mvHigh" onchange="mvSave(); if (mv.run) mvLoad()"></select>
+          <button class="btn" style="padding:2px 8px" onclick="mvTry('mvHigh')">▶</button></span></div>
+      <div class="row" style="margin-top:8px"><label
+        title="Con qué suena «▶ Escuchar». Toco la guitarra como acompañamiento PRINCIPAL: la guitarra manda; la pista solo apoya con un bajo y cuerdas suaves, lejos del registro de la guitarra, y la hoja de acordes sale completa (séptimas, Sol/Si). Como acompañamiento SECUNDARIO: manda la pista de Coralis (la que dejaste en «Crear pista», o la recomendada) y la hoja de acordes sale sencilla. Si no tocas: con las 4 voces de fondo para aprender tu parte, con la pista, o tu voz sola.">¿Con qué acompañas?
+        <select id="mvWith" onchange="mvWithChanged()">
+          <option value="voces">No toco: las 4 voces de fondo (para aprender mi parte)</option>
+          <option value="pista">No toco: con la pista de Coralis</option>
+          <option value="apoyo">Toco la guitarra: acompañamiento principal</option>
+          <option value="pista2">Toco la guitarra: acompañamiento secundario (manda la pista)</option>
+          <option value="nada">Sin acompañamiento (mi voz sola)</option>
+        </select></label>
+        <label title="Una guitarra de Coralis toca los acordes de la hoja de abajo (sencillos o completos, como la elijas): el bajo en el primer tiempo y un rasgueo en los demás. Sirve para ensayar oyendo cómo suena, o como acompañamiento si no tocas tú.">
+          <input type="checkbox" id="mvGuitar" onchange="localStorage.setItem('coralis.myGuitar', this.checked ? '1' : '0')"> Que suene una guitarra con los acordes</label></div>
+      <div id="mvPick">
+        <div class="histbar" style="margin-top:12px"><input type="search" id="mvSearch" placeholder="Buscar por nombre…" oninput="renderMyVoiceList()"></div>
+        <ul class="hist" id="mvList"></ul>
+      </div>
+      <div id="mvHymn" class="hidden">
+        <h3 id="mvTitle" style="margin:14px 0 4px"></h3>
+        <button class="btn" onclick="mv.run = null; show('mvHymn', false); show('mvPick', true)">← Otro himno</button>
+        <h3 style="margin:16px 0 4px" id="mvWhatTitle">¿Qué cantas?</h3>
+        <ul class="hist" id="mvOptions"></ul>
+        <h3 style="margin:16px 0 4px">Letra con acordes (guitarra)</h3>
+        <div class="row" style="flex-wrap:wrap;gap:10px">
+          <label><select id="mvSimple" onchange="mvSheet()"><option value="1">Acordes sencillos</option><option value="0">Acordes completos</option></select></label>
+          <label><select id="mvLang" onchange="mvSheet()"><option value="es">Do, Re, Mi</option><option value="en">C, D, E</option></select></label>
+          <label title="Si el tono tiene acordes difíciles, Coralis busca el traste donde poner la cejilla para tocar con posiciones fáciles (Do, Sol, Re, La, Mi)">
+            <input type="checkbox" id="mvCapo" checked onchange="mvSheet()"> Sugerir cejilla</label>
+          <label>Tono: <button class="btn" type="button" onclick="mvShift(-1)">−</button>
+            <span id="mvShiftTxt">el de tu voz</span>
+            <button class="btn" type="button" onclick="mvShift(1)">+</button></label>
+          <button class="btn primary" type="button" onclick="mvSaveSheet()">⬇ Guardar</button>
+        </div>
+        <p class="hint" id="mvMsg"></p>
+        <pre id="mvSheet" style="white-space:pre;overflow:auto;font-size:14px;line-height:1.35;background:var(--card2,#f6f6f6);padding:12px;border-radius:8px"></pre>
+      </div>
+    </section>
+  </div>
+
   <!-- «Aprende»: music basics, conducting a choir, vocal warm-ups (learn.js) -->
   <div id="learn" class="hidden">
     <section class="card">
@@ -988,6 +1069,23 @@
       <div class="row" style="justify-content:flex-end;margin-top:14px;gap:6px">
         <button class="btn" type="button" id="fillRemove">Quitar voces generadas</button>
         <button class="btn" value="cancel">Cancelar</button><button class="btn primary" value="ok">Completar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="joinDlg" style="max-width:720px">
+    <form method="dialog">
+      <h2 style="margin-top:0">Juntar compases con mucho silencio</h2>
+      <p class="hint" style="margin-top:0">Aquí lo que se canta en un compás cabe en el silencio del compás anterior, en el
+        mismo lugar. Al juntarlos se quita un compás de silencio y lo que sigue entra un compás antes; la letra va con sus notas.
+        Nunca se juntan el final de una estrofa con el coro (ni al revés). Ojo: si cantas con una grabación original, ya no coincidirá.</p>
+      <div class="row" style="gap:6px"><button class="btn" type="button" id="joinAll">Marcar todos</button>
+        <button class="btn" type="button" id="joinNone">Ninguno</button></div>
+      <div id="joinList" style="max-height:55vh;overflow:auto;margin-top:8px"></div>
+      <label class="hint" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="joinNew" checked>
+        Guardarlo como un himno nuevo, «(compases juntados)»: el original se queda como está</label>
+      <div class="row" style="justify-content:flex-end;margin-top:14px;gap:6px">
+        <button class="btn" value="cancel">Cancelar</button><button class="btn primary" value="ok" id="joinOk">Juntar los marcados</button>
       </div>
     </form>
   </dialog>
@@ -1164,7 +1262,7 @@ document.addEventListener("keydown", (ev) => {
 
 function show(id, on) {
   $(id).classList.toggle("hidden", !on);
-  for (const b of [$("learnBtn"), $("accBtn")])   // «Aprende» and «Crear pista» open from the home screen only
+  for (const b of [$("learnBtn"), $("accBtn"), $("mvBtn")])   // «Aprende» and «Crear pista» open from the home screen only
     if (b) b.style.visibility = $("home").classList.contains("hidden") ? "hidden" : "";
 }
 function setBusy(b) {
@@ -1654,7 +1752,7 @@ function measureTools() {
     <div class="row2"><button onclick="leMeasureOp('insert', 0)" title="Un compás de silencios antes de este">＋ Compás antes</button>
       <button onclick="leMeasureOp('insert', 1)" title="Un compás de silencios después de este">＋ Compás después</button></div>
     <div class="row2"><button onclick="leMeasureOp('delete', 0)" title="Quita este compás de la partitura (se puede deshacer)">🗑 Borrar este compás</button></div>
-    ${last ? `<div class="row2"><button onclick="leMeasureUndo()" title="Deshace el último compás agregado o borrado">↶ Deshacer: ${last.op === "insert" ? "compás agregado" : "compás borrado"}</button></div>` : ""}
+    ${last ? `<div class="row2"><button onclick="leMeasureUndo()" title="Deshace el último compás agregado o borrado">↶ Deshacer: ${last.op === "insert" ? "compás agregado" : "join" in last ? "compases juntados" : "compás borrado"}</button></div>` : ""}
     <p class="hint" style="margin:2px 0 8px">Agregar o borrar un compás rehace la partitura (unos segundos); tus otras correcciones siguen en sus compases.</p>`)}
   </div>`;
 }
@@ -2199,6 +2297,41 @@ function leDoubtJump(dir) {
   if (target == null) { $("leStatus").textContent = dir > 0 ? "No hay más compases dudosos adelante." : "No hay compases dudosos antes."; return; }
   showMeasure(le.data.measures.findIndex((m) => m.index === target), 0);
 }
+async function openJoin() {
+  if (le.dirty) await saveLyricNotes(false);
+  $("leStatus").textContent = "Buscando compases que se pueden juntar…";
+  const r = await pywebview.api.join_candidates(le.run_dir);
+  const pairs = (r && r.pairs) || [];
+  $("leStatus").textContent = "";
+  if (!pairs.length) { alert("No hay compases que se puedan juntar: en ninguno lo que se canta cabe en el silencio del anterior."); return; }
+  const half = (q) => { const [a, b] = String(q).split("/").map(Number); const x = b ? a / b : a;
+    return x === 1 ? "1 negra" : `${String(x).replace(".", ",")} negras`; };
+  $("joinList").innerHTML = pairs.map((p) => `<div class="join-pair" style="border-top:1px solid var(--line);padding:8px 0">
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="join-c" value="${p.index}" checked>
+      <b>Compases ${esc(p.label)} y ${esc(p.next_label)}</b> <span class="hint">(sobra${/^1$/.test(p.free) ? "" : "n"} ${half(p.free)} de silencio entre los dos)</span></label>
+    <div class="row" style="gap:6px;margin-top:4px"><img data-thumb="${p.index}" style="max-width:49%;max-height:120px;background:#fff;border-radius:6px">
+      <img data-thumb="${p.index + 1}" style="max-width:49%;max-height:120px;background:#fff;border-radius:6px"></div></div>`).join("");
+  try { $("joinNew").checked = localStorage.getItem("coralis.joinNew") !== "0"; } catch (e) { /* convenience */ }
+  $("joinDlg").showModal();
+  for (const img of $("joinList").querySelectorAll("img[data-thumb]")) {
+    const i = +img.dataset.thumb;
+    if (!(i in le.thumbs)) le.thumbs[i] = await pywebview.api.measure_thumb(le.run_dir, i);
+    if (le.thumbs[i]) img.src = le.thumbs[i]; else img.style.display = "none";
+  }
+}
+async function doJoin() {
+  if ($("joinDlg").returnValue !== "ok" || !le) return;
+  const ks = [...$("joinList").querySelectorAll(".join-c:checked")].map((c) => +c.value);
+  if (!ks.length) return;
+  $("leStatus").textContent = `Juntando ${ks.length === 1 ? "los compases" : ks.length + " pares de compases"} y rehaciendo la partitura…`;
+  const asNew = $("joinNew").checked;
+  try { localStorage.setItem("coralis.joinNew", asNew ? "1" : "0"); } catch (e) { /* convenience */ }
+  if (asNew) $("leStatus").textContent = "Haciendo un himno nuevo con los compases juntados…";
+  const r = await pywebview.api.join_measures(le.run_dir, ks, asNew);
+  if (!r || !r.ok) { $("leStatus").textContent = (r && r.error) || "No se pudo."; return; }
+  if (asNew) { le.run_dir = r.run_dir; le.k = 0; le.dirty = false; le.thumbs = {}; le.joinedNew = true; }   // the editor goes on in the new one
+  $("leRebuild").disabled = true;
+}
 async function openFill() {
   const info = await pywebview.api.fill_info(le.run_dir);
   le.fill = info;
@@ -2318,11 +2451,13 @@ async function rebuildScore() {
 }
 async function onEditorDone(r) {
   if (!le) { loadHistory(); return; }
-  const k = le.k, line = le.line, voice = le.voice, clip = le.clip, mtOpen = le.mtOpen;
+  const k = le.k, line = le.line, voice = le.voice, clip = le.clip, mtOpen = le.mtOpen, joinedNew = le.joinedNew;
   await openLyricNotes(r.run_dir, k, line, voice);
   if (le) { le.clip = clip; le.mtOpen = mtOpen; renderTools(); }
   $("leRebuild").disabled = false;
   $("leStatus").textContent = "✓ Partitura rehecha con tus cambios. Puedes seguir, o escucharla en «▶ Escuchar».";
+  if (joinedNew && r.summary) $("leStatus").textContent =
+    `✓ Listo: «${r.summary.title}» es un himno nuevo en tu lista (el original no cambió). Estás editando el nuevo.`;
 }
 function closeLyricNotes() {
   if (le && le.dirty && !confirm("Hay cambios sin guardar. ¿Salir de todos modos?")) return;
@@ -2350,6 +2485,7 @@ const SOUND = {   // attack and release (seconds) and loudness of each instrumen
   horn: {atk: 0.15, rel: 0.45, gain: 0.55}, trumpet: {atk: 0.06, rel: 0.35, gain: 0.85}, trombone: {atk: 0.1, rel: 0.4, gain: 0.75},
   tuba: {atk: 0.1, rel: 0.4, gain: 0.7},
   harp: {atk: 0.004, rel: 0.8, gain: 1.6, pluck: true}, timpani: {atk: 0.004, rel: 0.9, gain: 2.0, pluck: true},
+  guitar: {atk: 0.003, rel: 0.5, gain: 0.6, pluck: true},   // a strum sums 4-5 notes: about as loud as «Mi voz»
 };
 function loadSoundScript(name) {
   window.CORALIS_SOUNDS = window.CORALIS_SOUNDS || {};
@@ -2367,20 +2503,24 @@ function beatInfo(time) {   // compound meters (6/8, 9/8, 12/8) are felt in dott
   if (d === 8 && n % 3 === 0 && n > 3) return {beats: n / 3, q: 1.5};
   return {beats: n, q: 4 / d};
 }
-async function openPlayer(runDir, accomp = null) {
-  show("home", false); show("accomp", false); show("player", true);
+async function openPlayer(runDir, accomp = null, mine = null) {
+  show("home", false); show("accomp", false); show("myvoice", false); show("player", true);
   $("player").classList.toggle("accomp", !!accomp);
   $("plTitle").textContent = "…"; $("plNow").textContent = ""; $("plLoad").textContent = "Preparando el piano…";
   $("plPlay").disabled = true; $("plStop").disabled = true;
-  const data = accomp ? await pywebview.api.accomp_playback(runDir, accomp) : await pywebview.api.playback_data(runDir);
+  const data = accomp ? await pywebview.api.accomp_playback(runDir, accomp)
+    : mine && mine.group ? await pywebview.api.my_group_playback(runDir, mine.group, mine.plan, mine.accomp || "voces", !!mine.guitar, mine.simple !== false)
+    : mine ? await pywebview.api.my_voice_playback(runDir, mine.voice, mine.option, mine.accomp || "voces", !!mine.guitar, mine.simple !== false) : await pywebview.api.playback_data(runDir);
   if (!data.ok) { $("plLoad").textContent = data.error; return; }
   if (accomp && data.ok) takeTrackOpts(accomp, data);
-  pl = {run_dir: runDir, data, playing: false, posQ: 0, accomp, warp: makeWarp(data), tUndo: [], tRedo: [],
+  pl = {run_dir: runDir, data, playing: false, posQ: 0, accomp, mine, warp: makeWarp(data), tUndo: [], tRedo: [],
         lastAccomp: accomp ? trackSnapshot(accomp) : null};
   renderHistory2();
   show("plTrack", !!accomp);
   if (accomp) { renderTrackTools(); renderVersions(); }
-  if (accomp) {   // a track: no metronome nor count-in (the introduction gives the start); back to the list
+  mineTrackSetup();
+  const mineTrack = !!(mine && data.mine && data.mine.track);
+  if (accomp || mineTrack) {   // a track: no metronome nor count-in (the introduction gives the start); back to the list
     pl.keepChecks = {click: $("plClick").checked, count: $("plCount").checked};
     $("plClick").checked = false; $("plCount").checked = false;
   }
@@ -2399,6 +2539,13 @@ async function openPlayer(runDir, accomp = null) {
     pl.vol[v.id] = v.id === "piano" ? 0.9 : v.inst ? 0.75 : accomp.guide === "all" ? 0.35 : accomp.guide === "melody" && v.id === "soprano" ? 0.45 : 0;
   });
   if (accomp) $("ptGuide").value = guideOf();
+  if (mine) {   // my part loud; the choir softer (softer still under a track), the track as in «Crear pista»
+    data.voices.forEach((v) => { pl.vol[v.id] = v.mine ? 1 : v.id === "piano" ? 0.9 : v.inst ? 0.75 : mineTrack ? 0.2 : 0.3; });
+    pl.hl = data.mine.group ? null : "mine";
+    const withTxt = {pista: " · con la pista", apoyo: " · pista de apoyo para la guitarra", nada: " · sola"}[data.mine.accomp] || "";
+    $("plTitle").textContent = data.mine.group ? `${data.title} · ${data.mine.label}${withTxt}`
+      : `${data.title} · mi voz: ${data.mine.label.toLowerCase()}${withTxt}`;
+  }
   $("plLoopA").max = $("plLoopB").max = data.measures.length;
   $("plLoopA").value = 1; $("plLoopB").value = Math.min(4, data.measures.length); $("plLoop").checked = false;
   keyText();
@@ -2424,6 +2571,42 @@ async function openPlayer(runDir, accomp = null) {
   } catch (e) {
     $("plLoad").textContent = "No se pudo preparar el sonido: " + (e && e.message ? e.message : e);
   }
+}
+// «Para mi voz»: what sounds under the part, changed here; with the track, «Ajustar esta pista» works on it (in the part's key)
+function mineTrackSetup() {
+  const single = !!(pl && pl.mine && !pl.data.mine.group);
+  show("plMine", single);
+  for (const el of document.querySelectorAll('#plTrack [data-sec="versions"], #ptSaveXml')) el.style.display = pl && pl.mine ? "none" : "";
+  if (!single) return;
+  const m = pl.data.mine, w = m.accomp || "voces";
+  $("plMineWith").value = w; $("plMineGuitar").checked = !!pl.mine.guitar;
+  const parts = ["tu voz"];
+  if (w === "voces") parts.push("las 4 voces del himno, suaves");
+  if (w === "pista") parts.push(`la pista de Coralis (${(pl.data.accomp && pl.data.accomp.label || "piano").toLowerCase()}), que ajustas abajo en «Ajustar esta pista»`);
+  if (w === "apoyo") parts.push("un bajo y cuerdas suaves que dejan el lugar a la guitarra en vivo");
+  if (pl.mine.guitar) parts.push("una guitarra con los acordes de la hoja");
+  if ((w === "pista" || w === "apoyo") && pl.data.voices.some((v) => ["soprano", "alto", "tenor", "bass"].includes(v.id)))
+    parts.push("las voces del himno muy suaves, de guía (en «Voces», más abajo, las bajas a 0 si no las quieres)");
+  $("plMineNow").textContent = "Suena: " + parts.join(", ").replace(/, ([^,]*)$/, " y $1") + ". Todo en el tono de tu voz.";
+  if (w === "pista" && pl.data.accomp) {
+    pl.accomp = {style: pl.data.accomp.style || "arpegio"};
+    takeTrackOpts(pl.accomp, pl.data);
+    pl.lastAccomp = trackSnapshot(pl.accomp);
+    show("plTrack", true); renderTrackTools();
+  }
+}
+async function mineWithChanged() {
+  if (!pl || !pl.mine) return;
+  const mine = Object.assign({}, pl.mine, {accomp: $("plMineWith").value, guitar: $("plMineGuitar").checked});
+  if (mine.accomp === "apoyo") mine.simple = false;
+  try { localStorage.setItem("coralis.myWith", mine.accomp); localStorage.setItem("coralis.myGuitar", mine.guitar ? "1" : "0"); } catch (e) { /* convenience */ }
+  if ($("mvWith")) { $("mvWith").value = mine.accomp; $("mvGuitar").checked = mine.guitar; }
+  const run = pl.run_dir, shift = pl.shift, from = $("plFrom").value;
+  stopPlay();
+  if (pl.keepChecks) { $("plClick").checked = pl.keepChecks.click; $("plCount").checked = pl.keepChecks.count; }
+  await openPlayer(run, null, mine);
+  if (pl && shift) { pl.shift = shift; keyText(); loadScoreView(); }
+  if (pl) $("plFrom").value = Math.min(+from || 1, pl.data.measures.length);
 }
 function tempoText() {
   const unit = pl && pl.beatQ === 1.5 ? "♩." : "♩";
@@ -2515,9 +2698,11 @@ async function loadScoreView() {
   if (!on || !pl) { sv = null; $("plScoreView").innerHTML = ""; return; }
   const token = {}; pl.scoreToken = token;
   $("plScoreMsg").textContent = "Dibujando la partitura…";
-  show("svChoirBox", !!pl.accomp);
-  const r = pl.accomp ? await pywebview.api.accomp_score_pages(pl.run_dir, pl.accomp, pl.shift, choirStaves())
-                      : await pywebview.api.score_pages(pl.run_dir, null, pl.shift);
+  show("svChoirBox", !!pl.accomp && !pl.mine);
+  const r = pl.accomp && !pl.mine ? await pywebview.api.accomp_score_pages(pl.run_dir, pl.accomp, pl.shift, choirStaves())
+                      : pl.mine && pl.mine.group ? await pywebview.api.my_group_score_pages(pl.run_dir, pl.mine.group, pl.mine.plan, pl.shift)
+                      : pl.mine ? await pywebview.api.my_voice_score_pages(pl.run_dir, pl.mine.voice, pl.mine.option, pl.mine.accomp || "voces", pl.shift, pl.mine.simple !== false)
+                      : await pywebview.api.score_pages(pl.run_dir, null, pl.shift + (pl.mine ? pl.data.mine.shift : 0));
   if (pl.scoreToken !== token) return;   // something newer was asked meanwhile
   if (!r || !r.ok) { $("plScoreMsg").textContent = (r && r.error) || "No se pudo dibujar la partitura."; return; }
   const box = $("plScoreView"), top = box.scrollTop, left = box.scrollLeft;
@@ -2596,8 +2781,10 @@ async function savePdf(choir = "4") {   // (with a track: the choir in 4 or 2 st
   $("plSave").disabled = true; msg("Preparando el PDF…");
   let tok = null;
   try {
-    const r = pl.accomp ? await pywebview.api.accomp_score_pages(pl.run_dir, pl.accomp, pl.shift, choir)
-                        : await pywebview.api.score_pages(pl.run_dir, pl.solo, pl.shift);
+    const r = pl.accomp && !pl.mine ? await pywebview.api.accomp_score_pages(pl.run_dir, pl.accomp, pl.shift, choir)
+                        : pl.mine && !pl.mine.group ? await pywebview.api.my_voice_score_pages(pl.run_dir, pl.mine.voice, pl.mine.option, pl.mine.accomp || "voces", pl.shift, pl.mine.simple !== false)
+                        : pl.mine && pl.mine.group ? await pywebview.api.my_group_score_pages(pl.run_dir, pl.mine.group, pl.mine.plan, pl.shift)
+                        : await pywebview.api.score_pages(pl.run_dir, pl.mine ? null : pl.solo, pl.shift + (pl.mine ? pl.data.mine.shift : 0));
     if (!r || !r.ok) { msg((r && r.error) || "No se pudo dibujar la partitura."); return; }
     tok = await pywebview.api.pdf_begin(pl.run_dir);
     for (const [i, page] of r.pages.entries()) {
@@ -2916,9 +3103,23 @@ function audioName() {
     const named = pl.data.accomp.version ? ` (${pl.data.accomp.version})` : "";
     return `${pl.data.title} - pista ${pl.data.accomp.short}${named}${guide}${t}.mp3`;
   }
+  if (pl.mine && pl.data.mine.group)
+    return `${pl.data.title} - ${pl.solo ? names[pl.solo] + " sola" : pl.data.voices.filter((v) => v.mine).map((v) => v.name).join(", ")}${t}.mp3`.replace(/[\/:*?"<>|]/g, "-");
+  if (pl.mine && (pl.solo === "mine" || pl.hl === "mine"))
+    return `${pl.data.title} - mi voz, ${pl.data.mine.label.toLowerCase()}${pl.solo === "mine" ? " sola" : {pista: " con pista", apoyo: " con apoyo"}[pl.data.mine.accomp] || ""}${t}.mp3`.replace(/[\/:*?"<>|]/g, "-");
   if (pl.solo) return `${pl.data.title} - ${names[pl.solo]}${t}.mp3`;
   if (pl.hl) return `${pl.data.title} - ${names[pl.hl]} destacada${t}.mp3`;
   return `${pl.data.title} - 4 voces${t}.mp3`;
+}
+// «Para mi voz»: the MIDI of what sounds now (a track per voice heard), or of the singer's part(s) only
+function mineMidiWho() {
+  const parts = pl.data.voices.filter((v) => v.mine);
+  $("svWho").innerHTML = [["now", "Lo que suena ahora (una pista por voz, con su volumen)"],
+    ["mine", parts.length > 1 ? "Solo las partes del reparto" : "Solo mi voz"],
+    ...(parts.length > 1 ? parts.map((v) => [`solo:${v.id}`, `Solo ${v.name}`]) : [])]
+    .map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
+  $("svHint").textContent = "Para MuseScore, un programa de música o un teclado: una pista por voz, con el tono y la velocidad de ahora. Se guarda en la carpeta del himno.";
+  $("svGo").textContent = "Guardar";
 }
 async function downloadAudio(onlyVoice) {
   if (!pl || !pl.buffers) return;
@@ -3224,9 +3425,10 @@ async function createVideo(opts = {}) {
   }
   if (pl.playing) stopPlay();
   const d = pl.data;
-  const voice = d.voices.find((v) => v.id === (pl.hl || "soprano")) || d.voices[0];
+  const voice = d.voices.find((v) => v.id === pl.hl) || (pl.mine && d.voices.find((v) => v.mine && v.words.length))
+    || d.voices.find((v) => v.id === "soprano") || d.voices[0];
   let staves = null;
-  if (opts.staff) {
+  if (opts.staff && !pl.mine) {
     $("plLoad").textContent = "Preparando el pentagrama para el video…";
     const svgs = await pywebview.api.video_staves(pl.run_dir, voice.id, pl.shift);
     staves = await Promise.all(svgs.map(svgImage));
@@ -3234,7 +3436,7 @@ async function createVideo(opts = {}) {
   }
   // the other voices: their own words where they differ (the men answering the melody)
   let altLines = null, altName = "";
-  if (opts.other) {
+  if (opts.other && !pl.mine) {
     const altId = ["soprano", "alto"].includes(voice.id) ? "bass" : "soprano";
     const alt = d.voices.find((v) => v.id === altId);
     if (alt && alt.words.length) {
@@ -3253,7 +3455,8 @@ async function createVideo(opts = {}) {
   vid = {cv: $("vidCanvas"), lines: videoLines(syllableLengths(voice.words, voice.notes), d.measures, d.stanzas), secQ, g,
          counts: true, chunks: [], staves, altLines, altName, choir: opts.choir || "", folder: opts.folder || null,
          resolveDone, theme: THEMES[opts.theme] || THEMES.verde,
-         subtitle: pl.solo ? `${names[pl.solo]} sola` : pl.hl ? `${names[pl.hl]} destacada` : "4 voces"};
+         subtitle: pl.mine ? (pl.solo ? names[pl.solo] : pl.data.mine.group ? "Reparto" : names[voice.id] || "Mi voz")
+           : pl.solo ? `${names[pl.solo]} sola` : pl.hl ? `${names[pl.hl]} destacada` : "4 voces"};
   const titleSec = 3.5, countQ = d.measures[0].length;
   vid.startAt = ctx.currentTime + 0.3;
   vid.countSec = countQ * secQ; vid.countQ = countQ;
@@ -3317,6 +3520,17 @@ async function finishVideo() {
   const r = await pywebview.api.video_end(v.token, pl.run_dir, `${pl.data.title} - ${v.subtitle}${shiftLabel(pl.shift)}`, v.ext, null);
   endVideoUI(r && r.ok ? `✓ Video guardado en la carpeta del himno: ${r.path.split(/[\\/]/).pop()}` : (r && r.error) || "No se guardó el video.");
   if (r && r.ok) savedNote(r, "Video");
+  if (r && r.ok && r.share) shareNote(`⏳ Haciendo la copia para WhatsApp y celulares: ${r.share.split(/[\\/]/).pop()}…`);
+}
+function shareNote(msg) {
+  let el = $("plShare");
+  if (!el) { el = document.createElement("p"); el.id = "plShare"; el.className = "hint"; $("plLoad").after(el); }
+  el.textContent = msg;
+}
+function onShareVideo(r) {
+  if (!$("plLoad")) return;
+  shareNote(r.ok ? `✓ Copia para WhatsApp y celulares lista: ${r.path.split(/[\\/]/).pop()} (más ligera, se ve bien al mandarla)`
+                 : "No se pudo hacer la copia para WhatsApp; el video normal sí está guardado.");
 }
 function endVideoUI(msg) {
   const keepNote = /guardado/.test(msg);
@@ -3355,7 +3569,48 @@ function openSaveDialog() {
   fillWho();
   $("saveDlg").showModal();
 }
+const MINE_SAVES = ["audio", "video", "pdf", "xml", "midi"];
+function mineVideoPdfWho() {   // «Para mi voz»: the video (karaoke of my part) or the PDF of what «Ver la partitura» shows
+  const video = $("svWhat").value === "video", group = !!pl.data.mine.group;
+  const mine = pl.data.voices.filter((v) => v.mine);
+  const opts = video ? [["now", group ? "Como suena ahora (todos juntos)" : "Como suena ahora (mi voz y el acompañamiento)"],
+                        ...mine.map((v) => [`solo:${v.id}`, group ? `Solo ${v.name}` : "Solo mi voz"])]
+                     : [["now", group ? "Un pentagrama por persona, en el tono de ahora" : "Mi parte, en el tono de ahora"]];
+  $("svWho").innerHTML = opts.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
+  $("svHint").textContent = video
+    ? "La letra de tu parte tipo karaoke, con el sonido de ahora (tono y velocidad). Se graba en tiempo real: tarda lo que dura el himno. Además se hace una copia para WhatsApp."
+    : "Hojas A4 para imprimir: la misma partitura de «Ver la partitura», en el tono de ahora. Se guarda en la carpeta del himno.";
+  $("svGo").textContent = video ? "Siguiente…" : "Guardar";
+}
 function fillWho() {
+  if (pl.mine && pl.data.mine.group) {   // several singers: the audio (all or one alone), or the sharing's score
+    for (const o of $("svWhat").options) o.hidden = !MINE_SAVES.includes(o.value);
+    if (!MINE_SAVES.includes($("svWhat").value)) $("svWhat").value = "audio";
+    const xml = $("svWhat").value === "xml";
+    if ($("svWhat").value === "midi") return mineMidiWho();
+    if (["video", "pdf"].includes($("svWhat").value)) return mineVideoPdfWho();
+    $("svWho").innerHTML = (xml ? [["simple", "Un pentagrama por persona, con acordes sencillos"], ["full", "Un pentagrama por persona, con acordes completos"]]
+      : [["now", "Como suena ahora (todos juntos)"], ...pl.data.voices.filter((v) => v.mine).map((v) => [`solo:${v.id}`, `Solo ${v.name}`])])
+      .map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
+    $("svHint").textContent = xml ? "Para abrirla en MuseScore: un pentagrama por persona con su nombre, su parte y la letra, y los acordes encima, en el tono de ahora. Se guarda en la carpeta del himno."
+      : "Un mp3 para ensayar, con el tono y la velocidad de ahora. Se guarda en la carpeta del himno.";
+    $("svGo").textContent = "Guardar";
+    return;
+  }
+  if (pl.mine) {   // «Para mi voz»: the audio of what sounds now (the other files are made from the written hymn)
+    for (const o of $("svWhat").options) o.hidden = !MINE_SAVES.includes(o.value);
+    if (!MINE_SAVES.includes($("svWhat").value)) $("svWhat").value = "audio";
+    const xml = $("svWhat").value === "xml";
+    if ($("svWhat").value === "midi") return mineMidiWho();
+    if (["video", "pdf"].includes($("svWhat").value)) return mineVideoPdfWho();
+    $("svWho").innerHTML = (xml ? [["simple", "Mi voz con acordes sencillos (para guitarra)"], ["full", "Mi voz con acordes completos (séptimas, inversiones)"]]
+      : [["now", "Como suena ahora (mi voz y las demás)"], ["solo:mine", "Solo mi voz"]])
+      .map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
+    $("svHint").textContent = xml ? "Para abrirla en MuseScore: tu parte en un pentagrama, con la letra y el nombre de los acordes encima, en el tono de ahora. Se guarda en la carpeta del himno."
+      : "Un mp3 para ensayar tu parte, con el tono y la velocidad de ahora. Se guarda en la carpeta del himno.";
+    $("svGo").textContent = "Guardar";
+    return;
+  }
   for (const o of $("svWhat").options) o.hidden = !!pl.accomp && !["audio", "midi", "xml", "pdf"].includes(o.value);
   if (pl.accomp && $("svWhat").selectedOptions[0].hidden) $("svWhat").value = "audio";
   if (pl.accomp) {
@@ -3412,6 +3667,34 @@ async function runSave(what, who) {
                               `Un video por cada voz (${who === "each-solo" ? "sola" : "destacada"})`);
     else if (mode === "hl" || mode === "solo") openVideoDialog({voices: [v], mode}, `Video de ${name(v)}: ${mode === "solo" ? "sola" : "destacada"}`);
     else openVideoDialog({voices: null, mode: mode === "all" ? "all" : null}, mode === "all" ? "Video de las 4 voces por igual" : `Video ${nowText() === "las 4 voces" ? "de las 4 voces" : "con " + nowText()}`);
+    return;
+  }
+  if (pl.mine && what === "midi") {
+    const mix = {};
+    pl.data.voices.forEach((x) => {
+      mix[x.id] = who === "now" ? voiceLevel(x.id) : who === "mine" ? (x.mine ? 1 : 0) : (`solo:${x.id}` === who ? 1 : 0);
+    });
+    $("plSave").disabled = true; $("plLoad").textContent = "Guardando el MIDI…";
+    try {
+      const r = await pywebview.api.my_voice_save_midi(pl.run_dir, pl.mine, pl.shift, tempoValue(), mix);
+      savedNote(r, "MIDI");
+    } finally { $("plSave").disabled = false; }
+    return;
+  }
+  if (pl.mine && pl.mine.group && what === "xml") {
+    $("plSave").disabled = true; $("plLoad").textContent = "Guardando la partitura…";
+    try {
+      const r = await pywebview.api.my_group_save_score(pl.run_dir, pl.mine.group, pl.mine.plan, pl.shift, who === "simple");
+      savedNote(r, "MusicXML del reparto con acordes");
+    } finally { $("plSave").disabled = false; }
+    return;
+  }
+  if (pl.mine && what === "xml") {
+    $("plSave").disabled = true; $("plLoad").textContent = "Guardando la partitura…";
+    try {
+      const r = await pywebview.api.my_voice_save_score(pl.run_dir, pl.mine.voice, pl.mine.option, pl.shift, who === "simple");
+      savedNote(r, "MusicXML de mi voz con acordes");
+    } finally { $("plSave").disabled = false; }
     return;
   }
   if (pl.accomp && what === "pdf") { await savePdf(who === "choir2" ? "2" : who === "piano" ? "0" : "4"); return; }
@@ -3481,9 +3764,11 @@ function savedNote(r, what) {   // where it went, and a button to open the hymn'
 function closePlayer() {
   if (vid) { if (!confirm("Se está grabando un video. ¿Cancelarlo y salir?")) return; cancelVideo(); }
   stopPlay(); show("player", false);
-  const back = pl && pl.accomp;
-  if (back && pl.keepChecks) { $("plClick").checked = pl.keepChecks.click; $("plCount").checked = pl.keepChecks.count; }
-  if (back) show("accomp", true); else show("home", true);
+  const back = pl && pl.accomp && !pl.mine;
+  show("plMine", false);
+  if (pl && pl.keepChecks) { $("plClick").checked = pl.keepChecks.click; $("plCount").checked = pl.keepChecks.count; }
+  if (back) show("accomp", true); else if (pl && pl.mine) show("myvoice", true); else show("home", true);
+  if (pl && pl.mine && mv.run === pl.run_dir && pl.shift !== mv.shift) { mv.shift = pl.shift; mvShiftText(); mvSheet(); }
   sv = null; $("plScoreView").innerHTML = ""; $("player").classList.remove("with-score", "accomp");
   for (const o of $("svWhat").options) o.hidden = false;
 }
@@ -3960,7 +4245,10 @@ async function regenTrack(msg, opts = {}) {
   pl.focus = opts.focus || focusOf(msg);
   // it keeps playing the track as it was while the new one is made, then goes on from the same place
   $("plLoad").textContent = "Rehaciendo la pista…";
-  const data = await pywebview.api.accomp_playback(pl.run_dir, Object.assign({}, pl.accomp, {save: true, version: null}));
+  const data = pl.mine
+    ? await pywebview.api.my_voice_playback(pl.run_dir, pl.mine.voice, pl.mine.option, "pista", !!pl.mine.guitar, pl.mine.simple !== false,
+                                            Object.assign({}, pl.accomp, {version: null}))
+    : await pywebview.api.accomp_playback(pl.run_dir, Object.assign({}, pl.accomp, {save: true, version: null}));
   if (!data.ok) { $("plLoad").textContent = data.error; return; }
   await applyTrackData(data, msg);
 }
@@ -4164,6 +4452,163 @@ function renderAccomp() {
     </li>`).join("");
 }
 
+// ---------------------------------------------------------------- «Para mi voz»
+const mv = {run: null, shift: 0, base: 0, ask: 0};
+function mvSave() {
+  localStorage.setItem("coralis.myVoice", $("mvVoice").value);
+  localStorage.setItem("coralis.myRange", `${$("mvLow").value}-${$("mvHigh").value}`);
+  show("mvRange", $("mvVoice").value === "custom" && +$("mvCount").value === 1);
+}
+// the voice sent to Python: a kind of voice, or the singer's own range «low-high» (midi)
+const mvVoiceArg = () => $("mvVoice").value === "custom" ? `${$("mvLow").value}-${$("mvHigh").value}` : $("mvVoice").value;
+function mvFillRange() {
+  if ($("mvLow").options.length) return;
+  const opts = []; for (let m = 33; m <= 84; m++) opts.push(`<option value="${m}">${mvNote(m)}</option>`);
+  $("mvLow").innerHTML = $("mvHigh").innerHTML = opts.join("");
+  const [a, b] = (localStorage.getItem("coralis.myRange") || "43-62").split("-");
+  $("mvLow").value = a; $("mvHigh").value = b;
+}
+async function mvTry(id) {   // play the chosen note with the piano of «Aprende»
+  try { const m = +$(id).value; await laReady([m]); laNote(m, LA.ctx.currentTime + 0.02, 1.5); }
+  catch (e) { $("mvMsg").textContent = "No se pudo tocar la nota."; }
+}
+async function openMyVoice() {
+  mvFillRange();
+  $("mvVoice").value = localStorage.getItem("coralis.myVoice") || "bass";
+  $("mvWith").value = localStorage.getItem("coralis.myWith") || "voces";
+  $("mvGuitar").checked = localStorage.getItem("coralis.myGuitar") === "1";
+  $("mvCount").value = localStorage.getItem("coralis.myCount") || "1";
+  if (!$("mvCount").value) $("mvCount").value = "1";
+  mvGroupRender();
+  if (!$("mvWith").value) $("mvWith").value = "voces";
+  show("mvRange", $("mvVoice").value === "custom");
+  show("home", false); show("myvoice", true);
+  show("mvHymn", !!mv.run); show("mvPick", !mv.run);
+  histItems = await pywebview.api.history();
+  renderMyVoiceList();
+}
+function closeMyVoice() { show("myvoice", false); show("home", true); loadHistory(); }
+function renderMyVoiceList() {
+  const ul = $("mvList");
+  if (!histItems.length) { ul.innerHTML = `<li class="empty">Todavía no has convertido ninguno.</li>`; return; }
+  const norm = (x) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const q = norm(($("mvSearch").value || "").trim());
+  const rows = histItems.map((r, i) => [r, i]).filter(([r]) => !q || norm(r.title).includes(q));
+  ul.innerHTML = rows.length ? rows.map(([r, i]) => `
+    <li><div class="t"><b>${r.favorite ? "★ " : ""}${esc(r.title)}</b><small>${esc(r.when)}</small></div>
+      <div class="row"><button class="btn primary" onclick="mvOpen(${i})">Elegir</button></div></li>`).join("")
+    : `<li class="empty">Ninguno coincide con la búsqueda.</li>`;
+}
+// the sheet goes in the key of the part being sung (the ✓ one, or the one last listened to), by the shortest way
+const mvNear = (k) => ((Math.round(+k || 0) % 12) + 18) % 12 - 6;
+function mvOpen(i) { mv.run = histItems[i].run_dir; mv.shift = 0; mv.base = 0; show("mvPick", false); show("mvHymn", true); mvLoad(); }
+const MV_NOTES = ["do", "do♯", "re", "mi♭", "mi", "fa", "fa♯", "sol", "la♭", "la", "si♭", "si"];
+const mvNote = (m) => MV_NOTES[m % 12] + (Math.floor(m / 12) - 1);
+async function mvLoad() {
+  $("mvOptions").innerHTML = `<li class="empty">Midiendo…</li>`;
+  if (+$("mvCount").value > 1) return mvLoadGroup();
+  const ask = ++mv.ask;
+  const r = await pywebview.api.my_voice_options(mv.run, mvVoiceArg());
+  if (ask !== mv.ask) return;
+  if (!r.ok) { $("mvOptions").innerHTML = `<li class="empty">${esc(r.error)}</li>`; return; }
+  $("mvTitle").textContent = r.title;
+  mv.options = r.options;
+  const best = r.options.find((o) => o.best) || r.options[0];
+  mv.base = best ? mvNear(best.shift) : 0; mvShiftText();
+  $("mvOptions").innerHTML = r.options.map((o) => `
+    <li><div class="t"><b>${o.best ? "✓ " : ""}${esc(o.label)}</b>
+      <small>Te queda ${Math.round(o.fit * 100)} % en tu voz · de ${mvNote(o.low)} a ${mvNote(o.high)}</small></div>
+      <div class="row"><button class="btn${o.best ? " primary" : ""}" onclick="mvListen('${o.id}')">▶ Escuchar</button></div></li>`).join("");
+  mvSheet();
+}
+// ---- several singers: a name and a voice each (remembered); Coralis shares the parts out
+const MV_VOICES = [["soprano", "Soprano"], ["alto", "Contralto"], ["tenor", "Tenor"], ["baritone", "Barítono"], ["bass", "Bajo"]];
+function mvGroupGet() {
+  try { const g = JSON.parse(localStorage.getItem("coralis.myGroup") || "[]"); return Array.isArray(g) ? g : []; }
+  catch (e) { return []; }
+}
+function mvGroupRead() {   // the rows as they are on the screen
+  return [...document.querySelectorAll("#mvGroup .mv-singer")].map((r, i) => ({
+    name: r.querySelector("input").value.trim() || `Persona ${i + 1}`, voice: r.querySelector("select").value}));
+}
+function mvGroupRender() {
+  const n = +$("mvCount").value, g = mvGroupGet();
+  show("mvGroup", n > 1); show("mvOne", n === 1); show("mvRange", n === 1 && $("mvVoice").value === "custom");
+  $("mvWhatTitle").textContent = n > 1 ? "¿Cómo se reparten?" : "¿Qué cantas?";
+  if (n === 1) return;
+  const rows = [];
+  for (let i = 0; i < n; i++) {
+    const s = g[i] || {name: i ? "" : "Yo", voice: i ? ["soprano", "tenor", "alto"][i - 1] : ($("mvVoice").value === "custom" ? "bass" : $("mvVoice").value)};
+    rows.push(`<div class="row mv-singer" style="margin-top:6px"><input type="text" placeholder="Persona ${i + 1}" value="${esc(s.name || "")}"
+      style="width:160px" onchange="mvGroupSave()"> <select onchange="mvGroupSave()">${MV_VOICES.map(([v, t]) =>
+      `<option value="${v}"${v === s.voice ? " selected" : ""}>${t}</option>`).join("")}</select></div>`);
+  }
+  $("mvGroup").innerHTML = rows.join("");
+}
+function mvGroupSave() {
+  localStorage.setItem("coralis.myGroup", JSON.stringify(mvGroupRead()));
+  if (mv.run) mvLoad();
+}
+function mvGroupChanged() {
+  localStorage.setItem("coralis.myCount", $("mvCount").value);
+  mvGroupRender();
+  if (+$("mvCount").value > 1) localStorage.setItem("coralis.myGroup", JSON.stringify(mvGroupRead()));
+  if (mv.run) mvLoad();
+}
+async function mvLoadGroup() {
+  const ask = ++mv.ask;
+  const r = await pywebview.api.my_group_plans(mv.run, mvGroupRead());
+  if (ask !== mv.ask) return;   // a newer question is on its way (a voice changed meanwhile)
+  if (!r.ok) { $("mvOptions").innerHTML = `<li class="empty">${esc(r.error)}</li>`; return; }
+  $("mvTitle").textContent = r.title;
+  mv.plans = r.plans; mv.base = r.plans.length ? mvNear(r.plans[0].shift) : 0; mvShiftText();
+  $("mvOptions").innerHTML = r.plans.length ? r.plans.map((p, i) => `
+    <li><div class="t"><b>${i === 0 ? "✓ " : ""}Reparto ${i + 1}${p.shift ? " · " + esc(p.shift_label) : " · en el tono escrito"}</b>
+      ${p.parts.map((x) => `<small><b>${esc(x.name)}</b>: ${esc(x.label)} — te queda ${Math.round(x.fit * 100)} %, de ${mvNote(x.low)} a ${mvNote(x.high)}</small>`).join("")}</div>
+      <div class="row"><button class="btn${i === 0 ? " primary" : ""}" onclick="mvListenGroup(${i})">▶ Escuchar</button></div></li>`).join("")
+    : `<li class="empty">No encontré cómo repartirlo entre ${$("mvCount").value} personas.</li>`;
+  mvSheet();
+}
+function mvListenGroup(i) {
+  const w = $("mvWith").value;
+  if (mv.plans && mv.plans[i]) { mv.base = mvNear(mv.plans[i].shift); mvShiftText(); mvSheet(); }
+  show("myvoice", false);
+  openPlayer(mv.run, null, {group: mvGroupRead(), plan: i, accomp: w === "pista2" ? "pista" : w,
+                            guitar: $("mvGuitar").checked, simple: $("mvSimple").value === "1"});
+}
+function mvListen(id) {
+  const w = $("mvWith").value;
+  const o = (mv.options || []).find((x) => x.id === id);
+  if (o) { mv.base = mvNear(o.shift); mvShiftText(); mvSheet(); }
+  show("myvoice", false);
+  openPlayer(mv.run, null, {voice: mvVoiceArg(), option: id, accomp: w === "pista2" ? "pista" : w,
+                            guitar: $("mvGuitar").checked, simple: $("mvSimple").value === "1"});
+}
+// the guitar as the main accompaniment: full chords on the sheet; as the second one: simple chords
+function mvWithChanged() {
+  const w = $("mvWith").value;
+  localStorage.setItem("coralis.myWith", w);
+  if (w === "apoyo") $("mvSimple").value = "0"; else if (w === "pista2") $("mvSimple").value = "1";
+  if (mv.run) mvSheet();
+}
+function mvShift(d) {
+  mv.shift = Math.max(-12, Math.min(12, mv.shift + d));
+  mvShiftText();
+  mvSheet();
+}
+function mvShiftText() {   // the tone of the sheet: that of the part, moved by the − / + (or the player's Tono)
+  $("mvShiftTxt").textContent = mv.shift ? `el de tu voz ${mv.shift > 0 ? "+" : "−"}${Math.abs(mv.shift)} semitono${Math.abs(mv.shift) > 1 ? "s" : ""}` : "el de tu voz";
+}
+const mvOpts = () => ({lang: $("mvLang").value, simple: $("mvSimple").value === "1", capo: $("mvCapo").checked, shift: (mv.base || 0) + mv.shift});
+async function mvSheet() {
+  const r = await pywebview.api.my_voice_sheet(mv.run, mvOpts());
+  $("mvSheet").textContent = r.ok ? r.text : r.error;
+}
+async function mvSaveSheet() {
+  const r = await pywebview.api.my_voice_save_sheet(mv.run, mvOpts());
+  $("mvMsg").innerHTML = r.ok ? `✓ Guardada: ${esc(r.name)} <button class="btn" onclick="pywebview.api.open_folder(${esc(JSON.stringify(r.folder))})">Abrir carpeta</button>` : esc(r.error);
+}
+
 // ---------------------------------------------------------------- fixing notes by hand
 const STEPS = "CDEFGAB", STEP_ES = {C: "do", D: "re", E: "mi", F: "fa", G: "sol", A: "la", B: "si"};
 const DUR_ES = {"4": "redonda", "3": "blanca con puntillo", "2": "blanca", "3/2": "negra con puntillo", "1": "negra",
@@ -4341,6 +4786,12 @@ window.addEventListener("pywebviewready", async () => {
   $("leNextDoubt").addEventListener("click", () => leDoubtJump(1));
   $("leNames").addEventListener("click", openNames);
   $("leFill").addEventListener("click", openFill);
+  $("leJoin").addEventListener("click", openJoin);
+  $("plMineWith").addEventListener("change", mineWithChanged);
+  $("plMineGuitar").addEventListener("change", mineWithChanged);
+  $("joinDlg").addEventListener("close", doJoin);
+  $("joinAll").addEventListener("click", () => $("joinList").querySelectorAll(".join-c").forEach((c) => { c.checked = true; }));
+  $("joinNone").addEventListener("click", () => $("joinList").querySelectorAll(".join-c").forEach((c) => { c.checked = false; }));
   $("fillRemove").addEventListener("click", removeFill);
   $("fillGroup").addEventListener("change", fillVoiceList);
   $("fillMen").addEventListener("change", () => fillGroups(null));

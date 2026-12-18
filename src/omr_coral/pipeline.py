@@ -802,7 +802,20 @@ def validate_run(run_dir: Path, cfg: dict) -> dict:
                 found = [t for t in found if t is not None]
             own = [complete(verse_syllables(t), th) for t, th in zip(found, theirs)]
     if lyrics_file.exists():
-        vote_issues += apply_lyrics_text(voted, read_lyrics_file(lyrics_file))
+        given = read_lyrics_file(lyrics_file)
+        vote_issues += apply_lyrics_text(voted, given)
+        # the user's text says how many stanzas there are: a further line the OCR read is not one (the
+        # page footer «Arnhold (ITEM Funes); vocal la facilitada.» under «El Alfarero», read as stanza 2)
+        extra = {n for m in voted.measures for evs in m.voices.values() for e in evs for n in e.lyrics
+                 if n > len(given)} if given else set()
+        if extra:   # (removed, not moved up as `drop_verses` does: they are not the user's words)
+            for m in voted.measures:
+                for evs in m.voices.values():
+                    for e in evs:
+                        for n in extra:
+                            e.lyrics.pop(n, None)
+            vote_issues.append(Issue("letra", "info", f"Se quitó {len(extra)} renglón(es) de letra leídos por el OCR "
+                                                      f"que no están en el archivo de letra ({len(given)} estrofa(s))."))
     elif own and (len(own) >= 2 or min(coverage(o, th) for o, th in zip(own, theirs)) < 0.8):
         # stanzas stacked under the same notes (clean lines), or Audiveris lost much of the words:
         # Coralis' text is placed whole (as if the user gave a .txt). In a long through-composed

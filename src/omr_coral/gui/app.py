@@ -94,6 +94,11 @@ def _web_storage() -> Path:
     return d
 
 
+def _nearest_key_shift(k: int) -> int:
+    """A move to the same key by the shortest way: −11 → +1, −12 → 0, +7 → −5."""
+    return ((int(k) + 6) % 12) - 6
+
+
 def work_dir() -> Path:
     """Where the results go: Documents/Coralis (visible and easy to back up)."""
     d = Path(user_documents_dir()) / APP_NAME
@@ -133,6 +138,18 @@ OWN = "propio.json"
 TRACK = "pista.json"   # the track as the user left it for this hymn
 TRACK_VERSIONS = "pista_versiones.json"   # versions of the track saved by name (settings, mix and notes)
 TRACK_KEYS = ("variant", "ending", "mute", "acapella", "opening", "sections", "between", "walk", "grow", "fills", "rit", "colors", "sus", "modulate", "starts", "lead", "extras", "passing", "descant", "stagger", "melody", "wide", "climb", "seconds", "where", "move", "mod_way", "intro_kind", "interludes", "entry", "final", "dyn", "dyn_stanzas", "relay", "figures", "parts", "cad64", "clean", "mode", "picardy", "acapella_phrase")   # a hymn the user wrote by hand (MuseScore / MusicXML), not read by Coralis
+
+
+def _support_only(out: dict) -> None:
+    """A track for a singer who plays the guitar: the piano keeps only its bass (under mi3) and the
+    strings only the cellos and what sounds above the guitar's chords (la4 and up): the guitar is left
+    the middle, where it strums."""
+    for v in out["voices"]:
+        if v["id"] == "piano":
+            v["notes"] = [n for n in v["notes"] if n["midi"] < 52]
+        elif v.get("inst") == "strings":
+            v["notes"] = [n for n in v["notes"] if n["midi"] < 52 or n["midi"] >= 69]
+    out["accomp"]["support"] = True
 
 
 class Api:
@@ -587,10 +604,96 @@ class Api:
         (run / PENDING).unlink(missing_ok=True)
         return self.rebuild(run_dir)
 
-    def measure_undo(self, run_dir: str) -> dict:
-        """Undo the last measure added or removed (with the corrections the removed one had)."""
+    def join_candidates(self, run_dir: str) -> dict:
+        """The measures whose singing fits in the silence of the measure before (never between chorus
+        and verse, across a sign or a change of signature)."""
+        from ..model.join import candidates
+
+        run = Path(run_dir)
+        self._fresh(run)
+        measures = json.loads((run / "notas.json").read_text(encoding="utf-8"))
+        marks = {}
+        cp = run / "compases.json"
+        if cp.exists():
+            marks = {c["index"]: c.get("marks", {}) for c in json.loads(cp.read_text(encoding="utf-8"))}
+        return {"ok": True, "pairs": candidates(measures, marks)}
+
+    def join_measures(self, run_dir: str, indexes: list, as_new: bool = True) -> dict:
+        """Join each measure k given with measure k+1 (the later ones first, so a chain of three
+        becomes one when it fits). Saved as one step that «↶ Deshacer» takes back whole. Rebuilds.
+        as_new (pedido del usuario): the joined score is a NEW hymn in the list, «<título> (compases
+        juntados)»; the original stays as it was."""
+        import time as _time
+
         from ..model import corrections
-        from ..model.structure import rekey
+        from ..model.join import fits, join
+        from ..model.structure import KEYED, rekey
+
+        if self._busy:
+            return {"ok": False, "error": "Ya hay una conversión en marcha."}
+        run = Path(run_dir)
+        self._fresh(run)
+        if as_new:
+            run = self._copy_run(run, "compases juntados")
+        measures = json.loads((run / "notas.json").read_text(encoding="utf-8"))
+        data = corrections.load(run)
+        batch, done = f"j{int(_time.time() * 1000)}", []
+        for k in sorted({int(i) for i in indexes}, reverse=True):
+            if not (0 <= k < len(measures) - 1) or not fits(measures[k], measures[k + 1]):
+                continue
+            j = join(measures[k], measures[k + 1])
+            entry = {"op": "delete", "at": k + 1, "batch": batch, "join": k,
+                     "saved": {name: data[name][str(k + 1)] for name in KEYED
+                               if isinstance(data.get(name), dict) and str(k + 1) in data[name]},
+                     "before": {name: data[name][str(k)] for name in KEYED
+                                if isinstance(data.get(name), dict) and str(k) in data[name]}}
+            for name in ("rhythm", "edits", "lyrics", "voice_lyrics", "voices"):
+                if isinstance(data.get(name), dict):
+                    data[name].pop(str(k), None)
+            data.setdefault("rhythm", {})[str(k)] = j["rhythm"]
+            if j["lyrics"]:
+                data.setdefault("lyrics", {})[str(k)] = j["lyrics"]
+            if j["voice_lyrics"]:
+                data.setdefault("voice_lyrics", {})[str(k)] = j["voice_lyrics"]
+            rekey(data, entry)
+            data.setdefault("structure", []).append(entry)
+            measures[k:k + 2] = [j["measure"]]
+            done.append(k)
+        if not done:
+            if as_new:
+                shutil.rmtree(run, ignore_errors=True)
+            return {"ok": False, "error": "Esos compases ya no caben juntos."}
+        corrections.save(run, data)
+        (run / PENDING).unlink(missing_ok=True)
+        return self.rebuild(str(run)) | {"joined": len(done), "run_dir": str(run), "new": as_new}
+
+    def _copy_run(self, run: Path, what: str) -> Path:
+        """A copy of a hymn's folder as a new hymn, «<título> (<what>)», without what was saved from it
+        (audio, video, MIDI, PDF, scores of one voice): those belong to the original."""
+        import shutil
+
+        from ..pipeline import TITLE_FILE
+
+        title = f"{self._summary(run)['title']} ({what})"
+        safe = re.sub(r'[\\/:*?"<>|]+', " ", title).strip()
+        new = work_dir() / f"{safe}_{datetime.now():%Y%m%d_%H%M%S}"
+        skip = {".musicxml", ".mxl", ".mp3", ".mp4", ".webm", ".mid", ".midi", ".pdf", ".m4a", ".wav"}
+
+        def ignore(folder, names):
+            if Path(folder) != run:
+                return []
+            return [n for n in names if Path(n).suffix.lower() in skip or " - " in n
+                    or n == "favorito.txt"]
+
+        shutil.copytree(run, new, ignore=ignore)
+        (new / TITLE_FILE).write_text(title, encoding="utf-8")
+        return new
+
+    def measure_undo(self, run_dir: str) -> dict:
+        """Undo the last measure added or removed (with the corrections the removed one had); measures
+        joined together come back all at once."""
+        from ..model import corrections
+        from ..model.structure import KEYED, rekey
 
         if self._busy:
             return {"ok": False, "error": "Ya hay una conversión en marcha."}
@@ -599,13 +702,24 @@ class Api:
         ops = data.get("structure") or []
         if not ops:
             return {"ok": False, "error": "No hay cambios de compases que deshacer."}
-        last = ops.pop()
-        if last["op"] == "insert":
-            rekey(data, {"op": "delete", "at": last["at"]})
-        else:
-            rekey(data, {"op": "insert", "at": last["at"]})
-            for name, val in (last.get("saved") or {}).items():
-                data.setdefault(name, {})[str(last["at"])] = val
+        batch = ops[-1].get("batch")
+        while ops:
+            last = ops.pop()
+            if last["op"] == "insert":
+                rekey(data, {"op": "delete", "at": last["at"]})
+            else:
+                rekey(data, {"op": "insert", "at": last["at"]})
+                for name, val in (last.get("saved") or {}).items():
+                    data.setdefault(name, {})[str(last["at"])] = val
+                if "join" in last:   # the measure that took the other one in: as it was
+                    k = str(last["join"])
+                    for name in KEYED:
+                        if isinstance(data.get(name), dict):
+                            data[name].pop(k, None)
+                    for name, val in (last.get("before") or {}).items():
+                        data.setdefault(name, {})[k] = val
+            if not batch or not ops or ops[-1].get("batch") != batch:
+                break
         corrections.save(run, data)
         return self.rebuild(run_dir)
 
@@ -814,6 +928,11 @@ class Api:
             saved = json.loads(saved_file.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             saved = {}
+        # «Para mi voz», the singer plays the guitar: a track that only supports (`_support_only`), made
+        # from these options alone, whatever was set for this hymn's own track
+        support = bool(opts.pop("support", False))
+        if support:
+            saved = {}
         recommended = None
         if opts.get("style") == "auto":   # «✨ Recomendado»: chosen by the rules for this hymn (`recommend`)
             from ..accompaniment import recommend
@@ -862,6 +981,8 @@ class Api:
                         dyn=str(opts.get("dyn") or ""), dyn_stanzas=opts.get("dyn_stanzas") or {}, relay=bool(opts.get("relay", False)),
                         where=opts.get("where") if isinstance(opts.get("where"), dict) else {},
                         acapella_phrase=str(opts.get("acapella_phrase") or ""))
+        if support:
+            _support_only(out)
         out["accomp"].update(mute=opts.get("mute") or [], acapella=opts.get("acapella") or [])
         out["accomp"]["interludes_on"] = bool(opts.get("interludes", True))   # (out «interludes» = how many)
         if recommended:
@@ -1186,7 +1307,26 @@ class Api:
         ext = ext if ext in ("mp4", "webm") else "mp4"
         dest = _free_name(Path(folder) if folder and Path(folder).is_dir() else Path(run_dir), name, ext)
         shutil.move(token, dest)
-        return {"ok": True, "path": str(dest), "folder": str(dest.parent)}
+        share = None
+        if True:   # a copy for WhatsApp and phones, in the background (onShareVideo)
+            from .share_video import ffmpeg, share_name
+
+            if ffmpeg():
+                share = str(share_name(dest))
+                threading.Thread(target=self._share_copy, args=(dest,), daemon=True).start()
+        return {"ok": True, "path": str(dest), "folder": str(dest.parent), "share": share}
+
+    def _share_copy(self, video: Path) -> None:
+        from .share_video import make_share_copy
+
+        lock = self.__dict__.setdefault("_share_lock", threading.Lock())
+        with lock:   # one at a time (a video for each voice comes one after another)
+            try:
+                out = make_share_copy(video)
+            except Exception:  # noqa: BLE001
+                traceback.print_exc()
+                out = None
+        self._js("onShareVideo", {"ok": out is not None, "path": str(out or ""), "video": str(video)})
 
     def video_cancel(self, token: str) -> None:
         if token in getattr(self, "_videos", set()):
@@ -1237,6 +1377,275 @@ class Api:
     def screen_record_supported(self) -> bool:
         from . import recorder
         return recorder.supported()
+
+    # ------------------------------------------------------------------ «Para mi voz»
+    def my_voice_options(self, run_dir: str, voice: str) -> dict:
+        """What a singer of this kind of voice (soprano … bajo) can sing of the hymn, best first."""
+        from .. import my_voice as mv
+
+        data = self.playback_data(run_dir)
+        if not data.get("ok"):
+            return data
+        low, high = mv.range_of(voice)
+        opts = mv.options(data, low, high)
+        return {"ok": True, "title": data["title"], "options": [
+            {k: o[k] for k in ("id", "label", "fit", "low", "high", "shift", "best")} for o in opts]}
+
+    def _mine_base(self, run_dir: str, accomp: str, guitar: bool, simple: bool, track_opts: dict | None = None):
+        """What «Para mi voz» plays under the part(s): (data, track opts, guitar strums), as
+        `my_voice_playback` describes `accomp` and `guitar`; or (error dict, None, None).
+        `track_opts`: the track as the user just adjusted it in the player (saved as the hymn's track)."""
+        from .. import my_voice as mv
+
+        track = None
+        if accomp == "pista" and track_opts:
+            track = {k: v for k, v in track_opts.items() if k not in ("version", "save")} | {"save": True}
+        elif accomp == "pista":
+            if (Path(run_dir) / TRACK).exists():
+                track = {"style": "auto"}   # the hymn's own track, as it was left (nothing is written)
+            else:
+                from ..accompaniment import recommend
+                base = self.playback_data(run_dir)
+                if not base.get("ok"):
+                    return base, None, None
+                track = {k: v for k, v in recommend(base)["opts"].items() if k not in ("lead", "extras")}
+                track.setdefault("style", "arpegio")
+        elif accomp == "apoyo":
+            track = {"support": True, "style": "sostenido", "intro": False, "extras": ["strings"],
+                     "ending": "largo", "melody": False}
+        data = self.accomp_playback(run_dir, dict(track)) if track else self.playback_data(run_dir)
+        if not data.get("ok"):
+            return data, None, None
+        if track:
+            track.pop("save", None)
+        if accomp == "nada":
+            data["voices"] = [v for v in data["voices"] if v["id"] in mv.VOICE_NAMES]
+        strums = mv.guitar_part(data, simple) if guitar else None   # from the written chords, before any shift
+        return data, track, strums
+
+    @staticmethod
+    def _mine_finish(data: dict, parts: list[dict], k: int, accomp: str, track, strums, label: str) -> dict:
+        """The other voices moved to the parts' key `k` (the parts already are), the guitar, and the parts on top.
+        What accompanies moves to that key by the nearest way (up 1 rather than down 11: the same key, and the
+        piano, the guitar and the choir stay where they sound well); only the parts go down octaves."""
+        k = _nearest_key_shift(k)
+        for v in data["voices"]:
+            v["notes"] = [dict(n, midi=n["midi"] + k) for n in v["notes"]]
+        if accomp == "nada":
+            data["voices"] = []
+        if strums is not None:
+            data["voices"].append({"id": "guitar", "name": "Guitarra", "inst": "guitar",
+                                   "notes": [dict(n, midi=n["midi"] + k) for n in strums]})
+        data["voices"][0:0] = parts
+        data["mine"] = {"label": label, "shift": k, "accomp": accomp if track or accomp == "nada" else "voces",
+                        "track": track, "group": len(parts) > 1}
+        return data
+
+    def my_voice_playback(self, run_dir: str, voice: str, option: str, accomp: str = "voces",
+                          guitar: bool = False, simple: bool = True, track_opts: dict | None = None) -> dict:
+        """The hymn to listen to with «Mi voz» (the chosen part), all in the key of that part (a part in
+        another key moves the whole hymn). `accomp`: «voces» the 4 voices under it; «pista» this hymn's
+        track (as it was left, or the recommended one); «apoyo» the singer plays the guitar: only a bass
+        and soft strings away from the guitar; «nada» the part alone. `guitar`: a guitar plays the chords
+        of the sheet (simple or complete) too."""
+        from .. import my_voice as mv
+
+        data, track, strums = self._mine_base(run_dir, accomp, guitar, simple, track_opts)
+        if not data.get("ok"):
+            return data
+        low, high = mv.range_of(voice)
+        o = next((o for o in mv.options(data, low, high) if o["id"] == option), None)
+        if o is None:
+            return {"ok": False, "error": "Esa parte ya no está."}
+        mine = {"id": "mine", "name": "Mi voz", "mine": True, "notes": o["notes"], "words": o["words"]}
+        return self._mine_finish(data, [mine], o["shift"], accomp, track, strums, o["label"])
+
+    @staticmethod
+    def _singers(singers: list) -> list[tuple[str, tuple[int, int]]]:
+        from .. import my_voice as mv
+        out = []
+        for i, s in enumerate(list(singers or [])[:4]):
+            name = " ".join(str(s.get("name") or "").split())[:30] or f"Persona {i + 1}"
+            out.append((name, mv.range_of(str(s.get("voice") or "bass"))))
+        return out
+
+    def my_group_plans(self, run_dir: str, singers: list) -> dict:
+        """Several people singing together ([{name, voice}]): the best ways to share the hymn out
+        (`my_voice.group_plans`)."""
+        from .. import my_voice as mv
+
+        data = self.playback_data(run_dir)
+        if not data.get("ok"):
+            return data
+        who = self._singers(singers)
+        plans = mv.group_plans(data, [r for _, r in who])
+        return {"ok": True, "title": data["title"], "plans": [
+            {"shift": p["shift"], "shift_label": mv._shift_label(p["shift"]) if p["shift"] else "", "fit": p["fit"],
+             "parts": [{"name": who[x["singer"]][0], "label": x["label"], "fit": x["fit"], "low": x["low"],
+                        "high": x["high"]} for x in p["parts"]]} for p in plans]}
+
+    def my_group_playback(self, run_dir: str, singers: list, plan: int, accomp: str = "voces",
+                          guitar: bool = False, simple: bool = True) -> dict:
+        """The hymn with each singer's part of a sharing (`my_group_plans`) on top, as `my_voice_playback`."""
+        from .. import my_voice as mv
+
+        data, track, strums = self._mine_base(run_dir, accomp, guitar, simple)
+        if not data.get("ok"):
+            return data
+        who = self._singers(singers)
+        plans = mv.group_plans(data, [r for _, r in who])
+        if not 0 <= int(plan) < len(plans):
+            return {"ok": False, "error": "Ese reparto ya no está."}
+        p = plans[int(plan)]
+        parts = [{"id": f"mine{x['singer']}", "name": who[x["singer"]][0], "mine": True, "notes": x["notes"],
+                  "words": x["words"]} for x in p["parts"]]
+        label = ", ".join(f"{who[x['singer']][0]}: {x['label']}" for x in p["parts"])
+        return self._mine_finish(data, parts, p["shift"], accomp, track, strums, label)
+
+    def my_voice_sheet(self, run_dir: str, opts: dict) -> dict:
+        """The words with the chords (opts: lang es|en, simple, capo, shift)."""
+        from .. import my_voice as mv
+
+        data = self.playback_data(run_dir)
+        if not data.get("ok"):
+            return data
+        r = mv.chord_sheet(data, lang=opts.get("lang", "es"), simple=bool(opts.get("simple", True)),
+                           shift=int(opts.get("shift", 0)), capo=bool(opts.get("capo", True)))
+        return {"ok": True, "title": data["title"], **r}
+
+    def my_voice_save_sheet(self, run_dir: str, opts: dict) -> dict:
+        """Save the words with the chords as a text file in the hymn's folder."""
+        r = self.my_voice_sheet(run_dir, opts)
+        if not r.get("ok"):
+            return r
+        dest = _free_name(Path(run_dir), f"{r['title']} (letra con acordes)", "txt")
+        dest.write_text(f"{r['title']}\n{r['text']}", encoding="utf-8")
+        return {"ok": True, "path": str(dest), "folder": str(dest.parent), "name": dest.name}
+
+    def my_voice_save_score(self, run_dir: str, voice: str, option: str, semitones: int = 0,
+                            simple: bool = True) -> dict:
+        """Save the singer's part (one staff, words, chord names above) as MusicXML in the hymn's folder."""
+        from .. import my_voice as mv
+
+        try:
+            data = self.playback_data(run_dir)
+            if not data.get("ok"):
+                return data
+            low, high = mv.range_of(voice)
+            o = next((o for o in mv.options(data, low, high) if o["id"] == option), None)
+            if o is None:
+                return {"ok": False, "error": "Esa parte ya no está."}
+            score = mv.part_score(data, o, int(semitones or 0), simple=bool(simple))
+            tone = f" ({mv._shift_label(int(semitones))})" if semitones else ""
+            dest = _free_name(Path(run_dir), f"{data['title']} - mi voz, {o['label'].lower()}{tone}", "musicxml")
+            score.write("musicxml", fp=str(dest))
+            return {"ok": True, "path": str(dest), "folder": str(dest.parent), "name": dest.name}
+        except Exception as e:  # noqa: BLE001
+            traceback.print_exc()
+            return {"ok": False, "error": f"No se pudo guardar la partitura: {e}"}
+
+    def _group_plan(self, run_dir: str, singers: list, plan: int):
+        """(data, the sharing, the singers' names) of `my_group_plans`, or (error dict, None, None)."""
+        from .. import my_voice as mv
+
+        data = self.playback_data(run_dir)
+        if not data.get("ok"):
+            return data, None, None
+        who = self._singers(singers)
+        plans = mv.group_plans(data, [r for _, r in who])
+        if not 0 <= int(plan) < len(plans):
+            return {"ok": False, "error": "Ese reparto ya no está."}, None, None
+        return data, plans[int(plan)], [n for n, _ in who]
+
+    def my_group_save_score(self, run_dir: str, singers: list, plan: int, semitones: int = 0,
+                            simple: bool = True) -> dict:
+        """Save a sharing (a staff per singer, words, chord names above) as MusicXML in the hymn's folder."""
+        from .. import my_voice as mv
+
+        try:
+            data, p, names = self._group_plan(run_dir, singers, plan)
+            if p is None:
+                return data
+            score = mv.group_score(data, p, names, int(semitones or 0), simple=bool(simple))
+            shift = p["shift"] + int(semitones or 0)
+            tone = f" ({mv._shift_label(shift)})" if shift else ""
+            dest = _free_name(Path(run_dir), f"{data['title']} - reparto, {', '.join(names)}{tone}", "musicxml")
+            score.write("musicxml", fp=str(dest))
+            return {"ok": True, "path": str(dest), "folder": str(dest.parent), "name": dest.name}
+        except Exception as e:  # noqa: BLE001
+            traceback.print_exc()
+            return {"ok": False, "error": f"No se pudo guardar la partitura: {e}"}
+
+    def my_voice_score_pages(self, run_dir: str, voice: str, option: str, accomp: str = "voces",
+                             semitones: int = 0, simple: bool = True) -> dict:
+        """«Ver la partitura» while «Para mi voz» plays: the singer's own part (one staff, in the clef its
+        notes need, words, chord names above), measure by measure as the player has them (with a track,
+        its introduction and ending too)."""
+        from .. import my_voice as mv
+
+        data, track, _ = self._mine_base(run_dir, accomp, False, simple)
+        if not data.get("ok"):
+            return data
+        low, high = mv.range_of(voice)
+        o = next((o for o in mv.options(data, low, high) if o["id"] == option), None)
+        if o is None:
+            return {"ok": False, "error": "Esa parte ya no está."}
+        score = mv.part_score(data, o, int(semitones or 0), simple=bool(simple))
+        if track and any(v["id"] == "piano" for v in data["voices"]):
+            # with a track: my part on top, the track (piano and instruments) under it, as it sounds
+            from ..accompaniment import to_score
+
+            full = to_score(data, data["title"], _nearest_key_shift(o["shift"]) + int(semitones or 0), choir=False)
+            under = list(full.parts)
+            for x in under:
+                full.remove(x)
+            full.insert(0, score.parts[0])
+            for x in under:
+                full.insert(0, x)
+            full.metadata.composer = score.metadata.composer
+            score = full
+        return self._pages(score, f"{data['title']} - mi voz")
+
+    def my_group_score_pages(self, run_dir: str, singers: list, plan: int, semitones: int = 0) -> dict:
+        """A sharing's score drawn as pages to follow while it plays (as `score_pages`)."""
+        from .. import my_voice as mv
+
+        data, p, names = self._group_plan(run_dir, singers, plan)
+        if p is None:
+            return data
+        score = mv.group_score(data, p, names, int(semitones or 0), simple=True)
+        return self._pages(score, f"{data['title']} - reparto")
+
+    def my_voice_save_midi(self, run_dir: str, mine: dict, semitones: int = 0, tempo: float = 0,
+                           mix: dict | None = None) -> dict:
+        """Save as MIDI what «Para mi voz» plays (one singer or a sharing, with what accompanies it and the
+        guitar), a track per voice with its volume (`mix`, a voice at 0 is left out), the player's speed and
+        tone, in the hymn's folder."""
+        from .. import my_voice as mv
+        from ..accompaniment import to_midi
+
+        try:
+            mine = dict(mine or {})
+            args = (mine.get("accomp") or "voces", bool(mine.get("guitar")), mine.get("simple") is not False)
+            if mine.get("group"):
+                data = self.my_group_playback(run_dir, mine["group"], int(mine.get("plan") or 0), *args)
+            else:
+                data = self.my_voice_playback(run_dir, str(mine.get("voice") or "bass"), str(mine.get("option") or ""), *args)
+            if not data.get("ok"):
+                return data
+            mix = {k: float(v) for k, v in (mix or {}).items()}
+            if not any(v > 0 for v in mix.values()):
+                mix = {v["id"]: 1.0 for v in data["voices"]}
+            semitones = int(semitones or 0)
+            tone = f" ({mv._shift_label(semitones)})" if semitones else ""   # the part's own key is in its label
+            who = (f"reparto, {', '.join(v['name'] for v in data['voices'] if v.get('mine'))}" if data["mine"]["group"]
+                   else f"mi voz, {data['mine']['label'].lower()}")
+            dest = _free_name(Path(run_dir), f"{data['title']} - {who}{tone}", "mid")
+            dest.write_bytes(to_midi(data, mix, tempo or data.get("tempo") or 80, semitones))
+            return {"ok": True, "path": str(dest), "folder": str(dest.parent), "name": dest.name}
+        except Exception as e:  # noqa: BLE001
+            traceback.print_exc()
+            return {"ok": False, "error": f"No se pudo guardar el MIDI: {e}"}
 
     def open_folder(self, folder: str) -> None:
         _open_path(Path(folder))

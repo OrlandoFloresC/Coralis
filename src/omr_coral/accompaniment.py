@@ -4693,7 +4693,8 @@ def to_midi(data: dict, voices: dict[str, float], tempo: float, semitones: int =
     tracks = [head + b"\x00\xff\x2f\x00"]
     chosen = [v for v in data["voices"] if voices.get(v["id"], 0) > 0]
     program = {"organ": 19, "strings": 48, "flute": 73, "oboe": 68, "clarinet": 71, "bassoon": 70, "horn": 60,
-               "trumpet": 56, "trombone": 57, "tuba": 58, "harp": 46, "timpani": 47}   # General MIDI
+               "trumpet": 56, "trombone": 57, "tuba": 58, "harp": 46, "timpani": 47,
+               "guitar": 24}   # General MIDI (24 = nylon guitar)
     for i, v in enumerate(chosen[:15]):
         ch = i if i < 9 else i + 1   # (channel 10 is for drums)
         vol = max(0.0, min(1.0, voices[v["id"]]))
@@ -4728,11 +4729,30 @@ def _spelled(midi: int, fifths: int):
     as sharps in sharp keys; in C, the usual F♯ C♯ G♯ but B♭ and E♭."""
     from music21 import pitch
 
-    p = pitch.Pitch(midi=midi)   # music21 names black keys with sharps
-    if p.accidental is not None and p.accidental.alter > 0:
-        if fifths < 0 or (fifths == 0 and p.name in ("A#", "D#")):
-            p = p.getHigherEnharmonic()   # C♯ → D♭
+    p = pitch.Pitch(midi=midi)   # music21: C♯ E♭ F♯ G♯ B♭
+    in_key = _key_names(fifths).get(midi % 12)
+    if in_key:   # a note of the scale: as the key writes it (D♯ in B major, C♭ in G♭ major)
+        out = pitch.Pitch(f"{in_key}4")
+        while out.midi < midi:
+            out.octave += 1
+        while out.midi > midi:
+            out.octave -= 1
+        return out
+    if p.accidental is not None and p.accidental.alter != 0:
+        if fifths > 0 and p.accidental.alter < 0:
+            p = p.getLowerEnharmonic()    # E♭ → D♯ in sharp keys
+        elif fifths < 0 and p.accidental.alter > 0:
+            p = p.getHigherEnharmonic()   # C♯ → D♭ in flat keys
+        elif fifths == 0 and p.name in ("A#", "D#"):
+            p = p.getHigherEnharmonic()
     return p
+
+
+def _key_names(fifths: int) -> dict[int, str]:
+    """Pitch class → name of the major scale with that signature (C, D, E, F♯… in G)."""
+    from music21 import key
+
+    return {x.pitchClass: x.name for x in key.KeySignature(fifths).asKey("major").getPitches()}
 
 
 def _layers(notes: list[dict]) -> list[list[tuple]]:
