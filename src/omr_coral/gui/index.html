@@ -1119,6 +1119,7 @@
           <option value="pdf">PDF para imprimir</option>
           <option value="xml">Partitura (MusicXML, para MuseScore o la app de solfeo)</option>
           <option value="midi">MIDI</option>
+          <option value="chords">Letra con acordes (para la guitarra)</option>
         </select></label>
       <label>De quién <select id="svWho"></select></label>
       <p class="hint" id="svHint"></p>
@@ -3569,7 +3570,14 @@ function openSaveDialog() {
   fillWho();
   $("saveDlg").showModal();
 }
-const MINE_SAVES = ["audio", "video", "pdf", "xml", "midi"];
+const MINE_SAVES = ["audio", "video", "pdf", "xml", "midi", "chords"];
+function mineChordsWho() {   // «Para mi voz»: only the words with the chords, in the key of what sounds now
+  $("svWho").innerHTML = [["simple", "Acordes sencillos (sin séptimas)"], ["full", "Acordes completos (séptimas, inversiones)"]]
+    .map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
+  $("svWho").value = pl.mine.simple === false ? "full" : "simple";
+  $("svHint").textContent = "Un archivo de texto con la letra y el acorde encima de cada sílaba donde cambia, en el tono de tu voz como suena ahora (con cejilla si ayuda). Se guarda en la carpeta del himno.";
+  $("svGo").textContent = "Guardar";
+}
 function mineVideoPdfWho() {   // «Para mi voz»: the video (karaoke of my part) or the PDF of what «Ver la partitura» shows
   const video = $("svWhat").value === "video", group = !!pl.data.mine.group;
   const mine = pl.data.voices.filter((v) => v.mine);
@@ -3589,6 +3597,7 @@ function fillWho() {
     const xml = $("svWhat").value === "xml";
     if ($("svWhat").value === "midi") return mineMidiWho();
     if (["video", "pdf"].includes($("svWhat").value)) return mineVideoPdfWho();
+    if ($("svWhat").value === "chords") return mineChordsWho();
     $("svWho").innerHTML = (xml ? [["simple", "Un pentagrama por persona, con acordes sencillos"], ["full", "Un pentagrama por persona, con acordes completos"]]
       : [["now", "Como suena ahora (todos juntos)"], ...pl.data.voices.filter((v) => v.mine).map((v) => [`solo:${v.id}`, `Solo ${v.name}`])])
       .map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
@@ -3603,6 +3612,7 @@ function fillWho() {
     const xml = $("svWhat").value === "xml";
     if ($("svWhat").value === "midi") return mineMidiWho();
     if (["video", "pdf"].includes($("svWhat").value)) return mineVideoPdfWho();
+    if ($("svWhat").value === "chords") return mineChordsWho();
     $("svWho").innerHTML = (xml ? [["simple", "Mi voz con acordes sencillos (para guitarra)"], ["full", "Mi voz con acordes completos (séptimas, inversiones)"]]
       : [["now", "Como suena ahora (mi voz y las demás)"], ["solo:mine", "Solo mi voz"]])
       .map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
@@ -3611,7 +3621,8 @@ function fillWho() {
     $("svGo").textContent = "Guardar";
     return;
   }
-  for (const o of $("svWhat").options) o.hidden = !!pl.accomp && !["audio", "midi", "xml", "pdf"].includes(o.value);
+  for (const o of $("svWhat").options) o.hidden = o.value === "chords" || (!!pl.accomp && !["audio", "midi", "xml", "pdf"].includes(o.value));
+  if ($("svWhat").value === "chords") $("svWhat").value = "audio";
   if (pl.accomp && $("svWhat").selectedOptions[0].hidden) $("svWhat").value = "audio";
   if (pl.accomp) {
     const what = $("svWhat").value;
@@ -3667,6 +3678,15 @@ async function runSave(what, who) {
                               `Un video por cada voz (${who === "each-solo" ? "sola" : "destacada"})`);
     else if (mode === "hl" || mode === "solo") openVideoDialog({voices: [v], mode}, `Video de ${name(v)}: ${mode === "solo" ? "sola" : "destacada"}`);
     else openVideoDialog({voices: null, mode: mode === "all" ? "all" : null}, mode === "all" ? "Video de las 4 voces por igual" : `Video ${nowText() === "las 4 voces" ? "de las 4 voces" : "con " + nowText()}`);
+    return;
+  }
+  if (pl.mine && what === "chords") {
+    $("plSave").disabled = true; $("plLoad").textContent = "Guardando la letra con acordes…";
+    try {
+      const r = await pywebview.api.my_voice_save_sheet(pl.run_dir, {lang: $("mvLang").value || "es", simple: who === "simple",
+        capo: $("mvCapo").checked, shift: (pl.data.mine.shift || 0) + (pl.shift || 0), label: (pl.data.mine.label || "Mi voz") + (pl.shift ? `, ${pl.shift > 0 ? "+" : "−"}${Math.abs(pl.shift)} semitono${Math.abs(pl.shift) > 1 ? "s" : ""}` : "")});
+      savedNote(r, "Letra con acordes");
+    } finally { $("plSave").disabled = false; }
     return;
   }
   if (pl.mine && what === "midi") {

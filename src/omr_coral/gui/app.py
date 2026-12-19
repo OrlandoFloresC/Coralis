@@ -1518,7 +1518,8 @@ class Api:
         r = self.my_voice_sheet(run_dir, opts)
         if not r.get("ok"):
             return r
-        dest = _free_name(Path(run_dir), f"{r['title']} (letra con acordes)", "txt")
+        label = str(opts.get("label") or "").strip()   # from the player: the part it was made for
+        dest = _free_name(Path(run_dir), f"{r['title']} (letra con acordes{', ' + label.lower() if label else ''})", "txt")
         dest.write_text(f"{r['title']}\n{r['text']}", encoding="utf-8")
         return {"ok": True, "path": str(dest), "folder": str(dest.parent), "name": dest.name}
 

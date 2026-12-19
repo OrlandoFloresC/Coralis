@@ -205,9 +205,10 @@ def _refrain_in_middle(rows: list[list[list]]) -> list[list[list]]:
     import statistics
 
     out = [[list(r) for r in sys_rows] for sys_rows in rows]
+    below = lambda r: len(r) > 2 and r[2]   # (rows cached before «below» existed have only text and x)
     for i, sys_rows in enumerate(out[:-1]):
-        top = [r for r in sys_rows if not r[2]]
-        if len(top) < 2 or len([r for r in out[i + 1] if not r[2]]) != 1:
+        top = [r for r in sys_rows if not below(r)]
+        if len(top) < 2 or len([r for r in out[i + 1] if not below(r)]) != 1:
             continue
         n = [_syllables(r[0]) for r in top]
         k = max(range(len(n)), key=lambda j: n[j])
@@ -235,7 +236,7 @@ def _refrain_in_middle(rows: list[list[list]]) -> list[list[list]]:
         top[k][0] = head
         # to the start of the chorus line that follows (not onto line 1: a longer line 1 can then
         # look like another stanza and be matched with it, «Embajador soy de mi Rey»)
-        chorus = next(r for r in out[i + 1] if not r[2])
+        chorus = next(r for r in out[i + 1] if not below(r))
         chorus[0] = tail + " " + chorus[0].lstrip()
     return out
 

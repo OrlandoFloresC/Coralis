@@ -151,8 +151,7 @@ def options(data: dict, low: int, high: int) -> list[dict]:
                                   -abs(_median(mel["notes"]) + k - center), -abs(k)))
         key = best + 12 if best < -12 else best   # the key change; below that, sung an octave down
         notes = _shift(mel["notes"], best)
-        label = (f"La melodía una octava abajo en otro tono ({_shift_label(key)})" if best < -12
-                 else f"La melodía en otro tono ({_shift_label(key)})")
+        label = f"La melodía en {_key_label(data, best)}, {_move_text(best)}"
         out.append({"id": "tono", "label": label, "notes": notes, "words": words, "shift": key,
                     "fit": round(_fit(notes, low, high), 3),
                     "low": min(n["midi"] for n in notes), "high": max(n["midi"] for n in notes)})
@@ -162,6 +161,34 @@ def options(data: dict, low: int, high: int) -> list[dict]:
     for o in out:
         o["best"] = o["fit"] >= 0.95 or o["fit"] >= top - 1e-9
     return out
+
+
+_STEPS = {1: "medio tono", 2: "un tono", 3: "un tono y medio", 4: "dos tonos", 5: "dos tonos y medio", 6: "tres tonos",
+          7: "tres tonos y medio", 8: "cuatro tonos", 9: "cuatro tonos y medio", 10: "cinco tonos", 11: "cinco tonos y medio"}
+
+
+def _move_text(k: int) -> str:
+    """How far a part moves, said plainly: «casi 2 octavas más grave», «un tono más alta»."""
+    n, down = abs(k), k < 0
+    way = "más grave" if down else "más aguda"
+    octs = round(n / 12)
+    diff = n - 12 * octs
+    if octs and abs(diff) <= 2:
+        o = f"{octs} octava{'s' if octs > 1 else ''}"
+        return f"{o} {way}" if not diff else f"{'casi' if diff < 0 else 'poco más de'} {o} {way}"
+    octs, rest = divmod(n, 12)
+    if not octs:
+        return f"{_STEPS[rest]} {'más grave' if down else 'más alta'}"
+    return f"{octs} octava{'s' if octs > 1 else ''} y {_STEPS[rest]} {way}"
+
+
+def _key_label(data: dict, shift: int) -> str:
+    """The key the hymn sounds in when moved `shift` semitones («Si», «Rem»), as the chord sheet names it."""
+    minor, _ = minor_key(data)
+    fifths = data.get("key", 0)
+    tonic = (tonic_pc(fifths) + (9 if minor else 0) + shift) % 12
+    flats = fifths < 0 if not shift % 12 else tonic in (5, 10, 3, 8, 1)
+    return note_name(tonic, flats, "es") + ("m" if minor else "")
 
 
 def _shift_label(k: int) -> str:

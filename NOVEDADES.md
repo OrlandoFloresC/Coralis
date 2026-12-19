@@ -6,6 +6,14 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.21.1 — diciembre de 2026
+
+- **Para mi voz:** en «⬇ Guardar…» del reproductor, **«Letra con acordes (para la guitarra)»** guarda solo la letra
+  con los acordes, en el tono de tu voz como suena ahora (sencillos o completos, con cejilla si ayuda).
+- **Nombres más claros** de la melodía en otro tono: dicen el tono y cuánto baja o sube («La melodía en Si, casi
+  2 octavas más grave»).
+- **Himnos leídos hace tiempo** que fallaban al rehacerse (una letra guardada en un formato anterior) ya se rehacen bien.
+
 ## 0.21.0 — diciembre de 2026
 
 - **Para mi voz:** en el reproductor dice qué suena y se cambia ahí el acompañamiento; con la pista se ajusta ahí

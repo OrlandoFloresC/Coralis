@@ -614,7 +614,8 @@ que ya está en Coralis.
 4. **Letra con acordes (guitarra):** la letra con el nombre del acorde encima, sacado de las cuatro voces. **Sencilla**
    (acordes de tres notas, pocos por compás) o **completa** (séptimas e inversiones como Sol/Si), en español (Do, Re…)
    o en inglés (C, D…), con **cejilla** para tocar con posiciones fáciles, y en el tono que quieras (− / +).
-   «⬇ Guardar» la deja como texto en la carpeta del himno.
+   Sale en el tono de la parte que vas a cantar. «⬇ Guardar» la deja como texto en la carpeta del himno; también
+   se guarda desde el reproductor («⬇ Guardar… → Letra con acordes»), en el tono como suena ahí.
 
 Los acordes los deduce Coralis: revísalos con tu oído antes de tocarlos en público.
 
