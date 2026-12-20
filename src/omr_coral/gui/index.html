@@ -3613,10 +3613,13 @@ function fillWho() {
     if ($("svWhat").value === "midi") return mineMidiWho();
     if (["video", "pdf"].includes($("svWhat").value)) return mineVideoPdfWho();
     if ($("svWhat").value === "chords") return mineChordsWho();
-    $("svWho").innerHTML = (xml ? [["simple", "Mi voz con acordes sencillos (para guitarra)"], ["full", "Mi voz con acordes completos (séptimas, inversiones)"]]
+    const withTrack = xml && !!pl.data.mine.track && pl.data.voices.some((v) => v.id === "piano");
+    $("svWho").innerHTML = (xml ? [...(withTrack ? [["track", "Mi voz y la pista debajo (piano e instrumentos), como en «Ver la partitura»"],
+                                                    ["trackonly", "Solo la pista (piano e instrumentos), en el tono de mi voz"]] : []),
+                                   ["simple", "Solo mi voz, con acordes sencillos (para guitarra)"], ["full", "Solo mi voz, con acordes completos (séptimas, inversiones)"]]
       : [["now", "Como suena ahora (mi voz y las demás)"], ["solo:mine", "Solo mi voz"]])
       .map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
-    $("svHint").textContent = xml ? "Para abrirla en MuseScore: tu parte en un pentagrama, con la letra y el nombre de los acordes encima, en el tono de ahora. Se guarda en la carpeta del himno."
+    $("svHint").textContent = xml ? `Para abrirla en MuseScore: tu parte en un pentagrama, con la letra y el nombre de los acordes encima${withTrack ? ", y si quieres la pista debajo" : ""}, en el tono de ahora. Se guarda en la carpeta del himno.`
       : "Un mp3 para ensayar tu parte, con el tono y la velocidad de ahora. Se guarda en la carpeta del himno.";
     $("svGo").textContent = "Guardar";
     return;
@@ -3706,6 +3709,15 @@ async function runSave(what, who) {
     try {
       const r = await pywebview.api.my_group_save_score(pl.run_dir, pl.mine.group, pl.mine.plan, pl.shift, who === "simple");
       savedNote(r, "MusicXML del reparto con acordes");
+    } finally { $("plSave").disabled = false; }
+    return;
+  }
+  if (pl.mine && what === "xml" && (who === "track" || who === "trackonly")) {
+    $("plSave").disabled = true; $("plLoad").textContent = "Guardando la partitura…";
+    try {
+      const r = await pywebview.api.my_voice_save_track_score(pl.run_dir, pl.mine.voice, pl.mine.option, pl.mine.accomp || "pista",
+                                                             pl.shift, pl.mine.simple !== false, who === "track");
+      savedNote(r, who === "track" ? "MusicXML de mi voz y la pista" : "MusicXML de la pista");
     } finally { $("plSave").disabled = false; }
     return;
   }

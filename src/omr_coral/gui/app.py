@@ -1577,35 +1577,66 @@ class Api:
             traceback.print_exc()
             return {"ok": False, "error": f"No se pudo guardar la partitura: {e}"}
 
-    def my_voice_score_pages(self, run_dir: str, voice: str, option: str, accomp: str = "voces",
-                             semitones: int = 0, simple: bool = True) -> dict:
-        """«Ver la partitura» while «Para mi voz» plays: the singer's own part (one staff, in the clef its
-        notes need, words, chord names above), measure by measure as the player has them (with a track,
-        its introduction and ending too)."""
+    def _mine_score(self, run_dir: str, voice: str, option: str, accomp: str, semitones: int, simple: bool,
+                    part: bool = True):
+        """The singer's part (one staff, words, chord names above) as the player has it, with the track under it
+        (piano and instruments, in the part's key) when there is one; `part=False` = the track alone.
+        Returns (score, data, error dict)."""
         from .. import my_voice as mv
 
         data, track, _ = self._mine_base(run_dir, accomp, False, simple)
         if not data.get("ok"):
-            return data
+            return None, data, data
         low, high = mv.range_of(voice)
         o = next((o for o in mv.options(data, low, high) if o["id"] == option), None)
         if o is None:
-            return {"ok": False, "error": "Esa parte ya no está."}
+            return None, data, {"ok": False, "error": "Esa parte ya no está."}
         score = mv.part_score(data, o, int(semitones or 0), simple=bool(simple))
         if track and any(v["id"] == "piano" for v in data["voices"]):
             # with a track: my part on top, the track (piano and instruments) under it, as it sounds
             from ..accompaniment import to_score
 
             full = to_score(data, data["title"], _nearest_key_shift(o["shift"]) + int(semitones or 0), choir=False)
-            under = list(full.parts)
-            for x in under:
-                full.remove(x)
-            full.insert(0, score.parts[0])
-            for x in under:
-                full.insert(0, x)
+            if part:
+                under = list(full.parts)
+                for x in under:
+                    full.remove(x)
+                full.insert(0, score.parts[0])
+                for x in under:
+                    full.insert(0, x)
             full.metadata.composer = score.metadata.composer
             score = full
+        elif not part:
+            return None, data, {"ok": False, "error": "Con este acompañamiento no hay pista: elige «la pista» arriba."}
+        return score, data, None
+
+    def my_voice_score_pages(self, run_dir: str, voice: str, option: str, accomp: str = "voces",
+                             semitones: int = 0, simple: bool = True) -> dict:
+        """«Ver la partitura» while «Para mi voz» plays: the singer's own part (one staff, in the clef its
+        notes need, words, chord names above), measure by measure as the player has them (with a track,
+        its introduction and ending too, and the track under it)."""
+        score, data, err = self._mine_score(run_dir, voice, option, accomp, semitones, simple)
+        if err:
+            return err
         return self._pages(score, f"{data['title']} - mi voz")
+
+    def my_voice_save_track_score(self, run_dir: str, voice: str, option: str, accomp: str = "pista",
+                                  semitones: int = 0, simple: bool = True, part: bool = True) -> dict:
+        """Save as MusicXML what «Ver la partitura» shows with a track: my part and the track under it
+        (or the track alone), in the hymn's folder."""
+        from .. import my_voice as mv
+
+        try:
+            score, data, err = self._mine_score(run_dir, voice, option, accomp, semitones, simple, part)
+            if err:
+                return err
+            tone = f" ({mv._shift_label(int(semitones))})" if semitones else ""
+            what = "mi voz y la pista" if part else "la pista"
+            dest = _free_name(Path(run_dir), f"{data['title']} - {what}{tone}", "musicxml")
+            score.write("musicxml", fp=str(dest))
+            return {"ok": True, "path": str(dest), "folder": str(dest.parent), "name": dest.name}
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "error": f"No se pudo guardar la partitura: {e}"}
 
     def my_group_score_pages(self, run_dir: str, singers: list, plan: int, semitones: int = 0) -> dict:
         """A sharing's score drawn as pages to follow while it plays (as `score_pages`)."""

@@ -6,6 +6,11 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.21.2 — diciembre de 2026
+
+- **Para mi voz con pista:** «⬇ Guardar… → Partitura» guarda también tu voz con la pista debajo (piano e
+  instrumentos), como se ve en «Ver la partitura», o solo la pista, en el tono de tu voz.
+
 ## 0.21.1 — diciembre de 2026
 
 - **Para mi voz:** en «⬇ Guardar…» del reproductor, **«Letra con acordes (para la guitarra)»** guarda solo la letra
