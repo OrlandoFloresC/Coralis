@@ -368,9 +368,17 @@ def _staff(data: dict, notes: list[dict], words: list[dict], key_shift: int, pid
     return part
 
 
-def _add_chords(part, data: dict, key_shift: int, simple: bool) -> None:
-    """The chord names above a staff (as on the sheet: simple or complete), spelled in the key it sounds in."""
-    from music21 import harmony, stream
+CHORD_MODES = ("text", "symbol", "none")
+
+
+def _add_chords(part, data: dict, key_shift: int, simple: bool, mode: str = "symbol") -> None:
+    """The chord names above a staff (as on the sheet: simple or complete), spelled in the key it sounds in.
+    `mode`: «symbol» = chord symbols (MuseScore transposes them, and PLAYS them unless told not to),
+    «text» = the same names as plain text above the staff (they never sound), «none» = no chords."""
+    from music21 import expressions, harmony, stream
+
+    if mode == "none":
+        return
 
     from .accompaniment import _spelled
     from .model.transpose import key_after
@@ -402,10 +410,16 @@ def _add_chords(part, data: dict, key_shift: int, simple: bool) -> None:
             kw["bass"] = _spelled(48 + (bass + key_shift) % 12, fifths).name
         cs = harmony.ChordSymbol(**kw)
         cs.writeAsChord = False
-        meas[k].insert(float(seg["start"] - m["start"]), cs)
+        if mode == "text":
+            figure = re.sub(r"(?<=[A-G])-", "♭", cs.figure).replace("#", "♯")
+            te = expressions.TextExpression(figure)
+            te.placement = "above"
+            meas[k].insert(float(seg["start"] - m["start"]), te)
+        else:
+            meas[k].insert(float(seg["start"] - m["start"]), cs)
 
 
-def part_score(data: dict, option: dict, semitones: int = 0, simple: bool = False):
+def part_score(data: dict, option: dict, semitones: int = 0, simple: bool = False, chords: str = "symbol"):
     """The singer's part (an option of `options`) as a score of one staff, with the words and the chord
     names above it, in the option's key moved `semitones` more (the player's tone)."""
     from music21 import metadata, stream
@@ -416,12 +430,13 @@ def part_score(data: dict, option: dict, semitones: int = 0, simple: bool = Fals
     score.metadata = metadata.Metadata(title=data.get("title") or "")
     score.metadata.composer = f"Mi voz: {option['label'].lower()} (Coralis)"
     part = _staff(data, notes, option.get("words") or [], key_shift, "mine", "Mi voz")
-    _add_chords(part, data, key_shift, simple)
+    _add_chords(part, data, key_shift, simple, chords)
     score.insert(0, part)
     return score
 
 
-def group_score(data: dict, plan: dict, names: list[str], semitones: int = 0, simple: bool = False):
+def group_score(data: dict, plan: dict, names: list[str], semitones: int = 0, simple: bool = False,
+                chords: str = "symbol"):
     """A sharing of `group_plans` as a score: a staff per singer (their name, their part, the words), the
     highest part on top, the chord names above it; in the sharing's key moved `semitones` more."""
     from music21 import metadata, stream
@@ -435,7 +450,7 @@ def group_score(data: dict, plan: dict, names: list[str], semitones: int = 0, si
         notes = [dict(n, midi=n["midi"] - plan["shift"]) for n in x["notes"]]   # back to the written key
         part = _staff(data, notes, x.get("words") or [], key_shift, f"p{k}", names[x["singer"]])
         if k == 0:
-            _add_chords(part, data, key_shift, simple)
+            _add_chords(part, data, key_shift, simple, chords)
         score.insert(0, part)
     return score
 

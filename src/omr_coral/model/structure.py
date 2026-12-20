@@ -24,7 +24,7 @@ from fractions import Fraction
 
 from .score import VOICES, ChoralScore, Event, Marks, Measure
 
-KEYED = ("marks", "voices", "edits", "rhythm", "lyrics", "voice_lyrics", "signatures")
+KEYED = ("marks", "voices", "edits", "rhythm", "lyrics", "voice_lyrics", "signatures", "reviewed")
 
 
 # --------------------------------------------------------------------------- the user's corrections follow their measures

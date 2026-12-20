@@ -71,21 +71,33 @@ En la pantalla de inicio, en **«La partitura»**:
 Consejos para fotos: buena luz, la hoja derecha y completa, sin sombras. Si se transparenta la página de
 atrás, Coralis intenta limpiarla.
 
-## 3. Los himnos convertidos
+## 3. La biblioteca y cada himno
 
-A la derecha (o abajo en una ventana pequeña) está la lista **«Himnos convertidos»**. Cada himno dice
-cuántos compases quedaron dudosos y tiene tres botones:
+A la derecha (o abajo en una ventana pequeña) está la **Biblioteca**: todos tus himnos en una sola lista. Cada
+himno dice cuántos compases quedaron dudosos.
 
-- **▶ Escuchar:** lo toca con piano y metrónomo, con la partitura a la vista, y desde ahí guardas audio,
+**Toca el nombre de un himno para abrirlo.** Arriba aparece su barra: **← Biblioteca**, la estrella ☆ y cinco
+pestañas. Pasas de una a otra sin volver a buscar el himno:
+
+- **▶ Practicar:** lo toca con piano y metrónomo, con la partitura a la vista, y desde ahí guardas audio,
   video, PDF, partitura o MIDI (ver [4](#4-escuchar-y-ensayar) y [5](#5-guardar-audio-video-midi-pdf-y-partituras)).
-- **✎ Editar:** corrige notas, ritmo, letra, compases y signos viendo la imagen original
-  (ver [6](#6-editar-corregir-todo-compás-por-compás)).
-- **Abrir ▾:** un menú con
+- **🎤 Mi voz:** qué puedes cantar tú según tu voz, o un reparto para varias personas, y la letra con acordes
+  para guitarra (ver [Para mi voz](#para-mi-voz)).
+- **🎹 Acompañamiento:** una pista de piano (y otros instrumentos) hecha con la armonía del himno (ver
+  [Crear una pista](#crear-una-pista-de-acompañamiento)).
+- **✎ Revisar:** corrige notas, ritmo, letra, compases y signos viendo la imagen original
+  (ver [6](#6-editar-corregir-todo-compás-por-compás)). En un himno hecho a mano no hay nada que revisar.
+- **📁 Archivos:**
   - **Para practicar:** el archivo de 4 voces (MusicXML) en MuseScore o tu programa de partituras, con las
     estrofas una tras otra y las repeticiones desplegadas, como para la app de solfeo;
   - **Copia digital:** la versión en 2 pentagramas como el original, con sus repeticiones y signos;
   - **Reporte:** cada compás con su imagen, lo que entendió Coralis y por qué es dudoso;
-  - **Carpeta del himno:** donde se guarda todo.
+  - **Abrir la carpeta**, y la lista de **todo lo que has guardado** del himno (audio, video, PDF, MIDI, letra
+    con acordes), del más nuevo al más viejo, cada uno con «Abrir».
+
+En la lista, cada himno tiene además accesos rápidos: **▶ Practicar**, **✎ Revisar** y **Más ▾** (Mi voz,
+Acompañamiento, Archivos y los archivos de siempre). **← Biblioteca** te devuelve a la lista con la búsqueda y
+el filtro como los dejaste.
 
 Si guardaste cambios en el editor sin rehacer la partitura, el himno dice «cambios sin rehacer»; se rehace
 solo antes de abrirlo, escucharlo o descargar algo.
@@ -103,6 +115,17 @@ Arriba de la lista está la lista **«Ver»** (con cuántos hay en cada una) y u
 **▶ Escuchar** toca las 4 voces con un piano de cola. Arriba quedan **▶ Reproducir**, **⏹ Detener** y **Desde el
 compás**; lo demás va en dos secciones que se abren con un clic (junto al título se lee en gris lo que está puesto):
 **🎚 Velocidad, tono y metrónomo** y **🔁 Repetir un tramo para ensayarlo**. Los controles:
+
+- **Mi cuerda y Cómo** (debajo de Reproducir): elige tu voz y cómo oírla: **Todas las voces**, **Mi voz
+  destacada**, **Mi voz sola**, **Todas excepto mi voz** (para cantar tu parte encima) o **Mi voz con piano** (pasa
+  a la pestaña Acompañamiento con tu voz de guía). Si habías movido los volúmenes a mano, **↩ Mi mezcla** los
+  devuelve. Coralis recuerda por himno dónde te quedaste: compás, velocidad, tono, tramo repetido y tu cuerda.
+- **📍 Compases difíciles:** marca un tramo (con una nota si quieres) para volver a él con **Ir** o repetirlo con
+  **🔁 Repetir**. Se guardan en la carpeta del himno (`marcadores.json`).
+- **Subir la velocidad en cada vuelta** (en «Repetir un tramo», apagado al principio): empieza despacio y en
+  cada vuelta sube unos tiempos por minuto, hasta la velocidad que pongas.
+- **⛶ Pantalla completa** (junto al zoom de la partitura): la partitura ocupa toda la ventana, con ▶ para tocar;
+  **Esc** sale.
 
 - **▶ Reproducir / ⏸ Pausa / ⏹ Detener.** **Desde el compás:** dónde empieza. También puedes hacer clic en la
   barra de avance o **en cualquier compás de la partitura** para ir ahí.
@@ -125,6 +148,17 @@ En **«Voces»**, cada voz tiene:
 Arriba se ve la letra de la voz destacada (o de la soprano) mientras suena.
 
 ## 5. Guardar audio, video, MIDI, PDF y partituras
+
+**⬇ Exportar** (en la barra de cada himno, o en la pestaña Archivos) abre la misma lista que «⬇ Guardar…». Arriba
+hay conjuntos listos: **🎧 Audios por cuerda**, **🎬 Videos por cuerda**, **📦 Material de ensayo** (audios por cuerda,
+PDF y partitura) y **🎼 Partituras** (PDF, MusicXML y MIDI); después puedes marcar o desmarcar lo que quieras. Al
+guardar varios, cada uno muestra su estado (⏳ haciéndose, ✓ listo, ⚠ falló); **Cancelar** se detiene después del
+que se está haciendo (nunca deja un archivo a medias) y **Reintentar** vuelve a hacer solo los que faltaron. Nada se
+pisa: si ya existe un archivo con ese nombre, el nuevo lleva «(2)».
+
+**Leer varias partituras:** mientras Coralis lee una, puedes elegir otra y pulsar **«Agregar a la cola»**: se leen
+una tras otra. En «Cola de lectura» ves cuál se está leyendo, puedes quitar las que esperan y reintentar una que
+falló.
 
 En «Escuchar», el botón **«⬇ Guardar…»** pregunta dos cosas:
 
@@ -173,8 +207,15 @@ pulses **«⏹ Detener»**, así que puedes grabar solo un pedazo. El atajo es *
 **✎ Editar** muestra un compás a la vez: arriba la **imagen del compás original**, y debajo las 4 voces,
 cada una con su pentagrama, sus notas y su letra. A la derecha están las herramientas de la nota elegida.
 
-**Moverse:** «◀ Anterior / Siguiente ▶», «Ir al compás», y **«◀ dudoso / dudoso ▶»** para saltar entre los
-compases que Coralis marcó como dudosos. **Estrofa:** elige qué estrofa de letra ves y escribes.
+**Moverse:** «◀ Anterior / Siguiente ▶», «Ir al compás», y **«◀ por revisar / por revisar ▶»** (⌥N / ⌥⇧N) para
+saltar a los compases dudosos que todavía no marcaste como revisados. **Estrofa:** elige qué estrofa de letra ves y
+escribes.
+
+**Revisar:** debajo dice **por qué** el compás es dudoso (por ejemplo «las lecturas no coinciden» o «falta un
+tiempo»). Cuando lo compares con la imagen y esté bien, pulsa **✓ Marcar revisado** (⌥R): es solo una marca, las
+notas no cambian. **🔊 Oír este compás** (⌥P) toca las 4 voces tal como están. El **🗂 Índice de compases** muestra
+todos los compases: ⚠ por revisar, ⇄ las lecturas no coinciden, ✓ revisado; con «Ver» filtras (Todos, Por revisar
+de lo más grave a lo menos, Revisados, Lecturas en desacuerdo). Clic en uno para ir ahí.
 
 **Notas** (haz clic en una nota):
 
@@ -214,9 +255,11 @@ clic; cerrados, dicen en gris lo que tiene el compás (sus signos, la cifra y la
   compás (D.S., D.C. …), casilla (1.ª, 2.ª, o «1.-6.») y silencio de varios compases. Los signos del compás se
   ven junto a «Compás N». Se guardan con «Guardar» como todo lo demás, y también se deshacen con ↶.
 
-**Guardar** (igual en el editor, en «𝄋 Signos» y en «Letra como texto»): **«Guardar»** guarda al momento tus
-cambios. **«Rehacer partitura»** rehace el archivo para practicar, la copia digital y lo demás con tus cambios
-(unos segundos). Si se te olvida, se rehace sola antes de abrir, escuchar o descargar. Agregar o borrar compases y cambiar la cifra o la armadura rehacen la
+**Guardar:** en el editor tus cambios **se guardan solos** un momento después de hacerlos, y la partitura para
+practicar, la copia digital y lo demás se actualizan detrás mientras sigues. Abajo dice «actualizando la
+partitura…» o «partitura al día»; si algo falla aparece **Reintentar** (tus cambios ya están guardados).
+«Guardar ahora» guarda sin esperar. En «𝄋 Signos» y en «Letra como texto» siguen «Guardar» y «Rehacer partitura»; si
+se te olvida, se rehace sola antes de abrir, escuchar o descargar. Agregar o borrar compases y cambiar la cifra o la armadura rehacen la
 partitura enseguida.
 
 ## 7. Signos, letra como texto y nombres de las voces
@@ -283,7 +326,7 @@ En Windows, **Ctrl** en lugar de ⌘ y **Alt** en lugar de ⌥.
 
 ## Crear una pista de acompañamiento
 
-El botón **«🎹 Crear pista»** (arriba, en la pantalla de inicio) hace una **pista de piano** para que el coro cante
+La pestaña **«🎹 Acompañamiento»** de cada himno hace una **pista de piano** para que el coro cante
 con ella cuando no hay pista grabada. Coralis toma la armonía de las 4 voces del himno (qué acorde suena en cada
 tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
 
@@ -319,12 +362,12 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
    en el tono nuevo, el piano llena ese silencio con la preparación del tono nuevo, para que el coro lo oiga
    antes de cantarlo. Si el coro canta seguido, el cambio ya está escrito en sus voces y el piano no agrega nada.
    Un cambio de armadura de uno o dos compases (posible error de lectura) no se prepara.
-   **¿Un himno que hiciste tú?** Con **«📂 Abrir un himno mío…»** eliges tus archivos de MuseScore (**.mscz**)
-   o **MusicXML** (puedes elegir varios a la vez). Se agregan a la lista con la marca «hecho a mano» y
-   aparecen también en la pantalla de inicio para escucharlos. Para los .mscz hace falta tener MuseScore 4
+   **¿Un himno que hiciste tú?** En **Importar** (pantalla de inicio), **«📂 Abrir una partitura propia…»**: eliges
+   tus archivos de MuseScore (**.mscz**) o **MusicXML** (puedes elegir varios a la vez). Se agregan a la
+   biblioteca con la marca «hecho a mano». Para los .mscz hace falta tener MuseScore 4
    instalado. Si vuelves a abrir el mismo archivo (por ejemplo, después de corregirlo), se actualiza en vez
    de duplicarse.
-4. Pulsa **«🎹 Crear pista»** en el himno. Se abre el reproductor de siempre: velocidad, tono, repetir un tramo,
+4. Abre el himno y toca la pestaña **«🎹 Acompañamiento»**. Se abre el reproductor de siempre: velocidad, tono, repetir un tramo,
    volumen de cada voz y del piano.
 5. **Ver la partitura:** con «Ver la partitura» marcada, a la derecha aparece la partitura de la pista (las 4 voces
    con su letra y el piano, con la introducción, los interludios y el final) y se marca lo que va sonando. Un clic
@@ -349,11 +392,13 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
 6. **Ajustar la pista** (recuadro «Ajustar esta pista»; cada cambio rehace la pista al momento y se guarda en la
    carpeta del himno, así que sigue igual cuando vuelves a abrir Coralis). **«⬇ Partitura (MusicXML)»** guarda la
    partitura del coro y el piano tal como está. Arriba, siempre a la vista, lo principal (**Estilo del piano**,
-   **Intensidad**, **Instrumento principal**). Debajo, una **sección por tema** que se abre con un clic: **🎬 Comienzo e
-   introducción**, **🏁 Final**, **📜 Estrofas, interludios y última estrofa**, **🎻 Instrumentos**, **🎹 Detalles del
-   pianista** (el bajo, los acordes, el movimiento y lo que tiene que ver con el coro), **🎼 Tono del himno**, **✂ Cambiar
-   solo unos compases** y **💾 Versiones guardadas**. Junto al título de cada sección se lee en gris lo que tiene
-   elegido ahora, sin abrirla; Coralis recuerda cuáles dejaste abiertas.
+   **Intensidad**, **Instrumento principal**) y una línea que dice qué suena: **la pista actual** (la que vas
+   ajustando) o **una versión guardada**. Debajo, una **sección por tema** que se abre con un clic: **🎬 Comienzo e
+   introducción**, **🏁 Final**, **🎻 Instrumentos**, **⚙ Opciones avanzadas** (dentro: **📜 Estrofas, interludios y
+   última estrofa**, **🎹 Detalles del pianista**, **🎼 Mayor o menor** y **✂ Cambiar solo unos compases**) y **💾
+   Versiones guardadas**. Junto al título de cada sección se lee en gris lo que tiene elegido ahora, sin abrirla;
+   Coralis recuerda cuáles dejaste abiertas. El **Tono** del reproductor (− / +) sube o baja lo que oyes y lo que
+   guardes; la partitura del himno no cambia.
    - **Versiones guardadas** (sección «💾 Versiones guardadas»): cuando te guste cómo suena, escribe un nombre (p. ej. «Domingo») y pulsa **«💾 Guardar como
      versión»**. La versión guarda la pista tal cual (sus notas y el volumen de cada voz e instrumento), así que suena
      siempre igual aunque después cambies la pista o Coralis cambie su manera de hacerlas. En **«Escuchar»** eliges una
@@ -376,9 +421,7 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
        encima del coro, con una segunda melodía suave, y también en la introducción, los interludios y el final,
        hasta el último acorde junto con los demás) o «En estos compases»: escribe los números de compás de la
        partitura, por ejemplo **1-10, 22-33, 55-70**, y pulsa Intro. La pista y su partitura se rehacen con lo que elijas.
-     - Los instrumentos también se eligen en la primera pantalla de «Crear pista» (**Instrumentos**): «Como la
-       dejé» abre cada himno con los que ya le pusiste; cualquier otra opción (p. ej. «Piano, cuerdas y flauta») se
-       aplica al himno que abras, aunque su pista sea de antes, y queda guardada.
+     - Lo que elijas queda guardado en ese himno: la próxima vez la pista se abre como la dejaste.
      - **Instrumento:** «Piano» u «Órgano» (el órgano sostiene los acordes en vez de arpegiarlos y el bajo va
        al pedal). **Lo acompañan:** marca **Cuerdas** (chelos, violas y violines sostienen los acordes, suaves en la
        primera estrofa y más llenos en la última), **Flauta** (toca la melodía donde el coro no canta: introducción,
@@ -395,7 +438,7 @@ tiempo) y la toca con piano, con un estilo sobrio, propio de la música sagrada.
        4/4; ♩ ♪ en 6/8) en vez de notas largas. Las respuestas al final de las frases pasan de la flauta al oboe y
        al clarinete, por turnos. Las trompetas y los trombones callan en la primera mitad de la última estrofa y
        entran en la segunda con el ritmo del coro, para el momento más fuerte.
-   - **Cómo suena** (arriba, y las secciones «🎬 Comienzo», «🏁 Final», «🎹 Detalles del pianista» y «🎼 Tono»):
+   - **Cómo suena** (arriba, y las secciones «🎬 Comienzo», «🏁 Final», «🎹 Detalles del pianista» y «🎼 Mayor o menor», estas dos en «⚙ Opciones avanzadas»):
      - **Acordes de paso:** donde un acorde dura y el coro lo permite, el piano agrega la dominante del acorde siguiente
        antes de llegar a él (por ejemplo I7 antes de la tercera), el disminuido de paso, la suspensión antes de la
        cadencia o la tercera sobre el mismo bajo. Nunca pone una nota que choque con lo que canta el coro, así que en
@@ -585,8 +628,7 @@ arriba y la lección a la izquierda; «◀ Anterior / Siguiente ▶» al final d
 
 ## Para mi voz
 
-El botón **«🎤 Para mi voz»** (arriba, en la pantalla de inicio) es para quien quiere ensayar SU parte de un himno
-que ya está en Coralis.
+La pestaña **«🎤 Mi voz»** de cada himno es para quien quiere ensayar SU parte.
 
 1. **¿Quién canta?** Elige tu voz (soprano, contralto, tenor, barítono o bajo); se recuerda para la próxima vez.
    **¿Cuántos cantan?** Si son 2, 3 o 4, escribe el nombre y la voz de cada uno: Coralis busca un tono para todos y
@@ -619,6 +661,24 @@ que ya está en Coralis.
 
 Los acordes los deduce Coralis: revísalos con tu oído antes de tocarlos en público.
 
+## Ensayos
+
+El botón **«🎼 Ensayos»** (arriba, en la pantalla de inicio) guarda **repertorios**: la lista de himnos de un culto,
+un concierto o un ensayo del coro, en orden. Los himnos no se copian: es la misma biblioteca.
+
+1. Escribe un nombre (y la fecha si quieres) y pulsa **＋ Crear ensayo**.
+2. **＋ Agregar himnos:** marca varios de tu biblioteca a la vez (con buscador). Cambia el orden con **▲ ▼** o
+   arrastrando; **✕** lo quita del ensayo (el himno no se borra).
+3. En cada himno: **Estado** (Pendiente, Practicando, Listo ✓), **Pista** (la pista actual o una de las versiones
+   que guardaste en Acompañamiento) y **notas de dirección** (respiraciones, compases difíciles…).
+4. Clic en el nombre de un himno: se abre **dentro del ensayo**, con una barra «🎼 Culto… · 2 de 5», **◀ Anterior /
+   Siguiente ▶**, tus notas y **Volver al ensayo**. En «Acompañamiento» suena la versión de pista elegida.
+5. **📦 Exportar el ensayo:** audios por cuerda, material de ensayo o partituras de todos los himnos, uno tras otro.
+   Cada archivo queda en la carpeta de su himno y además una copia de todo junto en
+   `Documentos/Coralis/Ensayos/<nombre>/`, una carpeta numerada por himno.
+
+Si un himno del ensayo se borra o se cambia de nombre, el ensayo lo marca «⚠ Ya no está en la biblioteca».
+
 ## 9. Dónde se guarda todo
 
 Todo va a **Documentos/Coralis**, una carpeta por himno. Ahí están el archivo para practicar
@@ -627,7 +687,7 @@ PDF, partituras de una voz). Nada se sube a internet. Al desinstalar Coralis, es
 
 ## 10. Consejos y límites
 
-- **Revisa siempre los compases dudosos** («◀ dudoso / dudoso ▶» en el editor) y compara con la partitura impresa.
+- **Revisa siempre los compases dudosos** («por revisar ▶» en el editor) y compara con la partitura impresa.
 - Una **letra en `.txt`** mejora mucho el resultado; la letra impresa entre pentagramas o encima del pentagrama
   casi nunca la leen los programas.
 - Los programas no ven el **segno ni la coda**: márcalos en «✎ Editar → 🧰 Más herramientas → 𝄋 Signos de todo el himno».

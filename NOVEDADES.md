@@ -6,6 +6,31 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.22.0 — diciembre de 2026
+
+- **Biblioteca y cada himno en un solo lugar:** toca el nombre de un himno y se abre con sus pestañas
+  **Practicar · Mi voz · Acompañamiento · Revisar · Archivos**; pasas de una a otra sin volver a la lista.
+  «Archivos» muestra todo lo que guardaste de ese himno. Arriba, **Importar** junta leer un PDF o fotos y abrir
+  una partitura tuya (.mscz o MusicXML).
+- **Practicar tu cuerda en 3 clics:** «Mi cuerda» y «Cómo» (sola, destacada, todas excepto la tuya, con piano);
+  Coralis recuerda por himno dónde te quedaste. Compases difíciles marcados, subir la velocidad en cada vuelta y
+  la partitura en pantalla completa.
+- **Revisar más fácil:** índice de todos los compases (por revisar, revisados, lecturas en desacuerdo), el motivo
+  de cada duda, «✓ Marcar revisado» y «🔊 Oír este compás». Los cambios se guardan solos y la partitura se
+  actualiza detrás: ya no hay que acordarse de «Rehacer partitura».
+- **Acompañamiento más claro:** lo de siempre a la vista (manera de tocar, estilo, intensidad, instrumentos, comienzo,
+  final) y lo demás en «⚙ Opciones avanzadas»; siempre dice si suena la pista actual o una versión guardada.
+- **Exportar de una vez:** «⬇ Exportar» en cada himno, con conjuntos listos (audios por cuerda, videos por cuerda,
+  material de ensayo, partituras), el estado de cada archivo, cancelar y reintentar solo lo que falló. Y una **cola
+  de lectura**: agrega más partituras mientras se lee una.
+- **🎼 Ensayos:** repertorios para un culto o un concierto: los himnos en orden, el estado y las notas de cada uno,
+  la pista que se usa, abrirlos uno tras otro y exportar todo el ensayo de una vez.
+- **⬇ Guardar… con casillas:** marca todo lo que quieras guardar (audio, video, PDF, partitura, MIDI, letra con
+  acordes; de todos o de cada voz) y se guarda de una vez, uno tras otro. «Marcar todo» guarda todo junto; los videos
+  se graban al final.
+- **Acordes que no suenan:** en las partituras de «Para mi voz» los acordes van como texto (se ven, no suenan en
+  MuseScore); se puede elegir el cifrado de MuseScore (suena y se transporta) o sin acordes.
+
 ## 0.21.2 — diciembre de 2026
 
 - **Para mi voz con pista:** «⬇ Guardar… → Partitura» guarda también tu voz con la pista debajo (piano e

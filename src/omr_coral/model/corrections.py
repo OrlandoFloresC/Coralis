@@ -38,7 +38,13 @@ def load(run_dir: Path) -> dict:
 
 
 def save(run_dir: Path, data: dict) -> None:
-    (run_dir / FILE).write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    """Written to a temporary file and swapped in: a crash or a reader at the same time never sees half a file."""
+    import os
+
+    path = run_dir / FILE
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, path)
 
 
 def _clean(field: str, value):

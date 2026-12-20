@@ -133,6 +133,10 @@ def _open_path(path: Path) -> None:
 
 
 PENDING = "pendiente_rehacer.txt"  # corrections saved, the score not rebuilt yet
+# the tab «Archivos»: what each kind of file is, and Coralis' own files that are not for the user
+_FILE_KINDS = {".musicxml": "partitura", ".mxl": "partitura", ".pdf": "pdf", ".mp3": "audio", ".m4a": "audio",
+               ".wav": "audio", ".mp4": "video", ".webm": "video", ".mid": "midi", ".midi": "midi", ".txt": "texto"}
+_INTERNAL_FILES = {"final.txt", "titulo.txt", "hombres.txt", "favorito.txt", "pendiente_rehacer.txt", "letra.txt"}
 FAVORITE = "favorito.txt"   # ★ in the list of hymns
 OWN = "propio.json"
 TRACK = "pista.json"   # the track as the user left it for this hymn
@@ -152,6 +156,53 @@ def _support_only(out: dict) -> None:
     out["accomp"]["support"] = True
 
 
+REHEARSALS = "ensayos.json"   # the repertoires, in Documentos/Coralis (versioned)
+MARKS_FILE = "marcadores.json"   # «Compases difíciles» of a hymn (versioned; travels with its folder)
+
+
+_RUN_LOCKS: dict[str, threading.Lock] = {}
+_AUTO_RUNNING: set[str] = set()
+_LOCKS_GUARD = threading.Lock()
+
+
+def _safe_name(text: str) -> str:
+    return re.sub(r'[\\/:*?"<>|]+', " ", str(text or "")).strip()[:80]
+
+
+def _read_text(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8")
+    except OSError:
+        return None
+
+
+def _mark_pending(run: Path, why: str) -> None:
+    """Corrections saved, score not rebuilt yet. Each save writes a new revision number, so a rebuild
+    that started before can tell that it is out of date."""
+    import time
+
+    (run / PENDING).write_text(f"{why}\nrevisión {time.time_ns()}\n", encoding="utf-8")
+
+
+def _read_json(path: Path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def _write_json_atomic(path: Path, data) -> bool:
+    """Written to a temporary file next to it, then swapped in: a crash never leaves half a file."""
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tmp, path)
+        return True
+    except OSError:
+        tmp.unlink(missing_ok=True)
+        return False
+
+
 class Api:
     def __init__(self) -> None:
         self._window: webview.Window | None = None
@@ -163,10 +214,96 @@ class Api:
         """Changes were saved without rebuilding: rebuild before showing or giving out results."""
         from ..pipeline import validate_run
 
+        if (run / PENDING).exists():
+            self._rebuild_until_fresh(run)
+
+    def _lock_for(self, run: Path) -> threading.Lock:
+        """One rebuild of a hymn at a time (editor in the background, opening, exporting)."""
+        with _LOCKS_GUARD:
+            return _RUN_LOCKS.setdefault(str(run.resolve()), threading.Lock())
+
+    def _rebuild_until_fresh(self, run: Path) -> None:
+        """Rebuild the score from the saved corrections. If more corrections were saved meanwhile (the
+        marker changed), rebuild again: only the last revision is left as the result. The marker goes
+        away only when the score has everything that was saved."""
+        from ..pipeline import validate_run
+
         flag = run / PENDING
-        if flag.exists():
-            validate_run(run, self._cfg)
-            flag.unlink(missing_ok=True)
+        with self._lock_for(run):
+            for _ in range(6):
+                token = _read_text(flag)
+                validate_run(run, self._cfg)
+                now = _read_text(flag)
+                if now is None or now == token:
+                    flag.unlink(missing_ok=True)
+                    return
+            # still changing after several rounds: the marker stays; it is rebuilt next time
+
+    def autosave_rebuild(self, run_dir: str) -> dict:
+        """The editor saved: update the score in the background. onAutoRebuild({run_dir, state})."""
+        run = Path(run_dir)
+        key = str(run.resolve())
+        with _LOCKS_GUARD:
+            if key in _AUTO_RUNNING:
+                return {"ok": True, "queued": True}   # the running round sees the new marker and goes again
+            _AUTO_RUNNING.add(key)
+
+        def work():
+            try:
+                self._rebuild_until_fresh(run)
+                self._js("onAutoRebuild", {"run_dir": run_dir, "state": "done",
+                                           "pending": (run / PENDING).exists()})
+            except Exception as e:  # noqa: BLE001
+                traceback.print_exc()
+                self._js("onAutoRebuild", {"run_dir": run_dir, "state": "error",
+                                           "message": str(e) or e.__class__.__name__})
+            finally:
+                with _LOCKS_GUARD:
+                    _AUTO_RUNNING.discard(key)
+
+        threading.Thread(target=work, daemon=True).start()
+        return {"ok": True}
+
+    def review_index(self, run_dir: str) -> dict:
+        """Every measure for «Revisar»: doubtful or not and why, if the readings disagreed (conflict),
+        and if the user marked it as reviewed. Nothing is guessed: it is what the checks wrote."""
+        from ..model import corrections
+
+        run = Path(run_dir)
+        notes = _read_json(run / "notas.json", [])
+        info = _read_json(run / "validation.json", {})
+        doubtful = {str(x) for x in info.get("doubtful_measures", [])}
+        why: dict[str, list] = {}
+        for it in info.get("issues", []):
+            lab = it.get("measure_label")
+            if lab is None or it.get("severity") == "info":
+                continue
+            why.setdefault(str(lab), []).append({"rule": it.get("rule"), "severity": it.get("severity"),
+                                                 "voice": it.get("voice"), "text": it.get("message", "")})
+        reviewed = corrections.load(run).get("reviewed") or {}
+        out = []
+        for m in notes:
+            lab = str(m.get("label"))
+            rs = why.get(lab, [])
+            out.append({"index": m["index"], "label": lab, "doubt": lab in doubtful, "reasons": rs,
+                        "conflict": any(r["rule"] in ("votacion", "sintesis") for r in rs),
+                        "severity": sum(2 if r["severity"] == "error" else 1 for r in rs),
+                        "reviewed": bool(reviewed.get(str(m["index"])))})
+        return {"measures": out, "pending": (run / PENDING).exists()}
+
+    def set_reviewed(self, run_dir: str, index: int, on: bool) -> bool:
+        """«Marcar revisado»: only a mark (the notes do not change, nothing is rebuilt)."""
+        from ..model import corrections
+
+        run = Path(run_dir)
+        data = corrections.load(run)
+        marks = data.setdefault("reviewed", {})
+        if on:
+            marks[str(int(index))] = True
+        else:
+            marks.pop(str(int(index)), None)
+        corrections.save(run, data)
+        return True
 
     def _js(self, fn: str, payload) -> None:
         if self._window:
@@ -348,7 +485,7 @@ class Api:
             data["marks"][str(key)] = fields_
         corrections.save(run, data)
         if not rebuild:
-            (run / PENDING).write_text("Signos guardados; falta rehacer la partitura.\n", encoding="utf-8")
+            _mark_pending(run, "Signos guardados; falta rehacer la partitura.")
             return {"ok": True, "pending": True}
         return self.rebuild(run_dir, "onReviewDone")
 
@@ -485,7 +622,7 @@ class Api:
                 return {"ok": False, "error": "La letra está vacía."}
             own.write_text(text.strip() + "\n", encoding="utf-8")
         if not rebuild:
-            (run / PENDING).write_text("Letra guardada; falta rehacer la partitura.\n", encoding="utf-8")
+            _mark_pending(run, "Letra guardada; falta rehacer la partitura.")
             return {"ok": True, "pending": True}
         return self.rebuild(run_dir, "onLyricsDone")
 
@@ -543,7 +680,7 @@ class Api:
         given out, or when the user asks."""
         from ..model import corrections
 
-        if self._busy:
+        if self._busy and rebuild:
             return {"ok": False, "error": "Ya hay una conversión en marcha."}
         run = Path(run_dir)
         data = corrections.load(run)
@@ -576,7 +713,7 @@ class Api:
             data["marks"][str(idx)] = {f: v for f, v in fields_.items() if f in corrections.EDITABLE}
         corrections.save(run, data)
         if not rebuild:
-            (run / PENDING).write_text("Correcciones guardadas; falta rehacer la partitura.\n", encoding="utf-8")
+            _mark_pending(run, "Correcciones guardadas; falta rehacer la partitura.")
             return {"ok": True, "pending": True}
         return self.rebuild(run_dir)
 
@@ -865,7 +1002,7 @@ class Api:
             (run / NAMES_FILE).unlink(missing_ok=True)
         else:
             (run / NAMES_FILE).write_text(json.dumps(clean, ensure_ascii=False, indent=2), encoding="utf-8")
-        (run / PENDING).write_text("Nombres de las voces cambiados; falta rehacer la partitura.\n", encoding="utf-8")
+        _mark_pending(run, "Nombres de las voces cambiados; falta rehacer la partitura.")
         return {"ok": True, "names": self._names(run)}
 
     def export_voice(self, run_dir: str, voice: str | None, semitones: int = 0) -> dict:
@@ -1524,7 +1661,7 @@ class Api:
         return {"ok": True, "path": str(dest), "folder": str(dest.parent), "name": dest.name}
 
     def my_voice_save_score(self, run_dir: str, voice: str, option: str, semitones: int = 0,
-                            simple: bool = True) -> dict:
+                            simple: bool = True, chords: str = "text") -> dict:
         """Save the singer's part (one staff, words, chord names above) as MusicXML in the hymn's folder."""
         from .. import my_voice as mv
 
@@ -1536,7 +1673,7 @@ class Api:
             o = next((o for o in mv.options(data, low, high) if o["id"] == option), None)
             if o is None:
                 return {"ok": False, "error": "Esa parte ya no está."}
-            score = mv.part_score(data, o, int(semitones or 0), simple=bool(simple))
+            score = mv.part_score(data, o, int(semitones or 0), simple=bool(simple), chords=_chord_mode(chords))
             tone = f" ({mv._shift_label(int(semitones))})" if semitones else ""
             dest = _free_name(Path(run_dir), f"{data['title']} - mi voz, {o['label'].lower()}{tone}", "musicxml")
             score.write("musicxml", fp=str(dest))
@@ -1559,7 +1696,7 @@ class Api:
         return data, plans[int(plan)], [n for n, _ in who]
 
     def my_group_save_score(self, run_dir: str, singers: list, plan: int, semitones: int = 0,
-                            simple: bool = True) -> dict:
+                            simple: bool = True, chords: str = "text") -> dict:
         """Save a sharing (a staff per singer, words, chord names above) as MusicXML in the hymn's folder."""
         from .. import my_voice as mv
 
@@ -1567,7 +1704,8 @@ class Api:
             data, p, names = self._group_plan(run_dir, singers, plan)
             if p is None:
                 return data
-            score = mv.group_score(data, p, names, int(semitones or 0), simple=bool(simple))
+            score = mv.group_score(data, p, names, int(semitones or 0), simple=bool(simple),
+                                   chords=_chord_mode(chords))
             shift = p["shift"] + int(semitones or 0)
             tone = f" ({mv._shift_label(shift)})" if shift else ""
             dest = _free_name(Path(run_dir), f"{data['title']} - reparto, {', '.join(names)}{tone}", "musicxml")
@@ -1578,7 +1716,7 @@ class Api:
             return {"ok": False, "error": f"No se pudo guardar la partitura: {e}"}
 
     def _mine_score(self, run_dir: str, voice: str, option: str, accomp: str, semitones: int, simple: bool,
-                    part: bool = True):
+                    part: bool = True, chords: str = "symbol"):
         """The singer's part (one staff, words, chord names above) as the player has it, with the track under it
         (piano and instruments, in the part's key) when there is one; `part=False` = the track alone.
         Returns (score, data, error dict)."""
@@ -1591,7 +1729,7 @@ class Api:
         o = next((o for o in mv.options(data, low, high) if o["id"] == option), None)
         if o is None:
             return None, data, {"ok": False, "error": "Esa parte ya no está."}
-        score = mv.part_score(data, o, int(semitones or 0), simple=bool(simple))
+        score = mv.part_score(data, o, int(semitones or 0), simple=bool(simple), chords=chords)
         if track and any(v["id"] == "piano" for v in data["voices"]):
             # with a track: my part on top, the track (piano and instruments) under it, as it sounds
             from ..accompaniment import to_score
@@ -1621,13 +1759,15 @@ class Api:
         return self._pages(score, f"{data['title']} - mi voz")
 
     def my_voice_save_track_score(self, run_dir: str, voice: str, option: str, accomp: str = "pista",
-                                  semitones: int = 0, simple: bool = True, part: bool = True) -> dict:
+                                  semitones: int = 0, simple: bool = True, part: bool = True,
+                                  chords: str = "text") -> dict:
         """Save as MusicXML what «Ver la partitura» shows with a track: my part and the track under it
         (or the track alone), in the hymn's folder."""
         from .. import my_voice as mv
 
         try:
-            score, data, err = self._mine_score(run_dir, voice, option, accomp, semitones, simple, part)
+            score, data, err = self._mine_score(run_dir, voice, option, accomp, semitones, simple, part,
+                                                _chord_mode(chords))
             if err:
                 return err
             tone = f" ({mv._shift_label(int(semitones))})" if semitones else ""
@@ -1691,11 +1831,8 @@ class Api:
         return {"ok": True, "path": str(dest), "folder": str(dest.parent)}
 
     def _revalidate(self, run: Path, callback: str) -> None:
-        from ..pipeline import validate_run
-
         try:
-            validate_run(run, self._cfg)
-            (run / PENDING).unlink(missing_ok=True)
+            self._rebuild_until_fresh(run)
             self._js(callback, {"run_dir": str(run), "summary": self._summary(run)})
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
@@ -1731,6 +1868,39 @@ class Api:
         items.sort(key=lambda x: x["time"], reverse=True)
         return items   # all of them: the window filters (favourites, needing attention) and searches
 
+    # ------------------------------------------------------------------ the hymn's files (tab «Archivos»)
+    def files_of(self, run_dir: str) -> list[dict]:
+        """What the user can open in the hymn's folder: the scores Coralis made and everything saved from it
+        (audio, video, PDF, MIDI, chord sheets), newest first. Coralis' own working files are left out."""
+        run = Path(run_dir)
+        if not run.is_dir():
+            return []
+        out = []
+        for f in run.iterdir():
+            kind = _FILE_KINDS.get(f.suffix.lower())
+            if not f.is_file() or kind is None or f.name in _INTERNAL_FILES or f.name.startswith("."):
+                continue
+            st = f.stat()
+            out.append({"name": f.name, "kind": kind, "size": st.st_size, "mtime": st.st_mtime,
+                        "when": datetime.fromtimestamp(st.st_mtime).strftime("%d/%m/%Y %H:%M")})
+        out.sort(key=lambda x: -x["mtime"])
+        return out
+
+    def open_file(self, run_dir: str, name: str) -> bool:
+        """Open one file of the hymn's folder (a score in MuseScore if it is installed)."""
+        from ..tools import find_musescore
+
+        run = Path(run_dir).resolve()
+        path = (run / name).resolve()
+        if path.parent != run or not path.is_file():   # only files right inside the hymn's folder
+            return False
+        ms = find_musescore(self._cfg) if path.suffix.lower() in (".musicxml", ".mxl", ".mid") else None
+        if ms and path.suffix.lower() != ".mid":
+            subprocess.Popen([str(ms), str(path)])
+        else:
+            _open_path(path)
+        return True
+
     def set_favorite(self, run_dir: str, on: bool) -> bool:
         """★: a hymn the user loves. Kept inside the hymn's folder (it travels with it)."""
         mark = Path(run_dir) / FAVORITE
@@ -1742,6 +1912,75 @@ class Api:
         except OSError:
             return False
         return True
+
+    def marks_get(self, run_dir: str) -> list:
+        """«Compases difíciles» of a hymn ([{from, to, note}]), from its folder; [] if none or unreadable."""
+        data = _read_json(Path(run_dir) / MARKS_FILE, {})
+        marks = data.get("marks") if isinstance(data, dict) else None
+        return [m for m in (marks or []) if isinstance(m, dict) and "from" in m]
+
+    def marks_save(self, run_dir: str, marks: list) -> bool:
+        clean = [{"from": str(m.get("from")), "to": str(m.get("to") or m.get("from")),
+                  "note": str(m.get("note") or "")[:200]} for m in marks or [] if isinstance(m, dict)]
+        return _write_json_atomic(Path(run_dir) / MARKS_FILE, {"version": 1, "marks": clean})
+
+    # ------------------------------------------------------------------ «Ensayos»: repertoires of hymns
+    def rehearsals(self) -> list:
+        """The repertoires (Documentos/Coralis/ensayos.json), each hymn checked: is it still in the library?"""
+        data = _read_json(work_dir() / REHEARSALS, {})
+        items = data.get("items") if isinstance(data, dict) else None
+        out = []
+        for r in items or []:
+            if not isinstance(r, dict):
+                continue
+            hymns = []
+            for h in r.get("hymns") or []:
+                run = work_dir() / str(h.get("folder", ""))
+                here = bool(h.get("folder")) and (run / "final.txt").exists()
+                title = h.get("title") or h.get("folder", "")
+                if here:
+                    try:
+                        title = self._summary(run)["title"]
+                    except Exception:  # noqa: BLE001  a damaged folder still shows by its saved name
+                        pass
+                hymns.append({**h, "title": title, "run_dir": str(run) if here else None, "present": here})
+            out.append({**r, "hymns": hymns})
+        return out
+
+    def rehearsals_save(self, items: list) -> bool:
+        clean = []
+        for r in items or []:
+            if not isinstance(r, dict) or not str(r.get("name", "")).strip():
+                continue
+            hymns = [{"folder": str(h.get("folder")), "title": str(h.get("title") or "")[:200],
+                      "status": h.get("status") if h.get("status") in ("pendiente", "practicando", "listo") else "pendiente",
+                      "notes": str(h.get("notes") or "")[:2000], "version": str(h.get("version") or "")[:60]}
+                     for h in r.get("hymns") or [] if isinstance(h, dict) and h.get("folder")]
+            clean.append({"id": str(r.get("id") or ""), "name": " ".join(str(r["name"]).split())[:80],
+                          "date": str(r.get("date") or "")[:10], "notes": str(r.get("notes") or "")[:4000], "hymns": hymns})
+        return _write_json_atomic(work_dir() / REHEARSALS, {"version": 1, "items": clean})
+
+    def rehearsal_collect(self, name: str, entries: list) -> dict:
+        """«Exportar el ensayo»: a copy of what was saved for each hymn, in Documentos/Coralis/Ensayos/<name>/
+        «NN Título»/ (the originals stay in each hymn's folder)."""
+        base = work_dir() / "Ensayos" / (_safe_name(name) or "Ensayo")
+        copied = 0
+        for i, (run_dir, names) in enumerate(entries or [], 1):
+            run = Path(run_dir)
+            try:
+                title = self._summary(run)["title"]
+            except Exception:  # noqa: BLE001
+                title = run.name
+            dest = base / f"{i:02d} {_safe_name(title) or run.name}"
+            allowed = {f["name"] for f in self.files_of(str(run))}   # only what the user saved, never Coralis' own files
+            for n in names or []:
+                src = run / Path(str(n)).name
+                if src.name in allowed and src.is_file():
+                    dest.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(src, _free_name(dest, src.stem, src.suffix.lstrip(".")))
+                    copied += 1
+        return {"ok": copied > 0, "folder": str(base), "copied": copied,
+                **({} if copied else {"error": "No había archivos para copiar."})}
 
     def has_musescore(self) -> bool:
         from ..tools import find_musescore
@@ -1866,6 +2105,11 @@ def _has_versions(run: Path) -> bool:
         return bool(json.loads((run / "versiones.json").read_text(encoding="utf-8")))
     except (OSError, ValueError):
         return False
+
+
+def _chord_mode(mode) -> str:
+    """How the chord names go in a saved score: «text» (never sound), «symbol» (MuseScore plays them), «none»."""
+    return mode if mode in ("text", "symbol", "none") else "text"
 
 
 def _free_name(folder: Path, name: str, ext: str) -> Path:

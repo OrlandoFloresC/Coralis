@@ -15,12 +15,20 @@ def _names(src: str) -> list[str]:
 def test_no_global_name_declared_twice():
     html = (GUI / "index.html").read_text(encoding="utf-8")
     inline = "\n".join(re.findall(r"<script>(.*?)</script>", html, re.S))
-    files = {"index.html": _names(inline), "learn.js": _names((GUI / "learn.js").read_text(encoding="utf-8"))}
-    lets = {"index.html": set(re.findall(r"^(?:const|let|class)\s+([A-Za-z_$][\w$]*)", inline, re.M)),
-            "learn.js": set(re.findall(r"^(?:const|let|class)\s+([A-Za-z_$][\w$]*)",
-                                       (GUI / "learn.js").read_text(encoding="utf-8"), re.M))}
-    clash = set(files["index.html"]) & set(files["learn.js"])
-    assert not clash, f"declared in both: {sorted(clash)}"
+    srcs = {"index.html": inline, **{f: (GUI / f).read_text(encoding="utf-8") for f in ("workspace.js", "learn.js")}}
+    files = {name: _names(src) for name, src in srcs.items()}
+    lets = {name: set(re.findall(r"^(?:const|let|class)\s+([A-Za-z_$][\w$]*)", src, re.M)) for name, src in srcs.items()}
+    names = list(files)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            clash = set(files[a]) & set(files[b])
+            assert not clash, f"declared in {a} and {b}: {sorted(clash)}"
     for name, ns in files.items():   # a const/let declared twice in one script is a syntax error too
         dup = {n for n in lets[name] if ns.count(n) > 1}
         assert not dup, f"{name}: declared twice: {sorted(dup)}"
+
+
+def test_every_script_is_loaded():
+    html = (GUI / "index.html").read_text(encoding="utf-8")
+    for f in ("workspace.js", "learn.js"):
+        assert f'<script src="{f}"></script>' in html
