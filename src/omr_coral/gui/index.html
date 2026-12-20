@@ -419,6 +419,7 @@
     <button class="btn" type="button" onclick="wsHome()" title="Volver a la lista de himnos (la búsqueda y el filtro siguen como los dejaste)">← Biblioteca</button>
     <button type="button" class="star" id="wsStar" onclick="wsToggleStar()">☆</button>
     <b id="wsTitle"></b>
+    <button class="btn" type="button" id="wsReviewed" onclick="wsToggleReviewed()">✓ Himno revisado</button>
     <div id="wsTabs" role="tablist"></div>
     <div id="wsRh" class="hidden"></div>
     <button class="btn" type="button" id="wsExport" onclick="wsExport()" title="Guardar audio, video, PDF, partituras o MIDI de este himno, todo junto o por cuerda (en la carpeta del himno)">⬇ Exportar</button>
@@ -538,11 +539,12 @@
     <h2>Biblioteca <a class="link" id="openDir" style="float:right">Abrir carpeta</a></h2>
     <p class="hint" style="margin-top:0">Toca el nombre de un himno para abrirlo: ahí están Practicar, Mi voz, Acompañamiento, Revisar y Archivos.</p>
     <div class="histbar">
-      <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0" title="«Necesitan atención»: los que tienen más compases por revisar, primero">Ver
+      <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0" title="«Necesitan atención»: los que tienen más compases por revisar, primero (no cuentan los compases que ya marcaste como revisados). «✓ Revisados»: los que marcaste enteros como revisados, o en los que ya miraste todos los compases dudosos">Ver
         <select id="histFilter" onchange="setHistFilter(this.value)">
           <option value="all" id="hfAll">Todos</option>
           <option value="fav" id="hfFav">★ Favoritos</option>
           <option value="att" id="hfAtt">Necesitan atención</option>
+          <option value="rev" id="hfRev">✓ Revisados</option>
         </select></label>
       <input type="search" id="histSearch" placeholder="Buscar por nombre…" oninput="renderHistory()">
     </div>
@@ -1460,12 +1462,16 @@ function statsLine(r) {
   if (r.measures != null) parts.push(`${r.measures} compases`);
   return parts.join(" · ");
 }
+// reviewed: the whole hymn marked, or every doubtful measure marked one by one in «Revisar» (only marks: notes untouched)
+function isReviewed(r) { return !r.own && (r.hymn_reviewed || r.reviewed_all) && !(r.todo > 0); }
 function doubtPill(r) {
   if (r.own) return `<span class="pill ok" title="Lo hiciste tú en MuseScore o MusicXML: Coralis no lo leyó de una imagen">hecho a mano</span>`;
   const n = (r.doubtful || []).length;
   const pend = (r.pending ? ` <span class="pill warn" title="Se rehace sola al abrirla, escucharla o descargarla">cambios sin rehacer</span>` : "")
     + (r.generated && r.generated.length ? ` <span class="pill warn" title="Coralis escribió ${r.generated.length} voz(es) («Completar las voces»): revísalas">voces generadas</span>` : "");
-  return (n ? `<span class="pill warn">${n} compás${n > 1 ? "es" : ""} por revisar</span>`
+  const todo = r.todo ?? n;
+  if (n && !todo) return `<span class="pill ok" title="Tenía ${n} compás(es) dudoso(s) y ya los revisaste${r.hymn_reviewed ? " (lo marcaste entero como revisado)" : ""}">✓ revisado</span>` + pend;
+  return (todo ? `<span class="pill warn"${todo < n ? ` title="De ${n} dudosos, ya revisaste ${n - todo}"` : ""}>${todo} compás${todo > 1 ? "es" : ""} por revisar</span>`
             : `<span class="pill ok">sin dudas</span>`) + pend;
 }
 function openBtns(r) {
@@ -1531,8 +1537,8 @@ async function start() {
 let histItems = [];
 let histFilter = (() => { try { return localStorage.getItem("histFilter") || "all"; } catch (e) { return "all"; } })();
 
-function attention(r) {   // share of measures to check (the most needing first)
-  const n = (r.doubtful || []).length;
+function attention(r) {   // share of measures still to check (the most needing first); the ones marked as reviewed do not count
+  const n = r.todo ?? (r.doubtful || []).length;
   return n ? n / Math.max(1, r.measures || n) : 0;
 }
 function setHistFilter(f) {
@@ -1554,15 +1560,19 @@ function renderHistory() {
   $("hfAll").textContent = `Todos (${histItems.length})`;
   $("hfFav").textContent = `★ Favoritos (${histItems.filter((r) => r.favorite).length})`;
   $("hfAtt").textContent = `Necesitan atención (${histItems.filter((r) => attention(r) > 0).length})`;
+  $("hfRev").textContent = `✓ Revisados (${histItems.filter(isReviewed).length})`;
   if (!histItems.length) { ul.innerHTML = `<li class="empty">Todavía no has convertido ninguno.</li>`; return; }
   const q = ($("histSearch").value || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   let rows = histItems.map((r, i) => [r, i]);
   if (histFilter === "fav") rows = rows.filter(([r]) => r.favorite);
   if (histFilter === "att") rows = rows.filter(([r]) => attention(r) > 0).sort((a, b) => attention(b[0]) - attention(a[0]));
+  if (histFilter === "rev") rows = rows.filter(([r]) => isReviewed(r));
   if (q) rows = rows.filter(([r]) => r.title.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(q));
   if (!rows.length) {
     ul.innerHTML = `<li class="empty">${histFilter === "fav" && !q ? "Todavía no marcas ninguno con ★. Toca la estrella de un himno para tenerlo aquí."
-      : histFilter === "att" && !q ? "Ninguno tiene compases por revisar." : "Ninguno coincide con la búsqueda."}</li>`;
+      : histFilter === "att" && !q ? "Ninguno tiene compases por revisar."
+      : histFilter === "rev" && !q ? "Todavía no marcas ninguno como revisado. Ábrelo y toca «✓ Himno revisado» en su barra, o marca sus compases dudosos en «Revisar»."
+      : "Ninguno coincide con la búsqueda."}</li>`;
     return;
   }
   ul.innerHTML = rows.map(([r, i]) => `

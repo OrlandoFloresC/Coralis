@@ -136,8 +136,10 @@ PENDING = "pendiente_rehacer.txt"  # corrections saved, the score not rebuilt ye
 # the tab «Archivos»: what each kind of file is, and Coralis' own files that are not for the user
 _FILE_KINDS = {".musicxml": "partitura", ".mxl": "partitura", ".pdf": "pdf", ".mp3": "audio", ".m4a": "audio",
                ".wav": "audio", ".mp4": "video", ".webm": "video", ".mid": "midi", ".midi": "midi", ".txt": "texto"}
-_INTERNAL_FILES = {"final.txt", "titulo.txt", "hombres.txt", "favorito.txt", "pendiente_rehacer.txt", "letra.txt"}
+_INTERNAL_FILES = {"final.txt", "titulo.txt", "hombres.txt", "favorito.txt", "pendiente_rehacer.txt", "letra.txt",
+                   "revisado.json"}
 FAVORITE = "favorito.txt"   # ★ in the list of hymns
+HYMN_REVIEWED = "revisado.json"   # «✓ Himno revisado»: the doubtful measures (labels) it had when the user marked it
 OWN = "propio.json"
 TRACK = "pista.json"   # the track as the user left it for this hymn
 TRACK_VERSIONS = "pista_versiones.json"   # versions of the track saved by name (settings, mix and notes)
@@ -820,7 +822,7 @@ class Api:
             if Path(folder) != run:
                 return []
             return [n for n in names if Path(n).suffix.lower() in skip or " - " in n
-                    or n == "favorito.txt"]
+                    or n in ("favorito.txt", HYMN_REVIEWED)]
 
         shutil.copytree(run, new, ignore=ignore)
         (new / TITLE_FILE).write_text(title, encoding="utf-8")
@@ -1982,6 +1984,39 @@ class Api:
         return {"ok": copied > 0, "folder": str(base), "copied": copied,
                 **({} if copied else {"error": "No había archivos para copiar."})}
 
+    def set_hymn_reviewed(self, run_dir: str, on: bool) -> dict:
+        """«✓ Himno revisado»: out of «Necesitan atención» without going measure by measure. Only a mark (the notes
+        do not change). It keeps the doubtful measures of that moment: one that becomes doubtful later (after a
+        rebuild or a correction) counts again."""
+        run = Path(run_dir)
+        try:
+            if on:
+                info = _read_json(run / "validation.json", {})
+                _write_json_atomic(run / HYMN_REVIEWED, {"version": 1, "at": datetime.now().isoformat(timespec="seconds"),
+                                                         "doubtful": [str(x) for x in info.get("doubtful_measures", [])]})
+            else:
+                (run / HYMN_REVIEWED).unlink(missing_ok=True)
+        except OSError:
+            return {"ok": False}
+        return {"ok": True, **self._review_state(run, _read_json(run / "validation.json", {}).get("doubtful_measures", []))}
+
+    def _review_state(self, run: Path, doubtful: list) -> dict:
+        """How many doubtful measures the user has not looked at yet: minus the ones marked «revisado» in «Revisar»
+        (by index, so the labels come from notas.json) and the ones the whole-hymn mark covers."""
+        labels = [str(x) for x in doubtful]
+        whole = _read_json(run / HYMN_REVIEWED, None)
+        seen = set((whole or {}).get("doubtful") or [])
+        marks = {}
+        if (run / "correcciones.json").exists():
+            marks = (_read_json(run / "correcciones.json", {}) or {}).get("reviewed") or {}
+        if marks and labels:
+            for m in _read_json(run / "notas.json", []):
+                if marks.get(str(m.get("index"))):
+                    seen.add(str(m.get("label")))
+        todo = [x for x in labels if x not in seen]
+        return {"todo": len(todo), "hymn_reviewed": whole is not None,
+                "reviewed_all": bool(labels) and not todo}
+
     def has_musescore(self) -> bool:
         from ..tools import find_musescore
 
@@ -2016,6 +2051,7 @@ class Api:
             "pending": (run / PENDING).exists(),
             "favorite": (run / FAVORITE).exists(),
             "generated": _generated(run),
+            **self._review_state(run, info.get("doubtful_measures", [])),
         }
 
     def _run(self, paths: list[Path], lyrics: str | None, title: str | None) -> None:

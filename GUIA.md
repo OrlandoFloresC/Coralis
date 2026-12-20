@@ -107,7 +107,11 @@ Arriba de la lista está la lista **«Ver»** (con cuántos hay en cada una) y u
 - **Todos:** todos tus himnos, del más reciente al más antiguo.
 - **★ Favoritos:** los que marcaste tocando la estrella ☆ junto al nombre (otra vez para quitarla). La marca
   se guarda en la carpeta del himno.
-- **Necesitan atención:** los que tienen compases por revisar, primero los que tienen más en proporción.
+- **Necesitan atención:** los que tienen compases por revisar, primero los que tienen más en proporción. Los
+  compases que ya marcaste con «✓ Marcar revisado» no cuentan: si los marcas todos, el himno sale de esta lista.
+- **✓ Revisados:** los que ya revisaste. Para marcar un himno entero sin ir compás por compás, ábrelo y toca
+  **✓ Himno revisado** en su barra (otra vez para quitarlo). Es solo una marca: las notas no cambian. Si después
+  aparece un compás dudoso nuevo (al rehacer o corregir), ese compás vuelve a contar.
 - **Buscar por nombre:** escribe parte del título (no importan las tildes).
 
 ## 4. Escuchar y ensayar

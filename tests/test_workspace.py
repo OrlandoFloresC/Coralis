@@ -119,3 +119,25 @@ def test_rehearsals_keep_order_and_spot_missing_hymns(tmp_path, monkeypatch):
     assert (lib / "Ensayos" / "Culto sábado" / "01 Dos" / "Dos - 4 voces.mp3").exists()
     assert (lib / "Dos_2" / "Dos - 4 voces.mp3").exists()   # the original stays
     assert all(not (lib / "Ensayos").joinpath(x).exists() for x in ("final.txt",))
+
+
+def test_library_counts_only_measures_not_reviewed(tmp_path):
+    import json
+
+    run = _run(tmp_path)
+    api = A.Api()
+    assert api._review_state(run, ["2", "3"]) == {"todo": 2, "hymn_reviewed": False, "reviewed_all": False}
+    api.set_reviewed(str(run), 1, True)   # index 1 = label «2»
+    assert api._review_state(run, ["2", "3"])["todo"] == 1
+    api.set_reviewed(str(run), 2, True)
+    assert api._review_state(run, ["2", "3"]) == {"todo": 0, "hymn_reviewed": False, "reviewed_all": True}
+    api.set_reviewed(str(run), 1, False)
+    api.set_reviewed(str(run), 2, False)
+    res = api.set_hymn_reviewed(str(run), True)   # the whole hymn, at once
+    assert res["ok"] and res["hymn_reviewed"] and res["todo"] == 0
+    # a measure that becomes doubtful later counts again
+    (run / "validation.json").write_text(json.dumps({"doubtful_measures": ["2", "3", "4"]}), encoding="utf-8")
+    assert api._review_state(run, ["2", "3", "4"])["todo"] == 1
+    assert "revisado.json" in A._INTERNAL_FILES   # not listed among the user's files
+    assert api.set_hymn_reviewed(str(run), False)["hymn_reviewed"] is False
+    assert not (run / A.HYMN_REVIEWED).exists()

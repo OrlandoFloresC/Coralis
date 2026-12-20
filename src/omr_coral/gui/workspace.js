@@ -5,7 +5,7 @@
 // Shares the global scope with index.html and learn.js: no top-level name may repeat one of theirs
 // (tests/test_gui_scripts.py checks it).
 
-const ws = {run: null, title: "", own: false, fav: false, tab: null};
+const ws = {run: null, title: "", own: false, fav: false, reviewed: false, tab: null};
 const WS_TABS = [
   ["practicar", "▶ Practicar", "Escuchar las voces: destacar o dejar sola la tuya, velocidad, tono, repetir un tramo, ver la partitura y guardar audio, video, PDF…"],
   ["mivoz", "🎤 Mi voz", "Qué puedes cantar tú según tu voz (la melodía, una octava abajo, una segunda voz…), o un reparto para varias personas, y la letra con acordes para guitarra"],
@@ -21,6 +21,12 @@ function wsRenderBar() {
   $("wsStar").textContent = ws.fav ? "★" : "☆";
   $("wsStar").classList.toggle("on", ws.fav);
   $("wsStar").title = ws.fav ? "Quitar de favoritos" : "Marcar como favorito";
+  show("wsReviewed", !ws.own);
+  $("wsReviewed").classList.toggle("on", ws.reviewed);
+  $("wsReviewed").textContent = ws.reviewed ? "✓ Revisado" : "✓ Himno revisado";
+  $("wsReviewed").title = ws.reviewed
+    ? "Lo marcaste como revisado: no sale en «Necesitan atención». Toca para quitar la marca. Si luego aparece un compás dudoso nuevo (al rehacer o corregir), vuelve a contar."
+    : "Ya lo revisaste: que no salga en «Necesitan atención» de la biblioteca. Es solo una marca: las notas no cambian y se quita con otro clic.";
   $("wsTabs").innerHTML = WS_TABS.map(([id, label, hint]) => {
     const off = id === "revisar" && ws.own;
     return `<button type="button" class="btn${ws.tab === id ? " on ws-on" : ""}" data-ws="${id}" ${off ? "disabled" : ""}
@@ -35,7 +41,7 @@ async function openHymn(run, tab = "practicar") {
   if (!(await wsLeave())) return;
   let r = histItems.find((x) => x.run_dir === run);
   if (!r) { histItems = await pywebview.api.history(); r = histItems.find((x) => x.run_dir === run) || {}; }
-  Object.assign(ws, {run, title: r.title || "", own: !!r.own, fav: !!r.favorite, tab: null,
+  Object.assign(ws, {run, title: r.title || "", own: !!r.own, fav: !!r.favorite, reviewed: !!r.hymn_reviewed, tab: null,
                      rehearsal: (typeof rh !== "undefined" && rh.next) || null});   // opened from «Ensayos», or not
   if (typeof rh !== "undefined") rh.next = null;
   show("home", false);
@@ -100,6 +106,16 @@ function wsBack(from) {
   if (from === "review" || from === "lyrics") { ws.tab = null; wsGo("revisar"); return true; }
   wsHome();
   return true;
+}
+
+async function wsToggleReviewed() {   // «✓ Himno revisado»: a mark only (see Api.set_hymn_reviewed)
+  if (!ws.run || ws.own) return;
+  const res = await pywebview.api.set_hymn_reviewed(ws.run, !ws.reviewed);
+  if (!res || !res.ok) return;
+  ws.reviewed = res.hymn_reviewed;
+  const r = histItems.find((x) => x.run_dir === ws.run);
+  if (r) Object.assign(r, {hymn_reviewed: res.hymn_reviewed, todo: res.todo, reviewed_all: res.reviewed_all});
+  wsRenderBar();
 }
 
 async function wsToggleStar() {

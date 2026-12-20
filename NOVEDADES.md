@@ -6,6 +6,11 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.22.1 — diciembre de 2026
+
+- **Himnos revisados:** botón «✓ Himno revisado» en la barra de cada himno y filtro «✓ Revisados» en la
+  biblioteca. «Necesitan atención» ya no cuenta los compases que marcaste como revisados.
+
 ## 0.22.0 — diciembre de 2026
 
 - **Biblioteca y cada himno en un solo lugar:** toca el nombre de un himno y se abre con sus pestañas
