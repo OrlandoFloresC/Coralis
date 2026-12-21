@@ -171,9 +171,10 @@ def load_candidates(run_dir: Path, cfg: dict) -> list[Candidate]:
                                    float(weights.get(engine_dir.name, 1.0))))
     _split_glued_pickup(cands)
     eight, old = _octave_clef_in_image(run_dir)
-    _old_tenor_clef(cands, forced=old)
+    men_names = _men_only_parts(run_dir)
+    _old_tenor_clef(cands, forced=old or (men_names and _treble_sometimes(cands)))
     _octave_treble_clef(cands, set(cfg.get("voting", {}).get("marks_engines", ["audiveris"])),
-                        forced=eight or old or _men_only_parts(run_dir))
+                        forced=eight or old or men_names)
     return _drop_broken_systems(cands, staves)
 
 
@@ -326,6 +327,23 @@ def _old_tenor_clef(cands: list[Candidate], forced: bool = False) -> None:
                     c.issues.append(Issue("rango", "error", "Clave antigua de tenor leída como otra clave.", j, v))
 
 
+def _treble_sometimes(cands: list[Candidate]) -> bool:
+    """The upper staff over an F-clef lower staff is mostly read as an F clef, but two readings or more see
+    a treble clef there now and then: a men's clef the engines do not know («Dame la fe»: the «V» of a
+    jazz music font, read as F; its notes came out a sixth low). A hymn that really prints both staves in
+    the F clef is never read as treble."""
+    def upper(m):
+        return m.staves[0].clef if len(m.staves) == 2 and m.staves[1].clef == "F" else None
+
+    some_g, total, f = 0, 0, 0
+    for c in cands:
+        clefs = [x for x in (upper(m) for m in c.score.measures) if x]
+        total += len(clefs)
+        f += clefs.count("F")
+        some_g += any(x in ("G", "G8vb") for x in clefs)
+    return some_g >= 2 and total > 0 and f > total / 2
+
+
 # how many staff steps a note moves when its staff is read as an octave treble clef instead (the
 # middle line is d3 in the F clef, c4 in the alto C clef, b3 in the octave treble clef)
 _TO_G8VB_STEPS = {"F": 5, "C": -1}
@@ -354,6 +372,9 @@ def _reread_as_octave_treble(m, st) -> None:
                 q.accidental = m21pitch.Accidental(acc.alter)
             _set_pitch(e, q)
     st.clef = "G8vb"
+    clefs = (m.geometry or {}).get("clefs")
+    if clefs and clefs[0] in ("F", "C"):
+        clefs[0] = "G8vb"   # where analysis by synthesis expects the heads
 
 
 def _drop_broken_systems(cands: list[Candidate], staves: int) -> list[Candidate]:

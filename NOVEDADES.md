@@ -6,6 +6,15 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.22.3 — diciembre de 2026
+
+- **Compás y páginas:** un 4/4 o un 6/8 que un lector escribió como «8/8» o «12/16» ya no se arrastra a todo el himno, y una partitura
+  que Audiveris parte en varios pedazos con distinto número de pentagramas ya no pierde lecturas.
+
+- **Cuartetos de hombres:** una clave de tenor dibujada de forma poco común (que los lectores confunden con clave de
+  fa) ya se reconoce; en «Dame la fe» los compases dudosos bajan de 65 a 11. También mejora la comparación con la
+  imagen en los himnos con la clave antigua de tenor.
+
 ## 0.22.2 — diciembre de 2026
 
 - **Compás mejor leído:** cuando una lectura no trae la cifra de compás escrita ya no impone un 4/4, y un compás

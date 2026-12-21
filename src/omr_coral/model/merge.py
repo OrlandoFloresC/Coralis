@@ -6,11 +6,13 @@ import copy
 import shutil
 from pathlib import Path
 
-from music21 import converter, stream
+from music21 import note, stream
 
 
 def load_score(path: Path) -> stream.Score:
-    s = converter.parse(str(path))
+    from .score import _parse   # the engines' small faults tidied (ending numbers, divisions 0)
+
+    s = _parse(Path(path))
     if isinstance(s, stream.Opus):  # some exports wrap movements in an Opus
         s = s.scores[0] if len(s.scores) == 1 else _concat(list(s.scores))[0]
     return s
@@ -32,6 +34,18 @@ def _concat(scores: list[stream.Score]) -> tuple[stream.Score, list[str]]:
             for m in part.getElementsByClass(stream.Measure):
                 m2 = copy.deepcopy(m)
                 m2.number = next_number[i]
+                next_number[i] += 1
+                base_parts[i].append(m2)
+        # the parts this fragment lacks rest through it (Audiveris made a movement of only one staff for
+        # the bars of rest of «Gloria in excelsis deo»: the other voices were left with nothing there)
+        lead = list(parts[0].getElementsByClass(stream.Measure)) if parts else []
+        for i in range(len(parts), len(base_parts)):
+            for m in lead:
+                length = m.highestTime or m.barDuration.quarterLength
+                m2 = stream.Measure(number=next_number[i])
+                r = note.Rest(quarterLength=length)
+                r.fullMeasure = True
+                m2.append(r)
                 next_number[i] += 1
                 base_parts[i].append(m2)
     return base, warnings

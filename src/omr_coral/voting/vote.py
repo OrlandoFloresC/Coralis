@@ -698,6 +698,16 @@ def _fix_endings(voted: ChoralScore) -> None:
             closed_last, closed_at = mk.volta_to or mk.volta, k
 
 
+def _plain_time(t: tuple) -> tuple:
+    """homr sometimes writes a 4/4 bar as 8/8 or 16/16 («La Iglesia del valle»: its first page) and a 6/8 as 12/16
+    («En un monte lejano», «A solas al huerto»); no hymn prints those."""
+    if t[0] == t[1] and t[1] >= 8:
+        return (4, 4)
+    if t[1] == 16 and t[0] % 2 == 0:
+        return (t[0] // 2, 8)
+    return t
+
+
 def _signature_tally(aligned: list[tuple], whole_book_engines: set) -> dict:
     """Votes for the time and key signature of one measure. The time signature is voted only
     by engines that read the whole book (Audiveris) when any is aligned here: homr reads each
@@ -707,12 +717,12 @@ def _signature_tally(aligned: list[tuple], whole_book_engines: set) -> dict:
     read = [(c, j) for c, j in aligned if getattr(c.score, "time_read", True)] or aligned
     book = [(c, j) for c, j in read if c.engine in whole_book_engines]
     for c, j in (book or read):
-        out["time"][c.score.measures[j].time] += c.weight
+        out["time"][_plain_time(c.score.measures[j].time)] += c.weight
     # every time any reading proposed here (a minority of Audiveris' readings, or homr): see
     # _resolve_signatures, when the voted notes fill another bar than the majority's
     out["time_any"] = defaultdict(float)
     for c, j in read:
-        out["time_any"][c.score.measures[j].time] += c.weight
+        out["time_any"][_plain_time(c.score.measures[j].time)] += c.weight
     # only homr saw this measure (Audiveris skipped it): its time signature is a guess
     out["time_guess"] = not book and any(c.engine not in whole_book_engines for c, _ in aligned)
     for c, j in aligned:
@@ -871,7 +881,7 @@ def _resolve_signatures(voted: ChoralScore, tallies: list[dict]) -> None:
                     # quarters): the voted time, even if a voice does not fit it (its warning stays)
                     # (or only homr saw it and guessed: the time goes on from the bar before, «Dame la fe» c.78)
                     if (not m.pickup and tallies[k]["time"]
-                            and ((m.time not in tallies[k]["time"] and value in tallies[k]["time"]) or going_on)
+                            and ((_plain_time(m.time) not in tallies[k]["time"] and value in tallies[k]["time"]) or going_on)
                             and len(singing) >= 2
                             and sum(_sung_end(evs) > m.bar_length for evs in singing) * 2 > len(singing)):
                         m.bar_length = m.duration = new_len
@@ -893,6 +903,13 @@ def _resolve_signatures(voted: ChoralScore, tallies: list[dict]) -> None:
             if attr == "key_fifths":
                 for st in m.staves:  # the staves of the reference may disagree among themselves
                     st.key_fifths = value
+    # a time kept from the reference is written as hymns print it (homr's 12/16 = 6/8, «Me dice el Salvador»)
+    for m in voted.measures:
+        plain = _plain_time(m.time)
+        if plain != m.time:
+            m.time = plain
+            for st in m.staves:
+                st.time = plain
 
 
 def _drop_phantoms(voted: ChoralScore, cands: list[Candidate], maps: dict, marks_engines: set,

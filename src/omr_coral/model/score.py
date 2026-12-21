@@ -662,6 +662,9 @@ def _parse(path: Path):
         raw = None
     if raw is not None:
         fixed = _ENDING_NUMBER.sub(lambda m: m.group(1) + _ending_number(m.group(2)) + m.group(3), raw)
+        # Audiveris writes <divisions>0</divisions> in a movement of only whole-bar rests («Gloria in excelsis
+        # deo»): music21 divides by it. Those rests fill their bar whatever the divisions are.
+        fixed = fixed.replace("<divisions>0</divisions>", "<divisions>1</divisions>")
         if fixed != raw:
             return converter.parseData(fixed, format="musicxml")
     return converter.parse(str(path))
