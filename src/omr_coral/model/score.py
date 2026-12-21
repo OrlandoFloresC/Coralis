@@ -183,6 +183,9 @@ class ChoralScore:
     # the piano (the right hand in close chords, H. C. Benner's arrangements: 77-99 %; a choir's 0-6 %)
     three_on_top: float = 0.0
     three_below: float = 0.0   # the same for the lower staff (a piano's left hand: «bass – chord»)
+    # the engine wrote a time signature somewhere: without any, its 4/4 is only music21's default
+    # («Canaán Celestial» in 6/8: no Audiveris reading wrote one, and their 4/4 won the vote)
+    time_read: bool = True
 
     @property
     def verses(self) -> int:
@@ -209,6 +212,7 @@ def _read_staff_measure(m: stream.Measure, part_index: int, pos: int, state: dic
             break
     if m.timeSignature is not None:
         state["time"] = (m.timeSignature.numerator, m.timeSignature.denominator)
+        state["time_seen"] = True
     if m.keySignature is not None:
         state["key"] = m.keySignature.sharps
     tempo = None
@@ -678,12 +682,15 @@ def build_choral_score(xml_path: Path, layout: list[LayoutSystem] | None = None,
 
     # 1. read every staff-measure of every part
     per_part: list[list[Staff]] = []
+    time_seen = False
     for pi, part in enumerate(parts):
         state = {"clef": "G", "time": (4, 4), "key": 0}
+        states_seen = state
         per_part.append([
             _read_staff_measure(m, pi, i, state)
             for i, m in enumerate(part.getElementsByClass(stream.Measure))
         ])
+        time_seen = time_seen or bool(states_seen.get("time_seen"))
     n_measures = min(len(p) for p in per_part)
 
     _mark_slurs(score, per_part)
@@ -833,7 +840,8 @@ def build_choral_score(xml_path: Path, layout: list[LayoutSystem] | None = None,
     title = _biggest_credit(score) or ((md.title or md.movementName) if md else None)
     return ChoralScore(Path(xml_path), measures, issues, title, raw_layout,
                        three_on_top=top_chords[0] / top_chords[1] if top_chords[1] >= 20 else 0.0,
-                       three_below=low_chords[0] / low_chords[1] if low_chords[1] >= 20 else 0.0)
+                       three_below=low_chords[0] / low_chords[1] if low_chords[1] >= 20 else 0.0,
+                       time_read=time_seen)
 
 
 def _measure_marks(staves: list[Staff], assignment) -> Marks:

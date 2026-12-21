@@ -406,7 +406,7 @@ def _fit_bars(voted: ChoralScore, issues: list[Issue]) -> None:
     # time printed elsewhere in the piece: all voices missing a rest at a phrase end is no new time
     printed_quarter = {mm.time for mm in ms if mm.time[1] == 4}
     for k, m in enumerate(ms):
-        if k in (0, len(ms) - 1) or m.pickup or m.time[1] not in (4, 8):
+        if k in (0, len(ms) - 1) or m.pickup or m.time[1] not in (4, 8) or getattr(m, "time_voted", False):
             continue
         singing = {v: evs for v, evs in m.voices.items() if any(not e.is_rest for e in evs)}
         if len(singing) < 2:
@@ -703,13 +703,15 @@ def _signature_tally(aligned: list[tuple], whole_book_engines: set) -> dict:
     by engines that read the whole book (Audiveris) when any is aligned here: homr reads each
     page alone and guesses a time signature on pages that do not print one."""
     out = {"time": defaultdict(float), "key_fifths": defaultdict(float)}
-    book = [(c, j) for c, j in aligned if c.engine in whole_book_engines]
-    for c, j in (book or aligned):
+    # an Audiveris reading that wrote no time signature anywhere has only music21's 4/4: no vote
+    read = [(c, j) for c, j in aligned if getattr(c.score, "time_read", True)] or aligned
+    book = [(c, j) for c, j in read if c.engine in whole_book_engines]
+    for c, j in (book or read):
         out["time"][c.score.measures[j].time] += c.weight
     # every time any reading proposed here (a minority of Audiveris' readings, or homr): see
     # _resolve_signatures, when the voted notes fill another bar than the majority's
     out["time_any"] = defaultdict(float)
-    for c, j in aligned:
+    for c, j in read:
         out["time_any"][c.score.measures[j].time] += c.weight
     # only homr saw this measure (Audiveris skipped it): its time signature is a guess
     out["time_guess"] = not book and any(c.engine not in whole_book_engines for c, _ in aligned)
@@ -791,6 +793,12 @@ def _time_the_notes_fill(m, value: tuple, tally: dict, prev: tuple | None = None
     return max(fits, key=fits.get) if fits else value
 
 
+def _filled_exactly(m, time: tuple) -> bool:
+    """Every voice that sings (two at least) ends right at the end of a bar of this time."""
+    singing = [evs for evs in m.voices.values() if any(not e.is_rest for e in evs)]
+    return len(singing) >= 2 and all(_sung_end(evs) == Fraction(4 * time[0], time[1]) for evs in singing)
+
+
 def _resolve_signatures(voted: ChoralScore, tallies: list[dict]) -> None:
     """Time and key signature by majority, measure by measure.
 
@@ -820,6 +828,17 @@ def _resolve_signatures(voted: ChoralScore, tallies: list[dict]) -> None:
                 # guesses a time signature on a page that prints none (keep the one before)
                 order = (after, before) if attr == "key_fifths" else (before, after)
                 value = next((x for x in order if x in options), getattr(m, attr))
+                if attr == "time":
+                    # «Era hijo del hombre» (3/4): one Audiveris reading 3/4, another 4/4; the bars beside
+                    # tied too, and the reference (homr) said 1/2, which no reading voted here. The time the
+                    # voted notes fill exactly wins; failing that, the tie stays among the times voted.
+                    fit = [o for o in options if _filled_exactly(m, o)]
+                    if len(fit) == 1:
+                        value = fit[0]
+                    elif value not in options and not _filled_exactly(m, value):
+                        # (the reference's own time stays when the notes fill it: «Dame la fe» ends with a
+                        # 4/4 bar after a 1/2 – 3/4 tie)
+                        value = max(options, key=lambda o: tallies[k].get("time_any", {}).get(o, 0))
             # not the last bar: it completes the pickup and is often short or odd («Bienvenida da
             # Jesús» ends 12/8 with a 9/8 bar, and homr's 4/4 fit its notes)
             if attr == "time" and not m.pickup:
@@ -831,8 +850,35 @@ def _resolve_signatures(voted: ChoralScore, tallies: list[dict]) -> None:
                 # Audiveris in a reference that kept 4/4: «A Dios sea la gloria» c.40)
                 new_len = Fraction(4 * value[0], value[1])
                 singing = [evs for evs in m.voices.values() if any(not e.is_rest for e in evs)]
-                if m.pickup or not singing or any(_sung_end(evs) != new_len for evs in singing) or any(
-                        not e.filled and e.end > new_len for evs in m.voices.values() for e in evs):
+                if m.pickup and singing and all(_sung_end(evs) <= new_len for evs in singing) and m.duration <= new_len:
+                    # the pickup is short anyway: it takes the time (the bars after it follow it)
+                    m.bar_length = new_len
+                    for st in m.staves:
+                        st.time = value
+                    setattr(m, attr, value)
+                    continue
+                # a voice that only rests (a whole-bar rest, «Canaán Celestial»: the men are silent in 6/8)
+                # takes the new length too
+                # the bar only goes on with the time of the bar before (homr's time where Audiveris read none,
+                # «Canaán Celestial» c.4: a dot lost, 2.5 of 3 quarters): it may be short, never too long
+                going_on = k > 0 and value == voted.measures[k - 1].time and tallies[k].get("time_guess")
+                fits = all(_sung_end(evs) <= new_len for evs in singing) if going_on else \
+                    all(_sung_end(evs) == new_len for evs in singing)
+                if m.pickup or (not singing and not going_on) or not fits or any(
+                        not e.filled and e.end > new_len for evs in singing for e in evs):
+                    # the bar of the reference no reading of the whole book voted, and most singing voices
+                    # go past it («Era hijo del hombre»: homr's 1/2 in a 3/4 piece, the voices sing 3
+                    # quarters): the voted time, even if a voice does not fit it (its warning stays)
+                    # (or only homr saw it and guessed: the time goes on from the bar before, «Dame la fe» c.78)
+                    if (not m.pickup and tallies[k]["time"]
+                            and ((m.time not in tallies[k]["time"] and value in tallies[k]["time"]) or going_on)
+                            and len(singing) >= 2
+                            and sum(_sung_end(evs) > m.bar_length for evs in singing) * 2 > len(singing)):
+                        m.bar_length = m.duration = new_len
+                        m.time_voted = True   # _fit_bars must not cut it shorter again («Nunca os rindáis» c.34)
+                        for st in m.staves:
+                            st.time = value
+                        setattr(m, attr, value)
                     continue
                 m.bar_length = m.duration = new_len
                 for v, evs in m.voices.items():

@@ -6,6 +6,11 @@ Lo nuevo de cada versión. La guía completa de uso está en [GUIA.md](https://g
 > dudosos para que los revises. Compara siempre el resultado con la partitura impresa: la decisión final la
 > tienes tú.
 
+## 0.22.2 — diciembre de 2026
+
+- **Compás mejor leído:** cuando una lectura no trae la cifra de compás escrita ya no impone un 4/4, y un compás
+  que solo «adivinó» un lector sigue el compás de la pieza (himnos en 6/8 y 3/4 con muchos menos avisos de duración).
+
 ## 0.22.1 — diciembre de 2026
 
 - **Himnos revisados:** botón «✓ Himno revisado» en la barra de cada himno y filtro «✓ Revisados» en la
